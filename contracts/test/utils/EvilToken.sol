@@ -3,6 +3,7 @@ pragma solidity 0.8.26;
 
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {DowserMover} from "../../src/DowserMover.sol";
+import {MoverCore} from "../../src/MoverCore.sol";
 
 /// Attack token: on a transfer from `trigger`, calls back into the mover.
 contract EvilToken is ERC20 {
@@ -28,12 +29,12 @@ contract EvilToken is ERC20 {
             uint8 m = mode;
             mode = 0;
             if (m == 1) {
-                mover.move(target, 1, 0, new DowserMover.Swap[](0), 0, block.timestamp);
+                mover.move(target, 1, 0, new MoverCore.Swap[](0), 0, block.timestamp);
             } else if (m == 2) {
                 mover.unlockCallback("");
             } else if (m == 3) {
-                DowserMover.Permit memory p;
-                mover.moveWithPermit(target, 1, 0, new DowserMover.Swap[](0), 0, block.timestamp, p);
+                MoverCore.Permit memory p;
+                mover.moveWithPermit(target, 1, 0, new MoverCore.Swap[](0), 0, block.timestamp, p);
             }
         }
     }

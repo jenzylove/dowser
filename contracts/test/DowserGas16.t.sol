@@ -6,6 +6,7 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 import {ForkBase} from "./utils/ForkBase.sol";
 import {DowserMover} from "../src/DowserMover.sol";
+import {MoverCore} from "../src/MoverCore.sol";
 import {IComposite} from "../src/interfaces/IMontra.sol";
 
 /// Sixteen asset rounds: fifteen coins kept, one dropped, one added. Real launch pools on the fork.
@@ -71,7 +72,7 @@ contract DowserGas16Test is ForkBase {
     function test_move16() public {
         uint256 target = _bestTarget(holder, A, B, held);
         assertGt(target, 0);
-        DowserMover.Swap[] memory swaps = _plan(A, B, held, target);
+        MoverCore.Swap[] memory swaps = _plan(A, B, held, target);
         vm.prank(holder);
         uint256 g = gasleft();
         (, uint256 out) = mover.move(A, held, target, swaps, 0, block.timestamp);

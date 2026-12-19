@@ -10,6 +10,7 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 import {DowserLineage} from "../../src/DowserLineage.sol";
 import {DowserMover} from "../../src/DowserMover.sol";
+import {MoverCore} from "../../src/MoverCore.sol";
 import {IComposite, ICompositeFactory, IMontraRegistry, IWHYPE} from "../../src/interfaces/IMontra.sol";
 import {V4Buyer} from "./V4Buyer.sol";
 
@@ -156,14 +157,14 @@ abstract contract ForkBase is Test {
     function _plan(address from, address to, uint256 shares, uint256 target)
         internal
         view
-        returns (DowserMover.Swap[] memory swaps)
+        returns (MoverCore.Swap[] memory swaps)
     {
         address[] memory oldA = IComposite(from).assets();
         address[] memory newA = IComposite(to).assets();
         uint256[] memory got = IComposite(from).previewRedeem(shares);
         uint256[] memory need = IComposite(to).previewMint(target);
 
-        DowserMover.Swap[] memory tmp = new DowserMover.Swap[](oldA.length + newA.length);
+        MoverCore.Swap[] memory tmp = new MoverCore.Swap[](oldA.length + newA.length);
         uint256 n;
         // sells
         for (uint256 i; i < oldA.length; ++i) {
@@ -180,20 +181,20 @@ abstract contract ForkBase is Test {
             uint256 have = i == type(uint256).max ? 0 : got[i];
             if (have < need[j]) tmp[n++] = _buy(newA[j], need[j] - have);
         }
-        swaps = new DowserMover.Swap[](n);
+        swaps = new MoverCore.Swap[](n);
         for (uint256 k; k < n; ++k) {
             swaps[k] = tmp[k];
         }
     }
 
-    function _sell(address token, uint256 amount) internal view returns (DowserMover.Swap memory w) {
+    function _sell(address token, uint256 amount) internal view returns (MoverCore.Swap memory w) {
         w.tokenIn = token;
         w.tokenOut = address(0);
         w.amount = amount;
         if (token != WHYPE) w.path = _reverse(routeOf[token]);
     }
 
-    function _buy(address token, uint256 amount) internal view returns (DowserMover.Swap memory w) {
+    function _buy(address token, uint256 amount) internal view returns (MoverCore.Swap memory w) {
         w.tokenIn = address(0);
         w.tokenOut = token;
         w.amount = amount;
@@ -209,7 +210,7 @@ abstract contract ForkBase is Test {
         internal
         returns (bool ok)
     {
-        DowserMover.Swap[] memory swaps = _plan(from, to, shares, target);
+        MoverCore.Swap[] memory swaps = _plan(from, to, shares, target);
         uint256 snap = vm.snapshotState();
         vm.prank(who);
         try mover.move(from, shares, target, swaps, 0, block.timestamp) returns (address, uint256) {

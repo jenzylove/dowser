@@ -9,6 +9,7 @@ import {PoolKey} from "v4-core/src/types/PoolKey.sol";
 import {ForkBase} from "./utils/ForkBase.sol";
 import {DowserLineage} from "../src/DowserLineage.sol";
 import {DowserMover} from "../src/DowserMover.sol";
+import {MoverCore} from "../src/MoverCore.sol";
 import {IComposite} from "../src/interfaces/IMontra.sol";
 
 /// Round A holds WHYPE, KNTQ, MONTRA, UNSEEN. Round B keeps WHYPE, KNTQ, UNSEEN, drops MONTRA, adds EACCAT.
@@ -80,7 +81,7 @@ contract DowserMoveTest is ForkBase {
         uint256 shares = held;
         uint256 target = _bestTarget(holder, A, B, shares);
         assertGt(target, 0, "no target reachable");
-        DowserMover.Swap[] memory swaps = _plan(A, B, shares, target);
+        MoverCore.Swap[] memory swaps = _plan(A, B, shares, target);
 
         address[] memory oldA = IComposite(A).assets();
         address[] memory newA = IComposite(B).assets();
@@ -132,8 +133,8 @@ contract DowserMoveTest is ForkBase {
         IERC20(A).approve(address(mover), type(uint256).max);
         uint256 target = _bestTarget(alice, A, B, shares);
         // _bestTarget needs an allowance; give one, find the target, then take it back and use a permit
-        DowserMover.Swap[] memory swaps = _plan(A, B, shares, target);
-        DowserMover.Permit memory p = _permit(pk, alice, A, shares);
+        MoverCore.Swap[] memory swaps = _plan(A, B, shares, target);
+        MoverCore.Permit memory p = _permit(pk, alice, A, shares);
         vm.prank(alice);
         (, uint256 out) = mover.moveWithPermit(A, shares, target, swaps, 0, block.timestamp, p);
         assertGe(out, target);
@@ -146,18 +147,18 @@ contract DowserMoveTest is ForkBase {
     function test_revert_notNextInLineage() public {
         // B is the latest: nothing after it
         vm.prank(holder);
-        vm.expectRevert(abi.encodeWithSelector(DowserMover.NotInLineage.selector, B));
-        mover.move(B, 1, 0, new DowserMover.Swap[](0), 0, block.timestamp);
+        vm.expectRevert(abi.encodeWithSelector(MoverCore.NotInLineage.selector, B));
+        mover.move(B, 1, 0, new MoverCore.Swap[](0), 0, block.timestamp);
         // a real composite that is not a Dowser round
         vm.prank(holder);
-        vm.expectRevert(abi.encodeWithSelector(DowserMover.NotInLineage.selector, MEGACAP));
-        mover.move(MEGACAP, 1, 0, new DowserMover.Swap[](0), 0, block.timestamp);
+        vm.expectRevert(abi.encodeWithSelector(MoverCore.NotInLineage.selector, MEGACAP));
+        mover.move(MEGACAP, 1, 0, new MoverCore.Swap[](0), 0, block.timestamp);
     }
 
     function test_revert_tokenOutsideRecipes() public {
-        DowserMover.Swap[] memory swaps = _plan(A, B, held, 1);
+        MoverCore.Swap[] memory swaps = _plan(A, B, held, 1);
         // append a buy of USDC, which neither recipe holds
-        DowserMover.Swap[] memory bad = new DowserMover.Swap[](swaps.length + 1);
+        MoverCore.Swap[] memory bad = new MoverCore.Swap[](swaps.length + 1);
         for (uint256 i; i < swaps.length; ++i) {
             bad[i] = swaps[i];
         }
@@ -167,13 +168,13 @@ contract DowserMoveTest is ForkBase {
         bad[swaps.length].path[0] = _key(address(0), USDC, 3000, 60, address(0));
         bad[swaps.length].amount = 1e15;
         vm.prank(holder);
-        vm.expectRevert(abi.encodeWithSelector(DowserMover.TokenNotInRecipes.selector, USDC));
+        vm.expectRevert(abi.encodeWithSelector(MoverCore.TokenNotInRecipes.selector, USDC));
         mover.move(A, held, 1, bad, 0, block.timestamp);
     }
 
     function test_revert_hopThroughOutsideToken() public {
         // sell UNSEEN through a USDC pool: the hop's currency is outside both recipes
-        DowserMover.Swap[] memory bad = new DowserMover.Swap[](1);
+        MoverCore.Swap[] memory bad = new MoverCore.Swap[](1);
         bad[0].tokenIn = UNSEEN;
         bad[0].tokenOut = address(0);
         bad[0].path = new PoolKey[](2);
@@ -181,46 +182,46 @@ contract DowserMoveTest is ForkBase {
         bad[0].path[1] = _key(address(0), USDC, 3000, 60, address(0));
         bad[0].amount = 1;
         vm.prank(holder);
-        vm.expectRevert(abi.encodeWithSelector(DowserMover.TokenNotInRecipes.selector, USDC));
+        vm.expectRevert(abi.encodeWithSelector(MoverCore.TokenNotInRecipes.selector, USDC));
         mover.move(A, held, 0, bad, 0, block.timestamp);
     }
 
     function test_revert_unlistedHook() public {
         address evilHook = makeAddr("evilHook");
-        DowserMover.Swap[] memory bad = new DowserMover.Swap[](1);
+        MoverCore.Swap[] memory bad = new MoverCore.Swap[](1);
         bad[0].tokenIn = MONTRA;
         bad[0].tokenOut = address(0);
         bad[0].path = new PoolKey[](1);
         bad[0].path[0] = _key(address(0), MONTRA, 3000, 60, evilHook);
         bad[0].amount = type(uint256).max;
         vm.prank(holder);
-        vm.expectRevert(abi.encodeWithSelector(DowserMover.HookNotListed.selector, evilHook));
+        vm.expectRevert(abi.encodeWithSelector(MoverCore.HookNotListed.selector, evilHook));
         mover.move(A, held, 0, bad, 0, block.timestamp);
     }
 
     function test_revert_roundTrip() public {
-        DowserMover.Swap[] memory bad = new DowserMover.Swap[](2);
+        MoverCore.Swap[] memory bad = new MoverCore.Swap[](2);
         bad[0] = _sell(KNTQ, 1e18);
         bad[1] = _buy(KNTQ, 1e18);
         vm.prank(holder);
-        vm.expectRevert(abi.encodeWithSelector(DowserMover.RoundTrip.selector, KNTQ));
+        vm.expectRevert(abi.encodeWithSelector(MoverCore.RoundTrip.selector, KNTQ));
         mover.move(A, held, 0, bad, 0, block.timestamp);
     }
 
     function test_revert_oversellKeptCoin() public {
         uint256 target = _bestTarget(holder, A, B, held);
         // sell every UNSEEN even though B keeps it and the target needs it
-        DowserMover.Swap[] memory bad = new DowserMover.Swap[](1);
+        MoverCore.Swap[] memory bad = new MoverCore.Swap[](1);
         bad[0] = _sell(UNSEEN, type(uint256).max);
         uint256 needU = IComposite(B).previewMint(target)[_idx(IComposite(B).assets(), UNSEEN)];
         vm.prank(holder);
-        vm.expectRevert(abi.encodeWithSelector(DowserMover.OversoldKeptCoin.selector, UNSEEN, 0, needU));
+        vm.expectRevert(abi.encodeWithSelector(MoverCore.OversoldKeptCoin.selector, UNSEEN, 0, needU));
         mover.move(A, held, target, bad, 0, block.timestamp);
     }
 
     function test_revert_minNewSharesNotMet() public {
         uint256 target = _bestTarget(holder, A, B, held);
-        DowserMover.Swap[] memory swaps = _plan(A, B, held, target);
+        MoverCore.Swap[] memory swaps = _plan(A, B, held, target);
         // learn what this exact plan mints
         uint256 snap = vm.snapshotState();
         vm.prank(holder);
@@ -232,31 +233,31 @@ contract DowserMoveTest is ForkBase {
             revert("should not pass");
         } catch (bytes memory err) {
             bytes4 sel = bytes4(err);
-            assertTrue(sel == DowserMover.TooFewShares.selector || sel == DowserMover.OversoldKeptCoin.selector);
+            assertTrue(sel == MoverCore.TooFewShares.selector || sel == MoverCore.OversoldKeptCoin.selector);
         }
     }
 
     function test_revert_tooFewShares_exact() public {
         // no swaps at all: MONTRA is not wanted and EACCAT is missing, so zero new shares
         vm.prank(holder);
-        vm.expectRevert(abi.encodeWithSelector(DowserMover.TooFewShares.selector, 0, 1));
-        mover.move(A, held, 1, new DowserMover.Swap[](0), 0, block.timestamp);
+        vm.expectRevert(abi.encodeWithSelector(MoverCore.TooFewShares.selector, 0, 1));
+        mover.move(A, held, 1, new MoverCore.Swap[](0), 0, block.timestamp);
     }
 
     function test_revert_expired() public {
         vm.warp(block.timestamp + 100);
         uint256 dl = block.timestamp - 1;
         vm.prank(holder);
-        vm.expectRevert(abi.encodeWithSelector(DowserMover.Expired.selector, dl));
-        mover.move(A, held, 0, new DowserMover.Swap[](0), 0, dl);
+        vm.expectRevert(abi.encodeWithSelector(MoverCore.Expired.selector, dl));
+        mover.move(A, held, 0, new MoverCore.Swap[](0), 0, dl);
     }
 
     function test_revert_callbackFromOutside() public {
-        vm.expectRevert(DowserMover.NotPoolManager.selector);
+        vm.expectRevert(MoverCore.NotPoolManager.selector);
         mover.unlockCallback("");
         // even the pool manager address cannot call it outside a move
         vm.prank(address(PM));
-        vm.expectRevert(DowserMover.NotPoolManager.selector);
+        vm.expectRevert(MoverCore.NotPoolManager.selector);
         mover.unlockCallback("");
     }
 
@@ -275,7 +276,7 @@ contract DowserMoveTest is ForkBase {
         // a smaller trade costs less per unit, so the pro rata target of the full move is reachable
         uint256 target = full * bps / 10_000;
         if (target == 0) target = 1;
-        DowserMover.Swap[] memory swaps = _plan(A, B, shares, target);
+        MoverCore.Swap[] memory swaps = _plan(A, B, shares, target);
         vm.prank(holder);
         (, uint256 out) = mover.move(A, shares, target, swaps, 0, block.timestamp);
         assertGe(out, target);
@@ -342,7 +343,7 @@ contract DowserMoveTest is ForkBase {
 
     function _permit(uint256 pk, address owner, address token, uint256 value)
         internal
-        returns (DowserMover.Permit memory p)
+        returns (MoverCore.Permit memory p)
     {
         // drop the allowance _bestTarget used, so the permit is what pays
         vm.prank(owner);
@@ -361,7 +362,7 @@ contract DowserMoveTest is ForkBase {
             )
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(pk, keccak256(abi.encodePacked("\x19\x01", domain, structHash)));
-        p = DowserMover.Permit(value, dl, v, r, s);
+        p = MoverCore.Permit(value, dl, v, r, s);
     }
 }
 
