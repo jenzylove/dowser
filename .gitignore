@@ -1,0 +1,21 @@
+# secrets and keys
+.env
+.env.*
+!.env.example
+*.key
+keystore/
+wallets/
+
+# build output and deps
+node_modules/
+dist/
+.next/
+out/
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+.vercel
+
+# local data caches (replay pulls)
+replay/cache/
+*.log
