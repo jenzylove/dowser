@@ -55,6 +55,8 @@ export interface Params {
   G_MAX_FEE: number;
   // Entry needs at least this many finders (wallets that caught earlier runners early) holding the coin.
   G_MIN_FINDERS: number;
+  G_MIN_VOL_LAUNCH: number; // HYPE traded since launch, entry only
+  G_MAX_PRICE_VS_FIRST: number; // price over first trade price, entry only
 
   // Rising score
   W_FINDER: number;
@@ -157,6 +159,8 @@ export const DEFAULTS: Params = {
   G_MIN_MCAP_HYPE: 150,
   G_MAX_FEE: 0.03,
   G_MIN_FINDERS: 0,
+  G_MIN_VOL_LAUNCH: 0,
+  G_MAX_PRICE_VS_FIRST: 1e9,
 
   // One finder counts as much as 20 new holders.
   W_FINDER: 1,

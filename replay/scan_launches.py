@@ -14,7 +14,7 @@ RPC = "https://rpc.montramarkets.xyz"
 PM = "0xe2e105d3f7209a9da11f83ccf3e7398a753823f1"
 INIT = "0xdd466e674ea557f56295e2d0218a125ea4b4f0f6f3307b95f85e6110838d6438"
 HOOK = "6b1216a40b65c83e9c9e18a562c446697b8cf8ec"
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cache-all")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.environ.get("SCAN_OUT", "cache-all"))
 
 def rpc(method, params):
     req = urllib.request.Request(RPC, json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode(),

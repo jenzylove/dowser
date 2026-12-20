@@ -20,3 +20,4 @@ contracts/broadcast/
 replay/cache/
 replay/cache-all/
 *.log
+replay/cache-wk2/

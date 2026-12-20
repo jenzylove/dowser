@@ -12,7 +12,7 @@ import { type Period, makeWorld, runDowser, runRandomLaunches, runTopMcap } from
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..");
-const CACHE = join(ROOT, "cache");
+const CACHE = join(ROOT, process.env.CACHE_DIR ?? "cache");
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
@@ -39,12 +39,17 @@ async function main() {
   const dry = process.argv.includes("--dry");
 
   // The period is fixed by the universe list, not by how much of the cache is filled.
-  const uni = JSON.parse(readFileSync(join(CACHE, "_universe.json"), "utf8")) as {
-    pulledAt: number;
-    coins: { launchedAt: number }[];
-  };
-  const start = Math.min(...uni.coins.map((c) => c.launchedAt));
-  const end = uni.pulledAt;
+  // An on-chain scan has no universe list: pass --start and --end (ISO) and the split covers that window.
+  let start: number, end: number, universeCoins = 0;
+  if (arg("start") && arg("end")) {
+    start = Date.parse(arg("start")!);
+    end = Date.parse(arg("end")!);
+  } else {
+    const uni = JSON.parse(readFileSync(join(CACHE, "_universe.json"), "utf8")) as { pulledAt: number; coins: { launchedAt: number }[] };
+    start = Math.min(...uni.coins.map((c) => c.launchedAt));
+    end = uni.pulledAt;
+    universeCoins = uni.coins.length;
+  }
   const mid = start + Math.floor((end - start) / 2);
   const period: Period =
     split === "train" ? { start, end: mid } : split === "test" ? { start: mid, end } : { start, end };
@@ -85,7 +90,8 @@ async function main() {
     hypeCoins: stats.hypeCoins,
     otherQuoteSkipped: stats.skippedOtherQuote,
     unreadable: stats.failed.length,
-    universeCoins: uni.coins.length,
+    universeCoins,
+    cacheDir: process.env.CACHE_DIR ?? "cache",
     trades: stats.trades,
     wallets: ids.size,
     ...classes,

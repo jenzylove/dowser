@@ -35,6 +35,8 @@ function feat(address: string, over: Partial<Features> = {}): Features {
     vol24hHype: 200,
     drawdownFromPeak: 0,
     changeSinceEntry: 0,
+    volSinceLaunch: 800,
+    priceVsFirst: 1,
     ...over,
   };
 }
@@ -287,5 +289,16 @@ describe("fee gate", () => {
     expect(risingGateFails(feat("a", { feeFrac: 0.03 }), P).map((g) => g.gate)).not.toContain("fee");
     expect(coreFail(core("b", { feeFrac: 0.1 }), P)).toMatch(/pool fee/);
     expect(coreFail(core("b", { feeFrac: 0.02 }), P)).toBeNull();
+  });
+});
+
+describe("early trading gate", () => {
+  it("lets a busy coin at a flat price in, keeps out a quiet one and a pumped one", () => {
+    const Q = withParams({ G_MIN_VOL_LAUNCH: 300, G_MAX_PRICE_VS_FIRST: 1.2 });
+    expect(risingGateFails(feat("a", { volSinceLaunch: 800, priceVsFirst: 1.1 }), Q)).toEqual([]);
+    expect(risingGateFails(feat("a", { volSinceLaunch: 120 }), Q).map((g) => g.gate)).toContain("volume");
+    expect(risingGateFails(feat("a", { priceVsFirst: 3 }), Q).map((g) => g.gate)).toContain("pumped");
+    // never applied to a coin already held
+    expect(risingGateFails(feat("a", { volSinceLaunch: 0, priceVsFirst: 50 }), Q, true).map((g) => g.gate)).not.toContain("pumped");
   });
 });

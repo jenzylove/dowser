@@ -14,6 +14,8 @@ export type GateName =
   | "clone"
   | "fee"
   | "finders"
+  | "volume"
+  | "pumped"
   | "mcap";
 
 export interface GateFail {
@@ -36,6 +38,10 @@ export function risingGateFails(f: Features, P: Params, forMember = false): Gate
   }
   if (!forMember && f.finderBuyers < P.G_MIN_FINDERS)
     out.push({ gate: "finders", why: `${num(f.finderBuyers)} proven early buyers hold it, needs ${P.G_MIN_FINDERS}` });
+  if (!forMember && f.volSinceLaunch < P.G_MIN_VOL_LAUNCH)
+    out.push({ gate: "volume", why: `${num(f.volSinceLaunch)} HYPE traded since launch, needs ${P.G_MIN_VOL_LAUNCH}` });
+  if (!forMember && f.priceVsFirst > P.G_MAX_PRICE_VS_FIRST)
+    out.push({ gate: "pumped", why: `already ${f.priceVsFirst.toFixed(1)}x its first price` });
   if (f.creatorSoldFrac > P.G_CREATOR_SOLD)
     out.push({ gate: "creatorSold", why: `the creator group sold ${pct(f.creatorSoldFrac)} of what it bought` });
   if (f.top10Share > P.G_TOP10)

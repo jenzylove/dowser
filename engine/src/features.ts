@@ -84,6 +84,8 @@ export interface Features {
   vol24hHype: number;
   drawdownFromPeak: number;
   changeSinceEntry: number;
+  volSinceLaunch: number; // HYPE traded since launch
+  priceVsFirst: number; // price now over the first trade price
 }
 
 // Index range of trades in (from, to].
@@ -235,6 +237,8 @@ export function coinFeatures(st: CoinState, T: number, ctx: FeatureCtx): Feature
   const peak = peakSince(c, since, T);
   const drawdownFromPeak = peak > 0 && price > 0 ? Math.max(0, 1 - price / peak) : 0;
   const changeSinceEntry = ctx.entry && ctx.entry.price > 0 ? price / ctx.entry.price - 1 : 0;
+  const volSinceLaunch = volume(c, -Infinity, T);
+  const priceVsFirst = c.p.length && c.p[0] > 0 && price > 0 ? price / c.p[0] : 0;
 
   return {
     address: c.address,
@@ -261,6 +265,8 @@ export function coinFeatures(st: CoinState, T: number, ctx: FeatureCtx): Feature
     vol24hHype: vol24,
     drawdownFromPeak,
     changeSinceEntry,
+    volSinceLaunch,
+    priceVsFirst,
   };
 }
 
