@@ -12,6 +12,7 @@ export type GateName =
   | "sniper"
   | "wash"
   | "clone"
+  | "fee"
   | "mcap";
 
 export interface GateFail {
@@ -42,6 +43,8 @@ export function risingGateFails(f: Features, P: Params, forMember = false): Gate
   if (f.washShare > P.G_WASH)
     out.push({ gate: "wash", why: `3 wallets made ${pct(f.washShare)} of the last day's volume` });
   if (f.cloneOf) out.push({ gate: "clone", why: `it copies the name of ${f.cloneOf}, an older and bigger coin` });
+  if (f.feeFrac > P.G_MAX_FEE)
+    out.push({ gate: "fee", why: `its pool fee is ${pct(f.feeFrac)}, the vault takes ${pct(P.G_MAX_FEE)} at most` });
   if (f.mcapHype < P.G_MIN_MCAP_HYPE)
     out.push({ gate: "mcap", why: `market cap is ${num(f.mcapHype)} HYPE, needs ${P.G_MIN_MCAP_HYPE}` });
   return out;
@@ -59,6 +62,7 @@ export function risingScore(f: Features, P: Params): number {
 // Why a Core candidate fails the Core rules, or null if it passes.
 export function coreFail(cf: CoreFacts, P: Params): string | null {
   if (cf.ageD < P.CORE_MIN_AGE_D) return `only ${cf.ageD.toFixed(1)} days old`;
+  if (cf.feeFrac > P.G_MAX_FEE) return `its pool fee is ${(cf.feeFrac * 100).toFixed(0)}%, too high to move through the vault`;
   if (cf.mcapHype < P.CORE_MIN_MCAP_HYPE) return `market cap fell to ${num(cf.mcapHype)} HYPE`;
   const low = Math.min(...cf.buyersByDay);
   if (low < P.CORE_MIN_BUYERS_DAY) return `only ${num(low)} buyers on one of the last 3 days`;

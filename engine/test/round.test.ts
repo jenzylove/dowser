@@ -31,6 +31,7 @@ function feat(address: string, over: Partial<Features> = {}): Features {
     washShare: 0.2,
     cloneOf: null,
     mcapHype: 400,
+    feeFrac: 0.01,
     vol24hHype: 200,
     drawdownFromPeak: 0,
     changeSinceEntry: 0,
@@ -46,6 +47,7 @@ function core(address: string, over: Partial<CoreFacts> = {}): CoreFacts {
     price: 1e-6,
     buyersByDay: [50, 50, 50],
     mcapHype: 1000,
+    feeFrac: 0.01,
     vol24hHype: 500,
     ...over,
   };
@@ -276,5 +278,14 @@ describe("rounds", () => {
     let sum = 0;
     for (const w of out.targets.values()) sum += w;
     expect(sum).toBeCloseTo(1, 9);
+  });
+});
+
+describe("fee gate", () => {
+  it("keeps a 5% fee coin out of Rising and Core, lets 3% in", () => {
+    expect(risingGateFails(feat("a", { feeFrac: 0.05 }), P).map((g) => g.gate)).toContain("fee");
+    expect(risingGateFails(feat("a", { feeFrac: 0.03 }), P).map((g) => g.gate)).not.toContain("fee");
+    expect(coreFail(core("b", { feeFrac: 0.1 }), P)).toMatch(/pool fee/);
+    expect(coreFail(core("b", { feeFrac: 0.02 }), P)).toBeNull();
   });
 });

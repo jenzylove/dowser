@@ -80,6 +80,7 @@ export interface Features {
   washShare: number;
   cloneOf: string | null;
   mcapHype: number;
+  feeFrac: number; // pool fee per side
   vol24hHype: number;
   drawdownFromPeak: number;
   changeSinceEntry: number;
@@ -256,6 +257,7 @@ export function coinFeatures(st: CoinState, T: number, ctx: FeatureCtx): Feature
     washShare,
     cloneOf: cloneOf(c, T, ctx.peers),
     mcapHype: Number.isNaN(price) ? 0 : price * c.supply,
+    feeFrac: c.feeFrac,
     vol24hHype: vol24,
     drawdownFromPeak,
     changeSinceEntry,
@@ -270,6 +272,7 @@ export interface CoreFacts {
   price: number;
   buyersByDay: [number, number, number]; // last day first
   mcapHype: number;
+  feeFrac: number;
   vol24hHype: number;
 }
 
@@ -282,6 +285,7 @@ export function coreFacts(c: Coin, T: number): CoreFacts {
     price: priceAt(c, T),
     buyersByDay: [distinctBuyers(c, T - D, T), distinctBuyers(c, T - 2 * D, T - D), distinctBuyers(c, T - 3 * D, T - 2 * D)],
     mcapHype: mcapAt(c, T),
+    feeFrac: c.feeFrac,
     vol24hHype: volume(c, T - D, T),
   };
 }
