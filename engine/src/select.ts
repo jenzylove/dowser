@@ -13,6 +13,7 @@ export type GateName =
   | "wash"
   | "clone"
   | "fee"
+  | "finders"
   | "mcap";
 
 export interface GateFail {
@@ -33,6 +34,8 @@ export function risingGateFails(f: Features, P: Params, forMember = false): Gate
     if (f.buyers6h < P.G_BUYERS6H)
       out.push({ gate: "buyers6h", why: `${num(f.buyers6h)} buyers in 6 hours, needs ${P.G_BUYERS6H}` });
   }
+  if (!forMember && f.finderBuyers < P.G_MIN_FINDERS)
+    out.push({ gate: "finders", why: `${num(f.finderBuyers)} proven early buyers hold it, needs ${P.G_MIN_FINDERS}` });
   if (f.creatorSoldFrac > P.G_CREATOR_SOLD)
     out.push({ gate: "creatorSold", why: `the creator group sold ${pct(f.creatorSoldFrac)} of what it bought` });
   if (f.top10Share > P.G_TOP10)

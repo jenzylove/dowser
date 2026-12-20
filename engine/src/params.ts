@@ -53,6 +53,8 @@ export interface Params {
   // Safety, not tuned: the vault refuses a hop more than 500 bps from TWAP, and a sell pays the pool fee
   // on top of slippage, so coins above this fee cannot be moved through the vault.
   G_MAX_FEE: number;
+  // Entry needs at least this many finders (wallets that caught earlier runners early) holding the coin.
+  G_MIN_FINDERS: number;
 
   // Rising score
   W_FINDER: number;
@@ -154,6 +156,7 @@ export const DEFAULTS: Params = {
   // About $10K market cap, so a weight can actually be bought.
   G_MIN_MCAP_HYPE: 150,
   G_MAX_FEE: 0.03,
+  G_MIN_FINDERS: 0,
 
   // One finder counts as much as 20 new holders.
   W_FINDER: 1,

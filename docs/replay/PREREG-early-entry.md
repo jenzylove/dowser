@@ -37,3 +37,19 @@ The winner then runs once on the test half. The result is published whatever it 
 baselines. If no run passes step 1, nothing is picked and that is reported.
 
 Every grid run is appended to replay/runs.jsonl.
+
+## Follow up: judge a launch by who bought it, at 30 minutes
+
+Added 20 Dec 2026 before the two runs below. The grid above kept two entry rules (150 HYPE market cap
+and 25 buyers in 6 hours) that only pass after a coin has already run, so it never tested an early pick.
+
+Two train runs, same settings, hourly checks, a coin is judged once between 30 and 90 minutes old,
+held until dead (under 3 buyers in 6 hours), trimmed at the cap:
+
+- **finders**: entry needs at least one finder holding it, and passes the bundle, sniper, creator,
+  copycat and fee checks.
+- **blind**: the same, with every buyer check and score weight off.
+
+Base settings: {"CADENCE_H":1,"RISING_MIN_AGE_H":0.5,"RISING_MAX_AGE_H":1.5,"G_BUYERS6H":0,"G_MIN_MCAP_HYPE":0,"G_TOP10":1,"G_WASH":1,"DROP_DRAWDOWN":1,"DROP_MIN_MCAP_HYPE":0,"DROP_MIN_BUYERS6H":3,"CORE_SLOTS":4,"CORE_TOTAL_WEIGHT":0.3,"RISING_SLOTS":12}
+
+The claim is that finders beats blind on the train half. Then the finders setting runs once on the test half.
