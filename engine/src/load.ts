@@ -1,9 +1,11 @@
 // Replay only: reads replay/cache/<address>.json.gz into compact coins, one file at a time.
 
+import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { gunzip } from "node:zlib";
+import type { FundEdge, Funding } from "./funding.ts";
 import { HOUR, type Coin, WalletIds } from "./types.ts";
 
 const gunzipAsync = promisify(gunzip);
@@ -150,4 +152,69 @@ export async function loadCoins(
   const coins: Coin[] = [];
   for await (const c of streamCoins(cacheDir, ids, opts, stats)) coins.push(c);
   return { coins, stats };
+}
+
+interface RawFunding {
+  lookbackH: number;
+  launchMin: number;
+  wallets: Record<string, { in: { from: string; t: number; valueWei: string; fromIsContract?: boolean; fromNonce?: number }[] }>;
+  coins: Record<string, { transfers: { from: string; to: string; t: number; fromIsContract?: boolean; fromNonce?: number }[] }>;
+}
+
+export interface FundingStats {
+  wallets: number;
+  coins: number;
+  edges: number;
+  lookbackH: number;
+}
+
+// Reads replay/cache/_funding.json.gz (written by replay/funding.py) into incoming edges per wallet.
+// Transfers after `end` are dropped. A sender never classified counts as a contract and one
+// without a nonce counts as a service, so neither links anybody.
+export async function loadFunding(
+  cacheDir: string,
+  ids: WalletIds,
+  end: number,
+): Promise<{ funding: Funding; stats: FundingStats } | undefined> {
+  const path = join(cacheDir, "_funding.json.gz");
+  if (!existsSync(path)) return undefined;
+  const raw = JSON.parse((await gunzipAsync(await readFile(path))).toString("utf8")) as RawFunding;
+  const funding: Funding = new Map();
+  let edges = 0;
+  const add = (to: string, e: FundEdge) => {
+    if (e.t > end) return;
+    const w = ids.id(to);
+    let l = funding.get(w);
+    if (!l) funding.set(w, (l = []));
+    l.push(e);
+    edges++;
+  };
+  for (const [w, rec] of Object.entries(raw.wallets)) {
+    for (const r of rec.in) {
+      add(w, {
+        from: ids.id(r.from),
+        t: r.t,
+        contract: r.fromIsContract !== false,
+        nonce: r.fromNonce,
+        hype: Number(r.valueWei) / 1e18,
+      });
+    }
+  }
+  for (const [coin, rec] of Object.entries(raw.coins)) {
+    for (const r of rec.transfers) {
+      add(r.to, {
+        from: ids.id(r.from),
+        t: r.t,
+        contract: r.fromIsContract !== false,
+        nonce: r.fromNonce,
+        hype: 0,
+        token: coin.toLowerCase(),
+      });
+    }
+  }
+  for (const l of funding.values()) l.sort((x, y) => x.t - y.t);
+  return {
+    funding,
+    stats: { wallets: Object.keys(raw.wallets).length, coins: Object.keys(raw.coins).length, edges, lookbackH: raw.lookbackH },
+  };
 }

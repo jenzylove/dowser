@@ -2,13 +2,20 @@ import { describe, expect, it } from "vitest";
 import { CoinState, coinFeatures, coreFacts } from "../src/features.ts";
 import { withParams } from "../src/params.ts";
 import { WalletIndex } from "../src/wallets.ts";
-import { H, L, type Spec, build, runnerRows, truncate } from "./fixtures.ts";
+import { type FundRow, H, L, type Spec, build, fundingOf, runnerRows, truncate } from "./fixtures.ts";
 
 const P = withParams();
 
-function featuresAt(specs: Spec[], target: string, T: number, entry?: { t: number; price: number; creatorHeld: number }) {
+function featuresAt(
+  specs: Spec[],
+  target: string,
+  T: number,
+  entry?: { t: number; price: number; creatorHeld: number },
+  fund: FundRow[] = [],
+) {
   const { coins, ids } = build(specs);
-  const W = new WalletIndex(coins, P, ids.size);
+  const funding = fundingOf(fund, ids);
+  const W = new WalletIndex(coins, P, ids.size, funding);
   W.advanceTo(T);
   const c = coins.find((x) => x.address === target)!;
   const st = new CoinState(c);
@@ -135,14 +142,19 @@ describe("wallet classes in features", () => {
             [0, "dev", "b", 100, 1],
             [10, "b1", "b", 50, 1],
             [11, "b2", "b", 50, 1],
+            [12, "b3", "b", 20, 1],
             [200, "x", "b", 50, 1],
+            [300, "b1", "b", 30, 1],
           ],
         },
       ],
       "0xa",
       L + H,
+      undefined,
+      [["b1", "boss", -600, 1], ["b2", "boss", -500, 1], ["b3", "boss", -400, 1]],
     );
-    expect(f.bundleShare).toBeCloseTo(0.1, 6);
+    // b1 50 + 30, b2 50, b3 20 of a 1000 supply.
+    expect(f.bundleShare).toBeCloseTo(0.15, 6);
   });
 
   it("flags a clone of an older, bigger coin", () => {

@@ -14,7 +14,7 @@ import {
   risingGateFails,
   risingScore,
 } from "../../engine/src/index.ts";
-import { loadCoins } from "../../engine/src/load.ts";
+import { loadCoins, loadFunding } from "../../engine/src/load.ts";
 import { makeWorld } from "./sim.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -31,7 +31,8 @@ async function main() {
 
   const ids = new WalletIds();
   const { coins, stats } = await loadCoins(CACHE, ids, { end });
-  const world = makeWorld(coins, P, ids.size);
+  const fund = await loadFunding(CACHE, ids, end);
+  const world = makeWorld(coins, P, ids.size, fund?.funding);
   const c = world.byAddress.get(addr);
   if (!c) throw new Error(`${addr} is not in the cache yet (${stats.hypeCoins} HYPE coins loaded)`);
   const info = world.W.runner[c.pos];

@@ -2,6 +2,7 @@
 // Every class fact is stored as an event stamped with the first moment it could be known.
 // advanceTo(T) applies events up to T, so the replay moves forward without recomputing.
 
+import { type BundleGroup, type Funding, coinFunding, hubTimes } from "./funding.ts";
 import type { Params } from "./params.ts";
 import { HOUR, type Coin } from "./types.ts";
 
@@ -126,54 +127,6 @@ export function sniperOutcomes(c: Coin, P: Params): { w: number; flipped: boolea
   return out;
 }
 
-export interface FirstTrade {
-  coin: number; // coin pos
-  t: number;
-  block: number;
-  idx: number;
-  buy: boolean;
-}
-
-// Each wallet's first trade across every coin given.
-export function firstTrades(coins: Coin[], nWallets: number): (FirstTrade | undefined)[] {
-  const out: (FirstTrade | undefined)[] = new Array(nWallets);
-  for (const c of coins) {
-    for (let i = 0; i < c.n; i++) {
-      const w = c.w[i];
-      const cur = out[w];
-      if (!cur || c.t[i] < cur.t || (c.t[i] === cur.t && c.block[i] < cur.block)) {
-        out[w] = { coin: c.pos, t: c.t[i], block: c.block[i], idx: i, buy: c.buy[i] === 1 };
-      }
-    }
-  }
-  return out;
-}
-
-// Bundle wallets of one coin: fresh wallets whose first ever trade was a buy here,
-// inside the first minutes, within BUNDLE_WINDOW_S of another such wallet.
-export function bundleMembers(
-  c: Coin,
-  P: Params,
-  first: (FirstTrade | undefined)[],
-  exclude: Set<number>,
-): Map<number, number> {
-  const end = c.launchedAt + P.BUNDLE_LAUNCH_MIN * 60_000;
-  const fresh: { w: number; t: number }[] = [];
-  for (let i = 0; i < c.n && c.t[i] <= end; i++) {
-    const f = first[c.w[i]];
-    if (f && f.coin === c.pos && f.idx === i && f.buy && !exclude.has(c.w[i])) fresh.push({ w: c.w[i], t: c.t[i] });
-  }
-  const win = P.BUNDLE_WINDOW_S * 1000;
-  const members = new Map<number, number>(); // wallet to the moment membership is known
-  for (let k = 0; k < fresh.length; k++) {
-    const prevClose = k > 0 && fresh[k].t - fresh[k - 1].t <= win;
-    const nextClose = k + 1 < fresh.length && fresh[k + 1].t - fresh[k].t <= win;
-    if (prevClose) members.set(fresh[k].w, fresh[k].t);
-    else if (nextClose) members.set(fresh[k].w, fresh[k + 1].t);
-  }
-  return members;
-}
-
 interface Ev {
   at: number;
   kind: 0 | 1 | 2; // 0 finder credit, 1 sniper early buy, 2 sniper flip
@@ -184,7 +137,8 @@ export class WalletIndex {
   T = -Infinity;
   readonly runner: RunnerInfo[];
   readonly linked: CreatorLink[];
-  readonly bundles: Map<number, number>[];
+  readonly bundles: BundleGroup[][];
+  readonly creatorFunded: Map<number, number>[];
   private ev: Ev[] = [];
   private cursor = 0;
   private finderRunners: Int32Array;
@@ -195,21 +149,27 @@ export class WalletIndex {
     readonly coins: Coin[],
     readonly P: Params,
     nWallets: number,
+    funding: Funding = new Map(),
   ) {
     this.finderRunners = new Int32Array(nWallets);
     this.sniperEarly = new Int32Array(nWallets);
     this.sniperFlips = new Int32Array(nWallets);
-    const first = firstTrades(coins, nWallets);
+    const hubs = hubTimes(coins, P, funding);
     this.runner = [];
     this.linked = [];
     this.bundles = [];
+    this.creatorFunded = [];
     for (const c of coins) {
       const info = runnerInfo(c, P);
       const link = creatorLinked(c);
       this.runner[c.pos] = info;
       this.linked[c.pos] = link;
-      this.bundles[c.pos] = bundleMembers(c, P, first, new Set(c.creator >= 0 ? [c.creator] : []));
-      for (const f of finderCredits(c, P, info, link.wallets)) this.ev.push({ at: f.at, kind: 0, w: f.w });
+      const cf = coinFunding(c, P, funding, hubs, link.wallets, link.knownAt);
+      this.bundles[c.pos] = cf.groups;
+      this.creatorFunded[c.pos] = cf.creatorFunded;
+      // Creator funded wallets are known at their buy, before any finder credit (buy + 24h).
+      const notFinders = new Set([...link.wallets, ...cf.creatorFunded.keys()]);
+      for (const f of finderCredits(c, P, info, notFinders)) this.ev.push({ at: f.at, kind: 0, w: f.w });
       for (const s of sniperOutcomes(c, P)) {
         this.ev.push({ at: s.at, kind: 1, w: s.w });
         if (s.flipped) this.ev.push({ at: s.at, kind: 2, w: s.w });
@@ -247,16 +207,31 @@ export class WalletIndex {
     return this.runner[pos].runnerAt <= T;
   }
 
-  // Bundle wallets of a coin whose membership was known by T.
-  bundleWallets(pos: number, T = this.T): number[] {
-    const out: number[] = [];
-    for (const [w, at] of this.bundles[pos]) if (at <= T) out.push(w);
+  // Bundle groups of a coin as of T: members known by T, funder not yet a hub.
+  bundleGroups(pos: number, T = this.T): { funder: number; members: number[] }[] {
+    const out: { funder: number; members: number[] }[] = [];
+    for (const g of this.bundles[pos]) {
+      if (T >= g.until) continue;
+      const members = g.members.filter((_, k) => g.at[k] <= T);
+      if (members.length > 0) out.push({ funder: g.funder, members });
+    }
     return out;
   }
 
+  // Bundle wallets of a coin whose membership was known by T.
+  bundleWallets(pos: number, T = this.T): number[] {
+    const s = new Set<number>();
+    for (const g of this.bundleGroups(pos, T)) for (const w of g.members) s.add(w);
+    return [...s];
+  }
+
+  // The creator, buyers in its first block once that block is known, and early buyers
+  // it or they funded once those buys are known.
   creatorGroup(pos: number, T = this.T): Set<number> {
     const l = this.linked[pos];
-    return l.knownAt <= T ? l.wallets : new Set(this.coins[pos].creator >= 0 ? [this.coins[pos].creator] : []);
+    const out = l.knownAt <= T ? new Set(l.wallets) : new Set(this.coins[pos].creator >= 0 ? [this.coins[pos].creator] : []);
+    for (const [w, at] of this.creatorFunded[pos]) if (at <= T) out.add(w);
+    return out;
   }
 
   finderCount(): number {

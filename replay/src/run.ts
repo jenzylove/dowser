@@ -7,7 +7,7 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEFAULTS, type Params, WalletIds, withParams } from "../../engine/src/index.ts";
-import { loadCoins } from "../../engine/src/load.ts";
+import { loadCoins, loadFunding } from "../../engine/src/load.ts";
 import { type Period, makeWorld, runDowser, runRandomLaunches, runTopMcap } from "./sim.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -56,7 +56,14 @@ async function main() {
   const tLoad = Date.now();
   console.log(`loaded ${stats.hypeCoins} HYPE coins (${stats.files} files, ${stats.skippedOtherQuote} other quote, ${stats.failed.length} unreadable), ${stats.trades} trades, ${ids.size} wallets in ${((tLoad - t0) / 1000).toFixed(1)}s`);
 
-  const world = makeWorld(coins, P, ids.size);
+  // Funding is read after the coins so funder wallets get ids too.
+  const fund = await loadFunding(CACHE, ids, period.end);
+  console.log(
+    fund
+      ? `funding: ${fund.stats.wallets} wallets, ${fund.stats.coins} coins, ${fund.stats.edges} transfers (${fund.stats.lookbackH}h lookback)`
+      : "funding: none cached, so no bundles are found",
+  );
+  const world = makeWorld(coins, P, ids.size, fund?.funding);
   console.log(`wallet index built in ${((Date.now() - tLoad) / 1000).toFixed(1)}s`);
 
   const tSim = Date.now();

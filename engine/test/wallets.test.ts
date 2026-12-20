@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { withParams } from "../src/params.ts";
-import { WalletIndex, bundleMembers, creatorLinked, firstTrades, runnerInfo } from "../src/wallets.ts";
-import { H, L, type Spec, S, build, runnerRows } from "./fixtures.ts";
+import { WalletIndex, creatorLinked, runnerInfo } from "../src/wallets.ts";
+import { type FundRow, H, L, type Spec, S, build, fundingOf, runnerRows } from "./fixtures.ts";
 
 const P = withParams();
 
@@ -162,34 +162,103 @@ describe("sniper", () => {
 });
 
 describe("bundle", () => {
-  it("groups fresh wallets whose first trade lands within the window", () => {
-    const { coins, ids } = build([
-      { address: "0xold", launchedAt: L - 48 * H, rows: [[0, "veteran", "b", 10, 1]] },
-      {
-        address: "0xa",
-        rows: [
-          [0, "dev", "b", 100, 1],
-          [10, "b1", "b", 50, 1],
-          [11, "b2", "b", 50, 1],
-          [12, "veteran", "b", 50, 1],
-          [30, "solo", "b", 50, 1],
-          [700, "late1", "b", 50, 1],
-          [701, "late2", "b", 50, 1],
-        ],
-      },
-    ]);
-    const first = firstTrades(coins, ids.size);
-    const m = bundleMembers(coins[1], P, first, new Set([ids.get("dev")!]));
-    expect([...m.keys()].map((w) => ids.list[w]).sort()).toEqual(["b1", "b2"]);
-    expect(m.get(ids.get("b1")!)).toBe(L + 11 * S);
+  // Five early buyers; who funded whom is set per test.
+  const launch: Spec = {
+    address: "0xa",
+    creator: "dev",
+    rows: [
+      [0, "dev", "b", 100, 1, 500],
+      [10, "b1", "b", 50, 1],
+      [20, "b2", "b", 50, 1],
+      [30, "b3", "b", 50, 1],
+      [40, "b4", "b", 50, 1],
+      [50, "x", "b", 50, 1],
+      [700, "late", "b", 50, 1],
+    ],
+  };
+
+  function at(rows: FundRow[], T: number, over = {}) {
+    const { coins, ids } = build([launch]);
+    const funding = fundingOf(rows, ids);
+    const W = new WalletIndex(coins, withParams(over), ids.size, funding);
+    W.advanceTo(T);
+    const names = (ws: Iterable<number>) => [...ws].map((w) => ids.list[w]).sort();
+    return { W, ids, names, bundle: names(W.bundleWallets(0)), creator: names(W.creatorGroup(0)) };
+  }
+
+  it("groups early buyers funded by the same wallet", () => {
+    const r = at([["b1", "boss", -3600, 1], ["b2", "boss", -3500, 1], ["b3", "boss", -3400, 1]], L + H);
+    expect(r.bundle).toEqual(["b1", "b2", "b3"]);
+    const g = r.W.bundleGroups(0);
+    expect(g.length).toBe(1);
+    expect(r.ids.list[g[0].funder]).toBe("boss");
   });
 
-  it("4 seconds apart is not a bundle", () => {
-    const { coins, ids } = build([
-      { address: "0xa", rows: [[0, "dev", "b", 100, 1], [10, "b1", "b", 50, 1], [14, "b2", "b", 50, 1]] },
-    ]);
-    const m = bundleMembers(coins[0], P, firstTrades(coins, ids.size), new Set());
-    expect(m.size).toBe(0);
+  it("ignores money from contracts", () => {
+    const r = at([["b1", "router", -3600, 1, true], ["b2", "router", -3500, 1, true], ["b3", "router", -3400, 1, true]], L + H);
+    expect(r.bundle).toEqual([]);
+  });
+
+  it("ignores busy service wallets", () => {
+    const busy: FundRow[] = [
+      ["b1", "solver", -3600, 1, false, undefined, 11_000],
+      ["b2", "solver", -3500, 1, false, undefined, 11_001],
+      ["b3", "solver", -3400, 1, false, undefined, 11_002],
+    ];
+    expect(at(busy, L + H).bundle).toEqual([]);
+  });
+
+  it("needs at least BUNDLE_MIN_GROUP wallets", () => {
+    const r = at([["b1", "boss", -3600, 1], ["b2", "boss", -3500, 1]], L + H);
+    expect(r.bundle).toEqual([]);
+  });
+
+  it("ignores funding that lands after the buy", () => {
+    // b3 is paid 10 seconds after it bought: that cannot be what it bought with.
+    const r = at([["b1", "boss", -3600, 1], ["b2", "boss", -3500, 1], ["b3", "boss", 40, 1]], L + H);
+    expect(r.bundle).toEqual([]);
+  });
+
+  it("is not known before the group's third member has bought", () => {
+    const rows: FundRow[] = [["b1", "boss", -3600, 1], ["b2", "boss", -3500, 1], ["b3", "boss", -3400, 1]];
+    expect(at(rows, L + 25 * S).bundle).toEqual([]);
+    expect(at(rows, L + 30 * S).bundle).toEqual(["b1", "b2", "b3"]);
+  });
+
+  it("ignores funding older than the window and dust", () => {
+    const old = at([["b1", "boss", -30 * 3600, 1], ["b2", "boss", -3500, 1], ["b3", "boss", -3400, 1]], L + H);
+    expect(old.bundle).toEqual([]);
+    const dust = at([["b1", "boss", -3600, 0.001], ["b2", "boss", -3500, 1], ["b3", "boss", -3400, 1]], L + H);
+    expect(dust.bundle).toEqual([]);
+  });
+
+  it("counts the funder when it also bought early", () => {
+    const r = at([["b2", "b1", -3500, 1], ["b3", "b1", -3400, 1]], L + H);
+    expect(r.bundle).toEqual(["b1", "b2", "b3"]);
+  });
+
+  it("links wallets sent the coin itself by one wallet", () => {
+    const r = at([["b1", "boss", 5, 0, false, "0xa"], ["b2", "boss", 15, 0, false, "0xa"], ["b3", "boss", 25, 0, false, "0xa"]], L + H);
+    expect(r.bundle).toEqual(["b1", "b2", "b3"]);
+    const other = at([["b1", "boss", 5, 0, false, "0xb"], ["b2", "boss", 15, 0, false, "0xb"], ["b3", "boss", 25, 0, false, "0xb"]], L + H);
+    expect(other.bundle).toEqual([]);
+  });
+
+  it("stops linking through a hub once it has funded enough early buyers", () => {
+    const rows: FundRow[] = [["b1", "hub", -3600, 1], ["b2", "hub", -3500, 1], ["b3", "hub", -3400, 1], ["b4", "hub", -3300, 1]];
+    expect(at(rows, L + H, { BUNDLE_HUB_WALLETS: 4 }).bundle).toEqual([]);
+    expect(at(rows, L + 35 * S, { BUNDLE_HUB_WALLETS: 4 }).bundle).toEqual(["b1", "b2", "b3"]);
+  });
+
+  it("marks early buyers funded by the creator as creator linked", () => {
+    const rows: FundRow[] = [["b2", "dev", -600, 2]];
+    expect(at(rows, L + 15 * S).creator).toEqual(["dev"]);
+    expect(at(rows, L + 20 * S).creator).toEqual(["b2", "dev"]);
+  });
+
+  it("does not let late buyers in", () => {
+    const r = at([["b1", "boss", -3600, 1], ["b2", "boss", -3500, 1], ["late", "boss", 600, 1]], L + H);
+    expect(r.bundle).toEqual([]);
   });
 });
 

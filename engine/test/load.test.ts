@@ -1,5 +1,9 @@
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { compact, isHypeQuoted } from "../src/load.ts";
+import { compact, isHypeQuoted, loadFunding } from "../src/load.ts";
 import { WalletIds } from "../src/types.ts";
 
 const meta = {
@@ -62,5 +66,41 @@ describe("load", () => {
     );
     expect(ids.list[c.w[0]]).toBe("0xc0");
     expect(ids.list[c.w[1]]).toBe("0xs");
+  });
+});
+
+describe("load funding", () => {
+  it("reads transfers, treats unclassified senders as contracts, drops anything after the end", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "dowser-fund-"));
+    const raw = {
+      lookbackH: 48,
+      launchMin: 10,
+      wallets: {
+        "0xb1": {
+          in: [
+            { from: "0xBOSS", t: 100, valueWei: "2000000000000000000", fromIsContract: false, fromNonce: 3 },
+            { from: "0xrouter", t: 200, valueWei: "1000000000000000000", fromIsContract: true },
+            { from: "0xnew", t: 300, valueWei: "1000000000000000000" },
+            { from: "0xboss", t: 9_999, valueWei: "1000000000000000000", fromIsContract: false },
+          ],
+        },
+      },
+      coins: { "0xAAA": { transfers: [{ from: "0xboss", to: "0xb2", t: 150, fromIsContract: false }] } },
+    };
+    writeFileSync(join(dir, "_funding.json.gz"), gzipSync(JSON.stringify(raw)));
+    const ids = new WalletIds();
+    const r = (await loadFunding(dir, ids, 1000))!;
+    const b1 = r.funding.get(ids.get("0xb1")!)!;
+    expect(b1.map((e) => [ids.list[e.from], e.contract, e.hype, e.nonce])).toEqual([
+      ["0xboss", false, 2, 3],
+      ["0xrouter", true, 1, undefined],
+      ["0xnew", true, 1, undefined],
+    ]);
+    const b2 = r.funding.get(ids.get("0xb2")!)!;
+    expect(b2[0].token).toBe("0xaaa");
+  });
+
+  it("is undefined when nothing was fetched", async () => {
+    expect(await loadFunding(mkdtempSync(join(tmpdir(), "dowser-fund-")), new WalletIds(), 1)).toBeUndefined();
   });
 });

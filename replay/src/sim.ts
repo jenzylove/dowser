@@ -6,6 +6,7 @@ import {
   type CoreFacts,
   type EngineState,
   type Features,
+  type Funding,
   HOUR,
   type OutLine,
   type Params,
@@ -126,7 +127,7 @@ export interface World {
   byAddress: Map<string, Coin>;
 }
 
-export function makeWorld(coins: Coin[], P: Params, nWallets: number): World {
+export function makeWorld(coins: Coin[], P: Params, nWallets: number, funding?: Funding): World {
   const bySymbol = new Map<string, Coin[]>();
   for (const c of coins) {
     const k = normSymbol(c.symbol);
@@ -137,7 +138,7 @@ export function makeWorld(coins: Coin[], P: Params, nWallets: number): World {
   return {
     coins,
     P,
-    W: new WalletIndex(coins, P, nWallets),
+    W: new WalletIndex(coins, P, nWallets, funding),
     bySymbol,
     byAddress: new Map(coins.map((c) => [c.address, c])),
   };

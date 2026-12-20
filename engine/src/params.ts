@@ -24,8 +24,12 @@ export interface Params {
   SNIPER_RATE: number;
 
   // Bundle (a group of wallets)
-  BUNDLE_WINDOW_S: number;
   BUNDLE_LAUNCH_MIN: number;
+  BUNDLE_FUND_WINDOW_H: number;
+  BUNDLE_MIN_GROUP: number;
+  BUNDLE_MIN_FUND_HYPE: number;
+  BUNDLE_HUB_WALLETS: number;
+  BUNDLE_HUB_NONCE: number;
 
   // Core
   CORE_MIN_AGE_D: number;
@@ -99,11 +103,22 @@ export const DEFAULTS: Params = {
   SNIPER_FLIP_FRAC: 0.8,
   SNIPER_RATE: 0.5,
 
-  // Fresh wallets whose first trade lands within 3 seconds of each other.
-  // Elysium blocks are short, so same block alone means little (data spike).
-  BUNDLE_WINDOW_S: 3,
-  // "inside that coin's first 10 minutes" (spec).
+  // Early buyers are wallets that bought in the coin's first 10 minutes (spec).
   BUNDLE_LAUNCH_MIN: 10,
+  // Set before any outcome was looked at. A farm tops up its wallets in the hours
+  // before a launch; a day covers that prep and keeps old, unrelated transfers out.
+  BUNDLE_FUND_WINDOW_H: 24,
+  // Two wallets from one sender can be a person and a friend. Three fanned out
+  // into the same launch within a day is a plan.
+  BUNDLE_MIN_GROUP: 3,
+  // Smaller sends are dust or address poisoning, too small to pay for a real buy.
+  BUNDLE_MIN_FUND_HYPE: 0.01,
+  // A wallet that funded 100 different early buyers is an exchange or service
+  // hot wallet, not one farm, so from then on its sends link nobody.
+  BUNDLE_HUB_WALLETS: 100,
+  // A sender that had already sent 1,000 transactions when it paid the buyer is a
+  // service or bot (exchange, bridge solver), not a wallet set up to seed a farm.
+  BUNDLE_HUB_NONCE: 1000,
 
   // Core: three days old, real daily buyers, about $20K market cap.
   CORE_MIN_AGE_D: 3,

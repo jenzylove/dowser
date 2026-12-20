@@ -24,9 +24,9 @@ Prices are in the coin's quote. Most coins are quoted in HYPE. The replay only u
 
 - **Sniper (a wallet):** in at least `SNIPER_MIN_COINS` coins, it bought in the first `SNIPER_WINDOW_S` seconds and sold more than 80% within `SNIPER_FLIP_MIN` minutes. That has to describe at least `SNIPER_RATE` of its early buys.
 
-- **Bundle (a group of wallets):** two or more wallets whose first ever Montra trade was a buy of the same coin within `BUNDLE_WINDOW_S` seconds of each other, inside that coin's first 10 minutes. Funding-source clustering may be added later behind the same interface.
+- **Bundle (a group of wallets):** among one coin's early buyers (wallets that bought in its first `BUNDLE_LAUNCH_MIN` minutes, creator left out), the wallets that received at least `BUNDLE_MIN_FUND_HYPE` HYPE, or any amount of the coin itself, from the same plain wallet in the `BUNDLE_FUND_WINDOW_H` hours before their buy. A funder that also bought early belongs to its own group. A group of at least `BUNDLE_MIN_GROUP` wallets is a bundle, known once its last needed member has bought. Money from contracts (routers, the pool manager, bridges) never links wallets, and neither does a sender that had already sent `BUNDLE_HUB_NONCE` transactions when it paid (an exchange or bridge solver wallet). A funder also stops linking anyone once it has funded `BUNDLE_HUB_WALLETS` different early buyers across all coins (an exchange or service hot wallet). Transfers come from `replay/cache/_funding.json.gz`, written by `replay/funding.py`; a transfer always lands before the buy it explains, so nothing looks ahead.
 
-- **Creator linked:** the creator, plus any wallet that bought in the creator's first transaction block.
+- **Creator linked:** the creator, plus any wallet that bought in the creator's first transaction block, plus any early buyer that the creator or one of those wallets funded inside the same window (known from that buyer's buy).
 
 ## Coin features at T
 
