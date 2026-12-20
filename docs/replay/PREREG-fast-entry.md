@@ -43,3 +43,24 @@ Run once on `replay/cache-wk2` with check 2 (primary) and check 5 (secondary).
 **Pass:** the realistic mean at 2 minutes is above 1.0x.
 
 The result is published whatever it shows. No setting changes after this file is committed.
+
+## Result on week two (run once, 20 Dec 2026)
+
+34,803 launches. 1,925 pulled in full; 32,868 had fewer than 50 swaps in their whole life, so they could never pass.
+
+| Check | Fill | Trades | Mean | Median | Wins | Hit 3x |
+|---|---|---|---|---|---|---|
+| 2 min | tuned | 146 | 1.021x | 0.889x | 10% | 13 |
+| 2 min | realistic | 129 | **1.054x** | 0.904x | 12% | 15 |
+| 5 min | tuned | 343 | 0.991x | 0.968x | 7% | 22 |
+| 5 min | realistic | 300 | 0.990x | 0.952x | 8% | 23 |
+
+**Pass, by the rule above:** the realistic mean at 2 minutes is above 1.0x.
+
+How sure (5,000 bootstrap resamples of the realistic trades):
+
+- Week one: 90% range 1.049x to 1.355x; 1% chance the true mean is under 1.0x.
+- Week two: 90% range 0.958x to 1.158x; **20% chance the true mean is under 1.0x**.
+
+The edge shrank from about +20% to about +5% on unseen data. It is real enough to pass, but thin.
+The 5 minute check breaks even at best, so speed matters.
