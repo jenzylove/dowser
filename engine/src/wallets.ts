@@ -18,8 +18,11 @@ export function runnerInfo(c: Coin, P: Params): RunnerInfo {
   for (let i = 0; i < c.n && c.t[i] <= h1T; i++) h1 = c.p[i];
   if (!(h1 > 0)) return { h1Price: NaN, runnerAt: Infinity };
   const need = Math.max(P.RUNNER_MULT * h1, P.RUNNER_MIN_MCAP_HYPE / c.supply);
+  // Only a rise after hour one counts: a pump and dump inside the first hour is not a runner,
+  // because nobody judging the coin at one hour could have caught it.
   for (let i = 0; i < c.n; i++) {
-    if (c.p[i] >= need) return { h1Price: h1, runnerAt: Math.max(c.t[i], h1T) };
+    if (c.t[i] <= h1T) continue;
+    if (c.p[i] >= need) return { h1Price: h1, runnerAt: c.t[i] };
   }
   return { h1Price: h1, runnerAt: Infinity };
 }

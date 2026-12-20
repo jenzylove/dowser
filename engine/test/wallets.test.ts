@@ -29,7 +29,7 @@ describe("runner", () => {
     expect(runnerInfo(coins[0], P).runnerAt).toBe(Infinity);
   });
 
-  it("cannot be a runner before hour one is known", () => {
+  it("a pump and dump inside hour one is not a runner", () => {
     const rows: Spec["rows"] = [
       [0, "dev", "b", 1, 0.1],
       [600, "a", "b", 1, 5],
@@ -38,7 +38,18 @@ describe("runner", () => {
     const { coins } = build([{ address: "0xa", rows }]);
     const r = runnerInfo(coins[0], P);
     expect(r.h1Price).toBe(0.2);
-    expect(r.runnerAt).toBe(L + H);
+    expect(r.runnerAt).toBe(Infinity);
+  });
+
+  it("the same coin rising 10x after hour one is a runner, at that trade", () => {
+    const rows: Spec["rows"] = [
+      [0, "dev", "b", 1, 0.1],
+      [600, "a", "b", 1, 5],
+      [1800, "b", "b", 1, 0.2],
+      [7200, "c", "b", 1, 2.5],
+    ];
+    const { coins } = build([{ address: "0xa", rows }]);
+    expect(runnerInfo(coins[0], P).runnerAt).toBe(L + 7200 * 1000);
   });
 });
 
