@@ -1,0 +1,138 @@
+start  score 1.054  weeks 1.198 1.054  trades [84, 129]  check=2 buyers=50 max_px=2 tp=3 sl=0.7 trail=None hold=24 top5=None
+
+== stage exit
+  score   1.004  weeks 1.065 1.004  trades [84, 129]  tp=2 sl=0.5 trail=None hold=1
+  score   0.997  weeks 1.057 0.997  trades [84, 129]  tp=2 sl=0.5 trail=None hold=6
+  score   0.994  weeks 1.072 0.994  trades [84, 129]  tp=2 sl=0.5 trail=None hold=24
+  score   1.108  weeks 1.134 1.108  trades [84, 129]  tp=2 sl=0.5 trail=0.3 hold=1
+  score   1.102  weeks 1.131 1.102  trades [84, 129]  tp=2 sl=0.5 trail=0.3 hold=6
+  score   1.101  weeks 1.131 1.101  trades [84, 129]  tp=2 sl=0.5 trail=0.3 hold=24
+  score   1.033  weeks 1.108 1.033  trades [84, 129]  tp=2 sl=0.5 trail=0.5 hold=1
+  score   1.027  weeks 1.101 1.027  trades [84, 129]  tp=2 sl=0.5 trail=0.5 hold=6
+  score   1.025  weeks 1.116 1.025  trades [84, 129]  tp=2 sl=0.5 trail=0.5 hold=24
+  score   1.047  weeks 1.097 1.047  trades [84, 129]  tp=2 sl=0.7 trail=None hold=1
+  score   1.040  weeks 1.091 1.040  trades [84, 129]  tp=2 sl=0.7 trail=None hold=6
+  score   1.039  weeks 1.091 1.039  trades [84, 129]  tp=2 sl=0.7 trail=None hold=24
+  score   1.108  weeks 1.134 1.108  trades [84, 129]  tp=2 sl=0.7 trail=0.3 hold=1
+  score   1.102  weeks 1.131 1.102  trades [84, 129]  tp=2 sl=0.7 trail=0.3 hold=6
+  score   1.101  weeks 1.131 1.101  trades [84, 129]  tp=2 sl=0.7 trail=0.3 hold=24
+  score   1.054  weeks 1.109 1.054  trades [84, 129]  tp=2 sl=0.7 trail=0.5 hold=1
+  score   1.048  weeks 1.103 1.048  trades [84, 129]  tp=2 sl=0.7 trail=0.5 hold=6
+  score   1.048  weeks 1.103 1.048  trades [84, 129]  tp=2 sl=0.7 trail=0.5 hold=24
+  score   1.060  weeks 1.124 1.060  trades [84, 129]  tp=2 sl=0.8 trail=None hold=1
+  score   1.054  weeks 1.120 1.054  trades [84, 129]  tp=2 sl=0.8 trail=None hold=6
+  score   1.054  weeks 1.120 1.054  trades [84, 129]  tp=2 sl=0.8 trail=None hold=24
+  score   1.102  weeks 1.140 1.102  trades [84, 129]  tp=2 sl=0.8 trail=0.3 hold=1
+  score   1.097  weeks 1.138 1.097  trades [84, 129]  tp=2 sl=0.8 trail=0.3 hold=6
+  score   1.097  weeks 1.137 1.097  trades [84, 129]  tp=2 sl=0.8 trail=0.3 hold=24
+  score   1.068  weeks 1.126 1.068  trades [84, 129]  tp=2 sl=0.8 trail=0.5 hold=1
+  score   1.062  weeks 1.122 1.062  trades [84, 129]  tp=2 sl=0.8 trail=0.5 hold=6
+  score   1.062  weeks 1.122 1.062  trades [84, 129]  tp=2 sl=0.8 trail=0.5 hold=24
+  score   1.024  weeks 1.177 1.024  trades [84, 129]  tp=3 sl=0.5 trail=None hold=1
+  score   1.023  weeks 1.168 1.023  trades [84, 129]  tp=3 sl=0.5 trail=None hold=6
+  score   1.020  weeks 1.195 1.020  trades [84, 129]  tp=3 sl=0.5 trail=None hold=24
+  score   1.176  weeks 1.268 1.176  trades [84, 129]  tp=3 sl=0.5 trail=0.3 hold=1
+  score   1.170  weeks 1.266 1.170  trades [84, 129]  tp=3 sl=0.5 trail=0.3 hold=6
+  score   1.170  weeks 1.266 1.170  trades [84, 129]  tp=3 sl=0.5 trail=0.3 hold=24
+  score   1.074  weeks 1.246 1.074  trades [84, 129]  tp=3 sl=0.5 trail=0.5 hold=1
+  score   1.069  weeks 1.239 1.069  trades [84, 129]  tp=3 sl=0.5 trail=0.5 hold=6
+  score   1.066  weeks 1.266 1.066  trades [84, 129]  tp=3 sl=0.5 trail=0.5 hold=24
+  score   1.062  weeks 1.205 1.062  trades [84, 129]  tp=3 sl=0.7 trail=None hold=1
+  score   1.055  weeks 1.198 1.055  trades [84, 129]  tp=3 sl=0.7 trail=None hold=6
+  score   1.054  weeks 1.198 1.054  trades [84, 129]  tp=3 sl=0.7 trail=None hold=24
+  score   1.176  weeks 1.268 1.176  trades [84, 129]  tp=3 sl=0.7 trail=0.3 hold=1
+  score   1.170  weeks 1.266 1.170  trades [84, 129]  tp=3 sl=0.7 trail=0.3 hold=6
+  score   1.170  weeks 1.266 1.170  trades [84, 129]  tp=3 sl=0.7 trail=0.3 hold=24
+  score   1.096  weeks 1.235 1.096  trades [84, 129]  tp=3 sl=0.7 trail=0.5 hold=1
+  score   1.090  weeks 1.229 1.090  trades [84, 129]  tp=3 sl=0.7 trail=0.5 hold=6
+  score   1.089  weeks 1.229 1.089  trades [84, 129]  tp=3 sl=0.7 trail=0.5 hold=24
+  score   1.083  weeks 1.235 1.083  trades [84, 129]  tp=3 sl=0.8 trail=None hold=1
+  score   1.077  weeks 1.231 1.077  trades [84, 129]  tp=3 sl=0.8 trail=None hold=6
+  score   1.077  weeks 1.231 1.077  trades [84, 129]  tp=3 sl=0.8 trail=None hold=24
+  score   1.162  weeks 1.274 1.162  trades [84, 129]  tp=3 sl=0.8 trail=0.3 hold=1
+  score   1.157  weeks 1.272 1.157  trades [84, 129]  tp=3 sl=0.8 trail=0.3 hold=6
+  score   1.157  weeks 1.272 1.157  trades [84, 129]  tp=3 sl=0.8 trail=0.3 hold=24
+  score   1.102  weeks 1.252 1.102  trades [84, 129]  tp=3 sl=0.8 trail=0.5 hold=1
+  score   1.096  weeks 1.249 1.096  trades [84, 129]  tp=3 sl=0.8 trail=0.5 hold=6
+  score   1.096  weeks 1.249 1.096  trades [84, 129]  tp=3 sl=0.8 trail=0.5 hold=24
+  score   1.053  weeks 1.099 1.053  trades [84, 129]  tp=5 sl=0.5 trail=None hold=1
+  score   1.046  weeks 1.090 1.046  trades [84, 129]  tp=5 sl=0.5 trail=None hold=6
+  score   1.044  weeks 1.094 1.044  trades [84, 129]  tp=5 sl=0.5 trail=None hold=24
+  score   1.256  weeks 1.299 1.256  trades [84, 129]  tp=5 sl=0.5 trail=0.3 hold=1
+  score   1.256  weeks 1.297 1.256  trades [84, 129]  tp=5 sl=0.5 trail=0.3 hold=6
+  score   1.255  weeks 1.296 1.255  trades [84, 129]  tp=5 sl=0.5 trail=0.3 hold=24
+  score   1.134  weeks 1.304 1.134  trades [84, 129]  tp=5 sl=0.5 trail=0.5 hold=1
+  score   1.133  weeks 1.297 1.133  trades [84, 129]  tp=5 sl=0.5 trail=0.5 hold=6
+  score   1.131  weeks 1.314 1.131  trades [84, 129]  tp=5 sl=0.5 trail=0.5 hold=24
+  score   1.115  weeks 1.119 1.115  trades [84, 129]  tp=5 sl=0.7 trail=None hold=1
+  score   1.112  weeks 1.112 1.121  trades [84, 129]  tp=5 sl=0.7 trail=None hold=6
+  score   1.112  weeks 1.112 1.121  trades [84, 129]  tp=5 sl=0.7 trail=None hold=24
+  score   1.256  weeks 1.299 1.256  trades [84, 129]  tp=5 sl=0.7 trail=0.3 hold=1
+  score   1.256  weeks 1.297 1.256  trades [84, 129]  tp=5 sl=0.7 trail=0.3 hold=6
+  score   1.255  weeks 1.296 1.255  trades [84, 129]  tp=5 sl=0.7 trail=0.3 hold=24
+  score   1.155  weeks 1.270 1.155  trades [84, 129]  tp=5 sl=0.7 trail=0.5 hold=1
+  score   1.155  weeks 1.264 1.155  trades [84, 129]  tp=5 sl=0.7 trail=0.5 hold=6
+  score   1.154  weeks 1.264 1.154  trades [84, 129]  tp=5 sl=0.7 trail=0.5 hold=24
+  score   1.124  weeks 1.157 1.124  trades [84, 129]  tp=5 sl=0.8 trail=None hold=1
+  score   1.131  weeks 1.154 1.131  trades [84, 129]  tp=5 sl=0.8 trail=None hold=6
+  score   1.131  weeks 1.154 1.131  trades [84, 129]  tp=5 sl=0.8 trail=None hold=24
+  score   1.228  weeks 1.305 1.228  trades [84, 129]  tp=5 sl=0.8 trail=0.3 hold=1
+  score   1.228  weeks 1.303 1.228  trades [84, 129]  tp=5 sl=0.8 trail=0.3 hold=6
+  score   1.228  weeks 1.303 1.228  trades [84, 129]  tp=5 sl=0.8 trail=0.3 hold=24
+  score   1.146  weeks 1.287 1.146  trades [84, 129]  tp=5 sl=0.8 trail=0.5 hold=1
+  score   1.146  weeks 1.283 1.146  trades [84, 129]  tp=5 sl=0.8 trail=0.5 hold=6
+  score   1.146  weeks 1.283 1.146  trades [84, 129]  tp=5 sl=0.8 trail=0.5 hold=24
+  score   0.753  weeks 0.753 0.820  trades [84, 129]  tp=None sl=0.5 trail=None hold=1
+  score   0.669  weeks 0.669 0.709  trades [84, 129]  tp=None sl=0.5 trail=None hold=6
+  score   0.674  weeks 0.674 0.706  trades [84, 129]  tp=None sl=0.5 trail=None hold=24
+  score   1.240  weeks 1.285 1.240  trades [84, 129]  tp=None sl=0.5 trail=0.3 hold=1
+  score   1.229  weeks 1.282 1.229  trades [84, 129]  tp=None sl=0.5 trail=0.3 hold=6
+  score   1.228  weeks 1.282 1.228  trades [84, 129]  tp=None sl=0.5 trail=0.3 hold=24
+  score   1.046  weeks 1.135 1.046  trades [84, 129]  tp=None sl=0.5 trail=0.5 hold=1
+  score   1.027  weeks 1.119 1.027  trades [84, 129]  tp=None sl=0.5 trail=0.5 hold=6
+  score   1.025  weeks 1.136 1.025  trades [84, 129]  tp=None sl=0.5 trail=0.5 hold=24
+  score   0.835  weeks 0.835 0.889  trades [84, 129]  tp=None sl=0.7 trail=None hold=1
+  score   0.758  weeks 0.758 0.796  trades [84, 129]  tp=None sl=0.7 trail=None hold=6
+  score   0.758  weeks 0.758 0.795  trades [84, 129]  tp=None sl=0.7 trail=None hold=24
+  score   1.240  weeks 1.285 1.240  trades [84, 129]  tp=None sl=0.7 trail=0.3 hold=1
+  score   1.229  weeks 1.282 1.229  trades [84, 129]  tp=None sl=0.7 trail=0.3 hold=6
+  score   1.228  weeks 1.282 1.228  trades [84, 129]  tp=None sl=0.7 trail=0.3 hold=24
+  score   1.068  weeks 1.124 1.068  trades [84, 129]  tp=None sl=0.7 trail=0.5 hold=1
+  score   1.049  weeks 1.109 1.049  trades [84, 129]  tp=None sl=0.7 trail=0.5 hold=6
+  score   1.048  weeks 1.108 1.048  trades [84, 129]  tp=None sl=0.7 trail=0.5 hold=24
+  score   0.878  weeks 0.878 0.934  trades [84, 129]  tp=None sl=0.8 trail=None hold=1
+  score   0.806  weeks 0.806 0.844  trades [84, 129]  tp=None sl=0.8 trail=None hold=6
+  score   0.806  weeks 0.806 0.844  trades [84, 129]  tp=None sl=0.8 trail=None hold=24
+  score   1.222  weeks 1.291 1.222  trades [84, 129]  tp=None sl=0.8 trail=0.3 hold=1
+  score   1.211  weeks 1.288 1.211  trades [84, 129]  tp=None sl=0.8 trail=0.3 hold=6
+  score   1.211  weeks 1.288 1.211  trades [84, 129]  tp=None sl=0.8 trail=0.3 hold=24
+  score   1.076  weeks 1.141 1.076  trades [84, 129]  tp=None sl=0.8 trail=0.5 hold=1
+  score   1.057  weeks 1.128 1.057  trades [84, 129]  tp=None sl=0.8 trail=0.5 hold=6
+  score   1.057  weeks 1.128 1.057  trades [84, 129]  tp=None sl=0.8 trail=0.5 hold=24
+  KEPT  score 1.256  check=2 buyers=50 max_px=2 tp=5 sl=0.5 trail=0.3 hold=6 top5=None
+
+== stage check
+  score  -1.000  weeks 1.299 1.038  trades [36, 40]  check=1
+  score   1.136  weeks 1.273 1.136  trades [60, 88]  check=1.5
+  score   1.256  weeks 1.297 1.256  trades [84, 129]  check=2
+  no change (best option 1.256 vs 1.256)
+
+== stage crowd
+  score   1.310  weeks 1.343 1.310  trades [77, 110]  buyers=50 max_px=1.5
+  score   1.256  weeks 1.297 1.256  trades [84, 129]  buyers=50 max_px=2
+  score   1.180  weeks 1.231 1.180  trades [109, 233]  buyers=50 max_px=3
+  score  -1.000  weeks 1.403 1.282  trades [39, 23]  buyers=80 max_px=1.5
+  score  -1.000  weeks 1.382 1.208  trades [40, 26]  buyers=80 max_px=2
+  score  -1.000  weeks 1.303 1.119  trades [48, 35]  buyers=80 max_px=3
+  score  -1.000  weeks 1.292 0.977  trades [26, 2]  buyers=120 max_px=1.5
+  score  -1.000  weeks 1.292 0.977  trades [26, 2]  buyers=120 max_px=2
+  score  -1.000  weeks 1.268 0.865  trades [27, 4]  buyers=120 max_px=3
+  KEPT  score 1.310  check=2 buyers=50 max_px=1.5 tp=5 sl=0.5 trail=0.3 hold=6 top5=None
+
+== stage who
+  score   1.310  weeks 1.343 1.310  trades [77, 110]  top5=None
+  score  -1.000  weeks 0.952 1.021  trades [34, 60]  top5=0.5
+  score  -1.000  weeks 0.944 1.025  trades [33, 49]  top5=0.35
+  no change (best option 1.310 vs 1.310)
+
+FINAL score 1.310  check=2 buyers=50 max_px=1.5 tp=5 sl=0.5 trail=0.3 hold=6 top5=None

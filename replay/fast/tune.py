@@ -9,6 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 MIN, H = 60_000, 3600_000
 LAG_MS, FEE = 30_000, 0.01
+EXEC = False
 FROZEN = dict(check=2, buyers=50, max_px=2, tp=3, sl=0.7, trail=None, hold=24, top5=None)
 
 
@@ -54,6 +55,41 @@ def exit_mult(c, j, p0, cfg):
     return last / p0
 
 
+def trigger_index(c, j, p0, cfg):
+    """Index of the trade where the exit rule fires, or the last trade inside the hold."""
+    ts, px = c["ts"], c["px"]
+    end = ts[j] + cfg["hold"] * H
+    peak, last = p0, j
+    for k in range(j + 1, len(ts)):
+        if ts[k] > end:
+            break
+        last = k
+        g = px[k] / p0
+        if (cfg["tp"] and g >= cfg["tp"]) or g <= cfg["sl"]:
+            return k
+        peak = max(peak, px[k])
+        if cfg["trail"] and px[k] <= peak * (1 - cfg["trail"]):
+            return k
+    return last
+
+
+def exit_exec(c, j, p0, cfg):
+    """Keeper execution: fill at the first trade 30 s after the trigger whose price is at least
+    80% of the average of the trades in the 30 s before it."""
+    ts, px = c["ts"], c["px"]
+    k = trigger_index(c, j, p0, cfg)
+    for m in range(k + 1, len(ts)):
+        if ts[m] < ts[k] + LAG_MS:
+            continue
+        lo = m
+        while lo > 0 and ts[lo - 1] >= ts[m] - LAG_MS:
+            lo -= 1
+        window = px[lo:m] or [px[m]]
+        if px[m] >= 0.8 * (sum(window) / len(window)):
+            return px[m] / p0
+    return px[-1] / p0
+
+
 def trade(c, cfg):
     ts, px = c["ts"], c["px"]
     T = c["L"] + cfg["check"] * MIN
@@ -77,7 +113,8 @@ def trade(c, cfg):
         j += 1
     if j >= len(ts) or px[j] <= 0:
         return None
-    return exit_mult(c, j, px[j], cfg) * (1 - FEE) ** 2
+    f = exit_exec if EXEC else exit_mult
+    return f(c, j, px[j], cfg) * (1 - FEE) ** 2
 
 
 def week(coins, cfg):
@@ -129,18 +166,27 @@ def tune():
     json.dump(best, open(os.path.join(HERE, "best.json"), "w"))
 
 
-def test():
+def test(folders=("cache-wk3",)):
+    global EXEC
     import random
     best = json.load(open(os.path.join(HERE, "best.json")))
-    w3 = load("cache-wk3")
-    random.seed(1)
-    for name, cfg in (("tuned", best), ("frozen", FROZEN)):
-        v = week(w3, cfg)
+    for folder in folders:
+      w = load(folder)
+      print(f"--- {folder}")
+      for name, cfg, ex in (("tuned", best, False), ("tuned executed", best, True), ("frozen", FROZEN, False), ("frozen executed", FROZEN, True)):
+        EXEC = ex
+        random.seed(1)
+        v = week(w, cfg)
         bs = sorted(st.mean(random.choices(v, k=len(v))) for _ in range(5000))
-        print(f"{name:7} trades {len(v)}  mean {st.mean(v):.3f}x  median {st.median(v):.3f}x  "
+        print(f"{name:16} trades {len(v)}  mean {st.mean(v):.3f}x  median {st.median(v):.3f}x  "
               f"wins {sum(x > 1 for x in v) / len(v):.0%}  90% range {bs[250]:.3f} to {bs[4750]:.3f}  "
               f"chance under 1.0: {sum(b < 1 for b in bs) / len(bs):.0%}  {show(cfg)}")
 
 
 if __name__ == "__main__":
-    test() if "--test" in sys.argv else tune()
+    if "--test" in sys.argv:
+        test()
+    elif "--seen" in sys.argv:
+        test(("cache-all", "cache-wk2"))
+    else:
+        tune()

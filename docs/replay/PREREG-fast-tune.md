@@ -35,3 +35,35 @@ The final setting runs once on week three, next to the frozen rule.
 **Pass:** the tuned setting's realistic mean on week three is above 1.0x.
 
 Both results are published whatever they show. Every stage's full table goes to `replay/fast/tune-log.txt`.
+
+## Tuning result (weeks one and two)
+
+Full tables in `replay/fast/tune-log.txt`.
+
+| Stage | Result | Score (lower week) |
+|---|---|---|
+| start (frozen rule) | | 1.054 |
+| exit | **kept**: take profit 5x, stop 0.5x, trailing stop 30% under the peak since entry, hold 6 hours | 1.256 |
+| check time | no change (1 min: too few trades; 1.5 min: 1.136) | 1.256 |
+| crowd | **kept**: price at most 1.5x the first trade | 1.310 |
+| who bought | no change (top 5 limits cut trades and returns) | 1.310 |
+
+Final: check 2 min, 50 buyers, price at most 1.5x first, take profit 5x, stop 0.5x, trailing 30%, hold 6 hours.
+
+## Addendum, written before week three is opened: keeper execution
+
+The vault may only swap within a set range of a recorded average price. A 2 minute old coin has no long record,
+so the keeper records the price 3 times in the 30 seconds before each trade and then swaps.
+Every exit therefore lands about 30 seconds after it triggers, just as entries already do.
+
+The **executed** score models this:
+
+- An exit fills at the first trade at least 30 seconds after the trigger.
+- A sell is refused while the price is under 80% of the average of the trades in the 30 seconds before it
+  (the 20% limit). It retries at each later trade.
+- Fees as before.
+
+On week three both the tuned rule and the frozen rule are reported, each with the plain fill and the executed fill.
+
+**The pass rule is unchanged:** the tuned rule's plain realistic mean is above 1.0x. The executed number is
+reported next to it as the number the live keeper should expect.
