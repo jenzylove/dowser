@@ -1,0 +1,419 @@
+{
+  "_sample": "SAMPLE FIXTURE for local dev only. Not real engine output.",
+  "generatedAt": 1797725100531,
+  "chainId": 99901,
+  "contracts": {
+    "vault": "0x0000000000000000000000000000000000000000",
+    "lineage": "0x0000000000000000000000000000000000000000",
+    "recorder": "0x0000000000000000000000000000000000000000",
+    "factory": "0x8263E6DA770ee872c48A57E934Fc633f519205ab",
+    "zap": "0x8D92c4691A737840C7555Fc00FbbB84df5190490"
+  },
+  "round": 7,
+  "composite": "0x0000000000000000000000000000000000000000",
+  "nextCheckAt": 1797737160531,
+  "basket": [
+    {
+      "address": "0xbf9bbdcca34ff3edf640ced2d78cc1b02b2382a9",
+      "symbol": "EQTR",
+      "name": "Equator",
+      "imageUrl": "https://api.montramarkets.xyz/api/img/0xbf9bbdcca34ff3edf640ced2d78cc1b02b2382a9?v=1cb2c3b3ed",
+      "layer": "core",
+      "weight": 0.15,
+      "enteredRound": 1,
+      "enteredAt": 1797207240531,
+      "reason": "In: Core, 412 buyers in the last day, 17,988 HYPE market cap.",
+      "evidence": {
+        "holders": 1146,
+        "buyers6h": 103,
+        "finders": 8,
+        "snipersShare": 0.02,
+        "bundleShare": 0,
+        "top10Share": 0.22,
+        "creatorSoldFrac": 0,
+        "mcapHype": 17988.1,
+        "changeSinceEntry": 0.38
+      }
+    },
+    {
+      "address": "0x6d1523348ad84210ee51d08676618ff5dd2b2819",
+      "symbol": "UNSEEN",
+      "name": "unseen",
+      "imageUrl": "https://api.montramarkets.xyz/api/img/0x6d1523348ad84210ee51d08676618ff5dd2b2819?v=e8d6736a65",
+      "layer": "core",
+      "weight": 0.13,
+      "enteredRound": 2,
+      "enteredAt": 1797293640531,
+      "reason": "In: Core, 1432 buyers in the last day, 16,020 HYPE market cap.",
+      "evidence": {
+        "holders": 3973,
+        "buyers6h": 358,
+        "finders": 9,
+        "snipersShare": 0.05,
+        "bundleShare": 0.02,
+        "top10Share": 0.26,
+        "creatorSoldFrac": 0,
+        "mcapHype": 16019.6,
+        "changeSinceEntry": -0.12
+      }
+    },
+    {
+      "address": "0xa0d3c65d7de62931c1a0cf62fb9bbdac7af29215",
+      "symbol": "CORPUS",
+      "name": "Corpus",
+      "imageUrl": "https://api.montramarkets.xyz/api/img/0xa0d3c65d7de62931c1a0cf62fb9bbdac7af29215?v=5c00b2da6f",
+      "layer": "core",
+      "weight": 0.11,
+      "enteredRound": 3,
+      "enteredAt": 1797380040531,
+      "reason": "In: Core, 636 buyers in the last day, 2,625 HYPE market cap.",
+      "evidence": {
+        "holders": 1763,
+        "buyers6h": 159,
+        "finders": 10,
+        "snipersShare": 0.08,
+        "bundleShare": 0.04,
+        "top10Share": 0.3,
+        "creatorSoldFrac": 0,
+        "mcapHype": 2625.2,
+        "changeSinceEntry": 0.9
+      }
+    },
+    {
+      "address": "0xd12609ddb1cd18280c7c14fb2cb5091cfea37f2d",
+      "symbol": "LiquidV",
+      "name": "LiquidV",
+      "imageUrl": "https://api.montramarkets.xyz/api/img/0xd12609ddb1cd18280c7c14fb2cb5091cfea37f2d?v=87d5b86585",
+      "layer": "core",
+      "weight": 0.09,
+      "enteredRound": 4,
+      "enteredAt": 1797466440531,
+      "reason": "In: Core, 1664 buyers in the last day, 17,593 HYPE market cap.",
+      "evidence": {
+        "holders": 4623,
+        "buyers6h": 416,
+        "finders": 11,
+        "snipersShare": 0.11,
+        "bundleShare": 0,
+        "top10Share": 0.33999999999999997,
+        "creatorSoldFrac": 0,
+        "mcapHype": 17593,
+        "changeSinceEntry": 0.05
+      }
+    },
+    {
+      "address": "0x5ebd8efb0ff0387702365ec0baccda20621f54eb",
+      "symbol": "YTR",
+      "name": "Yutori",
+      "imageUrl": "https://api.montramarkets.xyz/api/img/0x5ebd8efb0ff0387702365ec0baccda20621f54eb?v=8821171549",
+      "layer": "core",
+      "weight": 0.08,
+      "enteredRound": 1,
+      "enteredAt": 1797207240531,
+      "reason": "In: Core, 1032 buyers in the last day, 3,763 HYPE market cap.",
+      "evidence": {
+        "holders": 2864,
+        "buyers6h": 258,
+        "finders": 12,
+        "snipersShare": 0.13999999999999999,
+        "bundleShare": 0.02,
+        "top10Share": 0.38,
+        "creatorSoldFrac": 0,
+        "mcapHype": 3763.4,
+        "changeSinceEntry": -0.3
+      }
+    },
+    {
+      "address": "0x1de6dc5e51967671bbc85244a5ce29aef141b7d9",
+      "symbol": "HERMES",
+      "name": "Hermes",
+      "imageUrl": "https://api.montramarkets.xyz/api/img/0x1de6dc5e51967671bbc85244a5ce29aef141b7d9?v=26f8027e83",
+      "layer": "core",
+      "weight": 0.07,
+      "enteredRound": 2,
+      "enteredAt": 1797293640531,
+      "reason": "In: Core, 552 buyers in the last day, 8,291 HYPE market cap.",
+      "evidence": {
+        "holders": 1532,
+        "buyers6h": 138,
+        "finders": 13,
+        "snipersShare": 0.02,
+        "bundleShare": 0.04,
+        "top10Share": 0.42000000000000004,
+        "creatorSoldFrac": 0,
+        "mcapHype": 8290.7,
+        "changeSinceEntry": 1.6
+      }
+    },
+    {
+      "address": "0x892723bf41f2e1af70adb1ff19036810888473a3",
+      "symbol": "PANTHEON",
+      "name": "Pantheon",
+      "imageUrl": "https://api.montramarkets.xyz/api/img/0x892723bf41f2e1af70adb1ff19036810888473a3?v=0eef3a1709",
+      "layer": "core",
+      "weight": 0.06,
+      "enteredRound": 3,
+      "enteredAt": 1797380040531,
+      "reason": "In: Core, 704 buyers in the last day, 2,273 HYPE market cap.",
+      "evidence": {
+        "holders": 1951,
+        "buyers6h": 176,
+        "finders": 14,
+        "snipersShare": 0.05,
+        "bundleShare": 0,
+        "top10Share": 0.22,
+        "creatorSoldFrac": 0,
+        "mcapHype": 2273,
+        "changeSinceEntry": 0.2
+      }
+    },
+    {
+      "address": "0xd662d66ec991a3eae4ecbda34327264c53d4cf38",
+      "symbol": "CHAMELEON",
+      "name": "CHAMELEON",
+      "imageUrl": "https://api.montramarkets.xyz/api/img/0xd662d66ec991a3eae4ecbda34327264c53d4cf38?v=0d9c64b722",
+      "layer": "core",
+      "weight": 0.05,
+      "enteredRound": 4,
+      "enteredAt": 1797466440531,
+      "reason": "In: Core, 1248 buyers in the last day, 2,135 HYPE market cap.",
+      "evidence": {
+        "holders": 3462,
+        "buyers6h": 312,
+        "finders": 15,
+        "snipersShare": 0.08,
+        "bundleShare": 0.02,
+        "top10Share": 0.26,
+        "creatorSoldFrac": 0,
+        "mcapHype": 2134.9,
+        "changeSinceEntry": -0.05
+      }
+    },
+    {
+      "address": "0x50f91891ac513793c38c36d928f0d47845d151c2",
+      "symbol": "HYPEC",
+      "name": "Hype Casino",
+      "imageUrl": "https://api.montramarkets.xyz/api/img/0x50f91891ac513793c38c36d928f0d47845d151c2?v=e930718957",
+      "layer": "core",
+      "weight": 0.04,
+      "enteredRound": 1,
+      "enteredAt": 1797207240531,
+      "reason": "In: Core, 64 buyers in the last day, 762 HYPE market cap.",
+      "evidence": {
+        "holders": 178,
+        "buyers6h": 16,
+        "finders": 16,
+        "snipersShare": 0.11,
+        "bundleShare": 0.04,
+        "top10Share": 0.3,
+        "creatorSoldFrac": 0,
+        "mcapHype": 761.9,
+        "changeSinceEntry": 0.12
+      }
+    },
+    {
+      "address": "0x0120bf9edee832d37b739905ec3f161389348db1",
+      "symbol": "HILL",
+      "name": "Hill",
+      "imageUrl": "https://api.montramarkets.xyz/api/img/0x0120bf9edee832d37b739905ec3f161389348db1?v=eb48013a7c",
+      "layer": "core",
+      "weight": 0.03,
+      "enteredRound": 2,
+      "enteredAt": 1797293640531,
+      "reason": "In: Core, 52 buyers in the last day, 878 HYPE market cap.",
+      "evidence": {
+        "holders": 148,
+        "buyers6h": 13,
+        "finders": 17,
+        "snipersShare": 0.13999999999999999,
+        "bundleShare": 0,
+        "top10Share": 0.33999999999999997,
+        "creatorSoldFrac": 0,
+        "mcapHype": 878.5,
+        "changeSinceEntry": 2.4
+      }
+    },
+    {
+      "address": "0x5a614150bdb6ee403b3f002cbcd3621a7240adc4",
+      "symbol": "burn",
+      "name": "burncoin",
+      "imageUrl": "https://api.montramarkets.xyz/api/img/0x5a614150bdb6ee403b3f002cbcd3621a7240adc4?v=71342567fb",
+      "layer": "rising",
+      "weight": 0.06,
+      "enteredRound": 7,
+      "enteredAt": 1797696840531,
+      "reason": "In, round 7: 3 finders still hold, 94 buyers in 6 hours.",
+      "evidence": {
+        "holders": 312,
+        "buyers6h": 94,
+        "finders": 3,
+        "snipersShare": 0.02,
+        "bundleShare": 0,
+        "top10Share": 0.22,
+        "creatorSoldFrac": 0,
+        "mcapHype": 645.7,
+        "changeSinceEntry": 0.38
+      }
+    },
+    {
+      "address": "0x5dcfb191f0cdb853bac3a6a4385e160e779e377f",
+      "symbol": "HYPEPE",
+      "name": "Hypepe",
+      "imageUrl": "https://api.montramarkets.xyz/api/img/0x5dcfb191f0cdb853bac3a6a4385e160e779e377f?v=0f3a91a831",
+      "layer": "rising",
+      "weight": 0.04,
+      "enteredRound": 6,
+      "enteredAt": 1797682440531,
+      "reason": "In, round 6: 4 finders still hold, 258 buyers in 6 hours.",
+      "evidence": {
+        "holders": 859,
+        "buyers6h": 258,
+        "finders": 4,
+        "snipersShare": 0.05,
+        "bundleShare": 0.02,
+        "top10Share": 0.26,
+        "creatorSoldFrac": 0,
+        "mcapHype": 706.6,
+        "changeSinceEntry": -0.12
+      }
+    },
+    {
+      "address": "0x74f811f35134d73221e5491135e4c8f963316953",
+      "symbol": "AGI",
+      "name": "Agorian",
+      "imageUrl": "https://api.montramarkets.xyz/api/img/0x74f811f35134d73221e5491135e4c8f963316953?v=a0c8c677cc",
+      "layer": "rising",
+      "weight": 0.02,
+      "enteredRound": 7,
+      "enteredAt": 1797668040531,
+      "reason": "In, round 7: 5 finders still hold, 299 buyers in 6 hours.",
+      "evidence": {
+        "holders": 996,
+        "buyers6h": 299,
+        "finders": 5,
+        "snipersShare": 0.08,
+        "bundleShare": 0.04,
+        "top10Share": 0.3,
+        "creatorSoldFrac": 0,
+        "mcapHype": 584.9,
+        "changeSinceEntry": 0.9
+      }
+    },
+    {
+      "address": "0x405caa914fd1c1408ea526c90a6cfd429ee57ebe",
+      "symbol": "SHOKU",
+      "name": "Shoku Mode",
+      "imageUrl": "https://api.montramarkets.xyz/api/img/0x405caa914fd1c1408ea526c90a6cfd429ee57ebe?v=fff1e18baf",
+      "layer": "rising",
+      "weight": 0.02,
+      "enteredRound": 6,
+      "enteredAt": 1797653640531,
+      "reason": "In, round 6: 6 finders still hold, 111 buyers in 6 hours.",
+      "evidence": {
+        "holders": 370,
+        "buyers6h": 111,
+        "finders": 6,
+        "snipersShare": 0.11,
+        "bundleShare": 0,
+        "top10Share": 0.33999999999999997,
+        "creatorSoldFrac": 0,
+        "mcapHype": 320.1,
+        "changeSinceEntry": 0.05
+      }
+    }
+  ],
+  "watching": [
+    {
+      "address": "0xe9c952cd198ff412113a465d34ff2c233f6f4ca1",
+      "symbol": "NUM",
+      "name": "Numpay",
+      "imageUrl": "https://api.montramarkets.xyz/api/img/0xe9c952cd198ff412113a465d34ff2c233f6f4ca1?v=4c5bc7c49c",
+      "reason": "Watching: 20 buyers in 6 hours, needs 25.",
+      "evidence": {
+        "holders": 3328,
+        "buyers6h": 20,
+        "finders": 0,
+        "snipersShare": 0.1,
+        "bundleShare": 0.05,
+        "top10Share": 0.4,
+        "creatorSoldFrac": 0,
+        "mcapHype": 2719
+      }
+    },
+    {
+      "address": "0x0755e4de42c3302d29b92929439017972f41a4f5",
+      "symbol": "ABLION",
+      "name": "Ablion",
+      "imageUrl": "https://api.montramarkets.xyz/api/img/0x0755e4de42c3302d29b92929439017972f41a4f5?v=16390bd138",
+      "reason": "Watching: bundles hold 19% of supply, the line is 15%.",
+      "evidence": {
+        "holders": 233,
+        "buyers6h": 23,
+        "finders": 1,
+        "snipersShare": 0.2,
+        "bundleShare": 0.1,
+        "top10Share": 0.4,
+        "creatorSoldFrac": 0,
+        "mcapHype": 1343.8
+      }
+    },
+    {
+      "address": "0xbb5629257e6a28fe3dbd8f9eb032129fe238d7b6",
+      "symbol": "LONGCAT",
+      "name": "LONGCAT",
+      "imageUrl": "https://api.montramarkets.xyz/api/img/0xbb5629257e6a28fe3dbd8f9eb032129fe238d7b6?v=08514a98dc",
+      "reason": "Watching: too young, the engine waits two hours after launch.",
+      "evidence": {
+        "holders": 2965,
+        "buyers6h": 26,
+        "finders": 2,
+        "snipersShare": 0.30000000000000004,
+        "bundleShare": 0.15000000000000002,
+        "top10Share": 0.4,
+        "creatorSoldFrac": 0,
+        "mcapHype": 942.9
+      }
+    },
+    {
+      "address": "0x21436b58f67724025a53c396f796dcd50c6d4f44",
+      "symbol": "PORTED",
+      "name": "Ported",
+      "imageUrl": "https://api.montramarkets.xyz/api/img/0x21436b58f67724025a53c396f796dcd50c6d4f44?v=26f8f56af5",
+      "reason": "Watching: snipers are 48% of early buyers, the line is 40%.",
+      "evidence": {
+        "holders": 1464,
+        "buyers6h": 29,
+        "finders": 0,
+        "snipersShare": 0.4,
+        "bundleShare": 0.05,
+        "top10Share": 0.4,
+        "creatorSoldFrac": 0,
+        "mcapHype": 1740.1
+      }
+    },
+    {
+      "address": "0xe761f85b95189dc0662db9f2a7f26bfccda3cef7",
+      "symbol": "VANTA",
+      "name": "VANTA",
+      "imageUrl": "https://api.montramarkets.xyz/api/img/0xe761f85b95189dc0662db9f2a7f26bfccda3cef7?v=e49df6012e",
+      "reason": "Watching: market cap under 150 HYPE.",
+      "evidence": {
+        "holders": 74,
+        "buyers6h": 32,
+        "finders": 1,
+        "snipersShare": 0.1,
+        "bundleShare": 0.1,
+        "top10Share": 0.4,
+        "creatorSoldFrac": 0,
+        "mcapHype": 180.1
+      }
+    }
+  ],
+  "vault": {
+    "totalSupply": "0",
+    "compositeHeld": "0",
+    "navHype": 0,
+    "holders": 0
+  },
+  "stale": false
+}

@@ -1,0 +1,203 @@
+[
+  {
+    "round": 7,
+    "at": 1797723240531,
+    "composite": "0x636f6d706f736974653700000000000000000000",
+    "createTx": "0x6372656174653700000000000000000000000000000000000000000000000000",
+    "rollTx": null,
+    "added": [
+      {
+        "symbol": "burn",
+        "address": "0x5a614150bdb6ee403b3f002cbcd3621a7240adc4",
+        "reason": "In: 4 finders hold, 173 buyers in 6 hours."
+      }
+    ],
+    "dropped": [],
+    "trimmed": [],
+    "turnover": 0.17,
+    "navBeforeHype": 0,
+    "navAfterHype": 0,
+    "costHype": 0,
+    "waiting": true,
+    "waitReason": "A price ran past the 5% limit. The roll waits and retries."
+  },
+  {
+    "round": 6,
+    "at": 1797708840531,
+    "composite": "0x636f6d706f736974653600000000000000000000",
+    "createTx": "0x6372656174653600000000000000000000000000000000000000000000000000",
+    "rollTx": "0x726f6c6c36000000000000000000000000000000000000000000000000000000",
+    "added": [
+      {
+        "symbol": "HYPEPE",
+        "address": "0x5dcfb191f0cdb853bac3a6a4385e160e779e377f",
+        "reason": "In: 4 finders hold, 164 buyers in 6 hours."
+      }
+    ],
+    "dropped": [
+      {
+        "symbol": "PALANTIS",
+        "address": "0x9ba7c38eb0db10ca9eace3a055118d946dfc9bd8",
+        "reason": "Out: 4 finders sold in the last 6 hours."
+      }
+    ],
+    "trimmed": [
+      {
+        "symbol": "EQTR",
+        "address": "0xbf9bbdcca34ff3edf640ced2d78cc1b02b2382a9",
+        "from": 0.18,
+        "to": 0.15,
+        "reason": "Trim: grew past its cap."
+      }
+    ],
+    "turnover": 0.14,
+    "navBeforeHype": 0,
+    "navAfterHype": 0,
+    "costHype": 0
+  },
+  {
+    "round": 5,
+    "at": 1797694440531,
+    "composite": "0x636f6d706f736974653500000000000000000000",
+    "createTx": "0x6372656174653500000000000000000000000000000000000000000000000000",
+    "rollTx": "0x726f6c6c35000000000000000000000000000000000000000000000000000000",
+    "added": [
+      {
+        "symbol": "HILL",
+        "address": "0x0120bf9edee832d37b739905ec3f161389348db1",
+        "reason": "In: Core, steady buyers every day."
+      }
+    ],
+    "dropped": [],
+    "trimmed": [],
+    "turnover": 0.11,
+    "navBeforeHype": 0,
+    "navAfterHype": 0,
+    "costHype": 0
+  },
+  {
+    "round": 4,
+    "at": 1797680040531,
+    "composite": "0x636f6d706f736974653400000000000000000000",
+    "createTx": "0x6372656174653400000000000000000000000000000000000000000000000000",
+    "rollTx": "0x726f6c6c34000000000000000000000000000000000000000000000000000000",
+    "added": [
+      {
+        "symbol": "HYPEC",
+        "address": "0x50f91891ac513793c38c36d928f0d47845d151c2",
+        "reason": "In: Core, steady buyers every day."
+      }
+    ],
+    "dropped": [
+      {
+        "symbol": "SLEIGH",
+        "address": "0x41a9ebffeba8406dd47c723b07c0a85c783834b3",
+        "reason": "Out: buyers dried up, 6 in 6 hours."
+      }
+    ],
+    "trimmed": [],
+    "turnover": 0.08,
+    "navBeforeHype": 0,
+    "navAfterHype": 0,
+    "costHype": 0
+  },
+  {
+    "round": 3,
+    "at": 1797665640531,
+    "composite": "0x636f6d706f736974653300000000000000000000",
+    "createTx": "0x6372656174653300000000000000000000000000000000000000000000000000",
+    "rollTx": "0x726f6c6c33000000000000000000000000000000000000000000000000000000",
+    "added": [
+      {
+        "symbol": "CHAMELEON",
+        "address": "0xd662d66ec991a3eae4ecbda34327264c53d4cf38",
+        "reason": "In: Core, steady buyers every day."
+      }
+    ],
+    "dropped": [],
+    "trimmed": [
+      {
+        "symbol": "EQTR",
+        "address": "0xbf9bbdcca34ff3edf640ced2d78cc1b02b2382a9",
+        "from": 0.18,
+        "to": 0.15,
+        "reason": "Trim: grew past its cap."
+      }
+    ],
+    "turnover": 0.17,
+    "navBeforeHype": 0,
+    "navAfterHype": 0,
+    "costHype": 0
+  },
+  {
+    "round": 2,
+    "at": 1797651240531,
+    "composite": "0x636f6d706f736974653200000000000000000000",
+    "createTx": "0x6372656174653200000000000000000000000000000000000000000000000000",
+    "rollTx": "0x726f6c6c32000000000000000000000000000000000000000000000000000000",
+    "added": [
+      {
+        "symbol": "PANTHEON",
+        "address": "0x892723bf41f2e1af70adb1ff19036810888473a3",
+        "reason": "In: Core, steady buyers every day."
+      }
+    ],
+    "dropped": [
+      {
+        "symbol": "Troy",
+        "address": "0x597e37295e8ee74d55969def5007dd5afb3a6b2a",
+        "reason": "Out: the creator sold 40% of their coins."
+      }
+    ],
+    "trimmed": [],
+    "turnover": 0.14,
+    "navBeforeHype": 0,
+    "navAfterHype": 0,
+    "costHype": 0
+  },
+  {
+    "round": 1,
+    "at": 1797636840531,
+    "composite": "0x636f6d706f736974653100000000000000000000",
+    "createTx": "0x6372656174653100000000000000000000000000000000000000000000000000",
+    "rollTx": "0x726f6c6c31000000000000000000000000000000000000000000000000000000",
+    "added": [
+      {
+        "symbol": "EQTR",
+        "address": "0xbf9bbdcca34ff3edf640ced2d78cc1b02b2382a9",
+        "reason": "In: Core, steady buyers every day."
+      },
+      {
+        "symbol": "UNSEEN",
+        "address": "0x6d1523348ad84210ee51d08676618ff5dd2b2819",
+        "reason": "In: Core, steady buyers every day."
+      },
+      {
+        "symbol": "CORPUS",
+        "address": "0xa0d3c65d7de62931c1a0cf62fb9bbdac7af29215",
+        "reason": "In: Core, steady buyers every day."
+      },
+      {
+        "symbol": "LiquidV",
+        "address": "0xd12609ddb1cd18280c7c14fb2cb5091cfea37f2d",
+        "reason": "In: Core, steady buyers every day."
+      },
+      {
+        "symbol": "YTR",
+        "address": "0x5ebd8efb0ff0387702365ec0baccda20621f54eb",
+        "reason": "In: Core, steady buyers every day."
+      },
+      {
+        "symbol": "HERMES",
+        "address": "0x1de6dc5e51967671bbc85244a5ce29aef141b7d9",
+        "reason": "In: Core, steady buyers every day."
+      }
+    ],
+    "dropped": [],
+    "trimmed": [],
+    "turnover": 0.11,
+    "navBeforeHype": 0,
+    "navAfterHype": 0,
+    "costHype": 0
+  }
+]
