@@ -74,8 +74,10 @@ def main():
         d = pull.get(f"/api/tokens?search={a}&limit=5") or {}
         m = next((t for t in d.get("tokens", []) if t["address"].lower() == a), None)
         if not m or not (t0 * 1000 <= m["launchedAt"] < t1 * 1000): return a, "notlaunch", 0
+        # Optional: skip the trade pull for coins with fewer swaps than a rule could ever need.
+        if int(m.get("swaps") or 0) < int(os.environ.get("SCAN_MIN_SWAPS", "0")): return a, "thin", 0
         return pull.pull_coin(m)
-    done = {"ok": 0, "skip": 0, "notlaunch": 0}
+    done = {"ok": 0, "skip": 0, "notlaunch": 0, "thin": 0}
     with cf.ThreadPoolExecutor(o.workers) as ex:
         for i, (a, st, n) in enumerate(ex.map(one, cands)):
             done[st] = done.get(st, 0) + 1
