@@ -171,6 +171,18 @@ export function periodRunners(world: World, period: Period): Coin[] {
   );
 }
 
+// Montra charges an anti-snipe fee of up to 99% at launch, gone within at most 30 minutes.
+// The decay curve is not published, so a buy in that window pays a straight line from 99% down to the
+// pool fee. Every strategy pays it the same way.
+export const SNIPE_FEE = 0.99;
+export const SNIPE_WINDOW_MS = 30 * 60 * 1000;
+export function buyFee(c: Coin, T: number, isBuy: boolean): number {
+  if (!isBuy) return c.feeFrac;
+  const age = T - c.launchedAt;
+  if (age >= SNIPE_WINDOW_MS || age < 0) return c.feeFrac;
+  return Math.max(c.feeFrac, SNIPE_FEE * (1 - age / SNIPE_WINDOW_MS));
+}
+
 class Book {
   hype = 1;
   units = new Map<number, number>(); // coin pos to tokens
@@ -205,8 +217,9 @@ class Book {
     for (const k of keys) {
       if (k === WHYPE) continue;
       const c = world.byAddress.get(k)!;
-      const d = Math.abs((targets.get(k) ?? 0) - (held.get(k) ?? 0)) * V;
-      cost += d * (c.feeFrac + slipBps / 10_000);
+      const delta = (targets.get(k) ?? 0) - (held.get(k) ?? 0);
+      const d = Math.abs(delta) * V;
+      cost += d * (buyFee(c, T, delta > 0) + slipBps / 10_000);
     }
     const V2 = V - cost;
     const units = new Map<number, number>();
@@ -517,7 +530,7 @@ export function runRandomLaunches(world: World, period: Period, seeds: number, b
       if (cands.length === 0) return;
       const c = cands[Math.floor(rnd() * cands.length)];
       const p = grid.close(c.pos, T);
-      const cost = slice * (c.feeFrac + slip);
+      const cost = slice * (buyFee(c, T, true) + slip);
       costSum += cost;
       pos[k] = c.pos;
       units[k] = (slice - cost) / p;

@@ -45,8 +45,8 @@ export function risingGateFails(f: Features, P: Params, forMember = false): Gate
   if (f.cloneOf) out.push({ gate: "clone", why: `it copies the name of ${f.cloneOf}, an older and bigger coin` });
   if (f.feeFrac > P.G_MAX_FEE)
     out.push({ gate: "fee", why: `its pool fee is ${pct(f.feeFrac)}, the vault takes ${pct(P.G_MAX_FEE)} at most` });
-  if (f.mcapHype < P.G_MIN_MCAP_HYPE)
-    out.push({ gate: "mcap", why: `market cap is ${num(f.mcapHype)} HYPE, needs ${P.G_MIN_MCAP_HYPE}` });
+  const minMcap = forMember ? P.DROP_MIN_MCAP_HYPE : P.G_MIN_MCAP_HYPE;
+  if (f.mcapHype < minMcap) out.push({ gate: "mcap", why: `market cap is ${num(f.mcapHype)} HYPE, needs ${minMcap}` });
   return out;
 }
 

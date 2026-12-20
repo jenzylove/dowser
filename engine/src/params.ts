@@ -71,6 +71,8 @@ export interface Params {
   DROP_MIN_BUYERS6H: number;
   DROP_DRAWDOWN: number;
   DROP_CREATOR_SOLD: number;
+  // A member is dead below this market cap. Entry needs G_MIN_MCAP_HYPE.
+  DROP_MIN_MCAP_HYPE: number;
 
   // Basket size limit
   MAX_COINS: number;
@@ -174,6 +176,7 @@ export const DEFAULTS: Params = {
   DROP_DRAWDOWN: 0.5,
   // Creator group sold more than a quarter of what it held at entry.
   DROP_CREATOR_SOLD: 0.25,
+  DROP_MIN_MCAP_HYPE: 150,
 
   MAX_COINS: 16,
 
