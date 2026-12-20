@@ -18,4 +18,5 @@ contracts/broadcast/
 
 # local data caches (replay pulls)
 replay/cache/
+replay/cache-all/
 *.log
