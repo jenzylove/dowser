@@ -159,6 +159,16 @@ abstract contract ForkBase is Test {
         view
         returns (MoverCore.Swap[] memory swaps)
     {
+        return _planKeep(from, to, shares, target, 0);
+    }
+
+    /// As _plan, but a kept coin whose excess is at most keepBps of what the target needs is not sold:
+    /// the excess stays behind as dust. Saves a trade through a pool whose fee alone breaks a price bound.
+    function _planKeep(address from, address to, uint256 shares, uint256 target, uint256 keepBps)
+        internal
+        view
+        returns (MoverCore.Swap[] memory swaps)
+    {
         address[] memory oldA = IComposite(from).assets();
         address[] memory newA = IComposite(to).assets();
         uint256[] memory got = IComposite(from).previewRedeem(shares);
@@ -171,7 +181,7 @@ abstract contract ForkBase is Test {
             uint256 j = _idx(newA, oldA[i]);
             if (j == type(uint256).max) {
                 tmp[n++] = _sell(oldA[i], type(uint256).max);
-            } else if (got[i] > need[j]) {
+            } else if (got[i] > need[j] + need[j] * keepBps / 10_000) {
                 tmp[n++] = _sell(oldA[i], got[i] - need[j]);
             }
         }

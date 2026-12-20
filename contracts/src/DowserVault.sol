@@ -1,0 +1,191 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.26;
+
+import {IPoolManager} from "v4-core/src/interfaces/IPoolManager.sol";
+import {FullMath} from "v4-core/src/libraries/FullMath.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import {ERC20Permit} from "@openzeppelin/contracts/token/ERC20/extensions/ERC20Permit.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+
+import {IComposite, IMontraRegistry, ICompositeZap} from "./interfaces/IMontra.sol";
+import {DowserLineage} from "./DowserLineage.sol";
+import {DowserPriceRecorder} from "./DowserPriceRecorder.sol";
+import {PriceGuard} from "./PriceGuard.sol";
+
+/// @title DowserVault
+/// @notice One token that holds shares of the current Dowser round. The keeper rolls the whole position
+/// into the next round of the lineage, every pool hop checked against the recorded TWAP. Holders deposit and
+/// withdraw pro rata at any time outside a roll. No owner, no pause, no fee, no upgrade.
+contract DowserVault is PriceGuard, ERC20Permit {
+    using SafeERC20 for IERC20;
+
+    /// Virtual shares and assets: the vault prices as if VIRTUAL_SHARES vault shares and 1 share-wei
+    /// of the composite always sat in it. A donation then mostly lands on the virtual holder.
+    uint256 public constant VIRTUAL_SHARES = 1e3;
+
+    uint256 public immutable maxDeviationBps;
+    ICompositeZap public immutable zap;
+
+    /// The round the vault holds. Only roll changes it, and only to lineage.next(current).
+    address public current;
+
+    event Deposited(address indexed payer, address indexed to, address indexed composite, uint256 sharesIn, uint256 vaultOut);
+    event Withdrawn(address indexed owner, address indexed to, address indexed composite, uint256 vaultIn, uint256 sharesOut);
+    event Rolled(address indexed from, address indexed to, uint256 sharesIn, uint256 sharesOut);
+
+    error NotKeeper();
+    error ZeroOut();
+    error TooFewOut(uint256 got, uint256 min);
+    error NativeRefund();
+    error RolledMeanwhile();
+
+    constructor(
+        DowserLineage lineage_,
+        IPoolManager poolManager_,
+        IMontraRegistry registry_,
+        address wrapped_,
+        DowserPriceRecorder recorder_,
+        uint256 window_,
+        uint256 maxDeviationBps_,
+        ICompositeZap zap_,
+        address firstRound
+    )
+        PriceGuard(lineage_, poolManager_, registry_, wrapped_, recorder_, window_)
+        ERC20("Dowser", "DOWSER")
+        ERC20Permit("Dowser")
+    {
+        if (lineage_.roundOf(firstRound) == 0) revert NotInLineage(firstRound);
+        require(maxDeviationBps_ > 0 && maxDeviationBps_ <= 2000, "bound");
+        maxDeviationBps = maxDeviationBps_;
+        zap = zap_;
+        current = firstRound;
+    }
+
+    // ---------------------------------------------------------------- views
+
+    /// Composite shares of the current round the vault holds.
+    function held() public view returns (uint256) {
+        return IERC20(current).balanceOf(address(this));
+    }
+
+    function previewDeposit(uint256 compositeShares) public view returns (uint256) {
+        return FullMath.mulDiv(compositeShares, totalSupply() + VIRTUAL_SHARES, held() + 1);
+    }
+
+    function previewWithdraw(uint256 vaultShares) public view returns (uint256) {
+        return FullMath.mulDiv(vaultShares, held() + 1, totalSupply() + VIRTUAL_SHARES);
+    }
+
+    // ---------------------------------------------------------------- deposit
+
+    /// Pulls `compositeShares` of the current round and mints vault shares pro rata on what arrived.
+    /// A deposit that lands just after a roll pulls the new round's shares, which the caller has not
+    /// approved, so it reverts.
+    function deposit(uint256 compositeShares, address to) external returns (uint256 vaultOut) {
+        _lock();
+        address round = current;
+        uint256 before = held();
+        uint256 supply = totalSupply();
+        IERC20(round).safeTransferFrom(msg.sender, address(this), compositeShares);
+        vaultOut = _mintFor(to, held() - before, before, supply, 0);
+        emit Deposited(msg.sender, to, round, held() - before, vaultOut);
+        _unlock();
+    }
+
+    /// Native HYPE in: buys exactly `b.shares` of the current round through Montra's zap, with the caller's
+    /// routes and per asset bounds, and mints on the shares that actually arrived. Unspent HYPE goes back.
+    function depositHype(ICompositeZap.Buy calldata b, uint256 minVaultOut, address to)
+        external
+        payable
+        returns (uint256 vaultOut)
+    {
+        _lock();
+        address round = current;
+        if (b.composite != round) revert RolledMeanwhile();
+        require(b.to == address(this), "zap to vault");
+        uint256 before = held();
+        uint256 supply = totalSupply();
+        uint256 nativeBefore = address(this).balance - msg.value;
+        zap.zapIn{value: msg.value}(b);
+        uint256 got = held() - before;
+        vaultOut = _mintFor(to, got, before, supply, minVaultOut);
+        // the zap sends unspent HYPE back to the vault: hand it on
+        uint256 refund = address(this).balance - nativeBefore;
+        if (refund != 0) {
+            (bool ok,) = msg.sender.call{value: refund}("");
+            if (!ok) revert NativeRefund();
+        }
+        emit Deposited(msg.sender, to, round, got, vaultOut);
+        _unlock();
+    }
+
+    function _mintFor(address to, uint256 got, uint256 heldBefore, uint256 supply, uint256 minOut)
+        internal
+        returns (uint256 vaultOut)
+    {
+        vaultOut = FullMath.mulDiv(got, supply + VIRTUAL_SHARES, heldBefore + 1);
+        if (vaultOut == 0) revert ZeroOut();
+        if (vaultOut < minOut) revert TooFewOut(vaultOut, minOut);
+        _mint(to, vaultOut);
+    }
+
+    // ---------------------------------------------------------------- withdraw
+
+    /// Burns `vaultShares` and sends the pro rata composite shares of the current round.
+    function withdraw(uint256 vaultShares, address to) external returns (address round, uint256 sharesOut) {
+        _lock();
+        round = current;
+        sharesOut = _burnFor(vaultShares);
+        IERC20(round).safeTransfer(to, sharesOut);
+        emit Withdrawn(msg.sender, to, round, vaultShares, sharesOut);
+        _unlock();
+    }
+
+    /// Burns `vaultShares` and redeems the pro rata composite shares straight into the coins, sent to `to`.
+    function withdrawInKind(uint256 vaultShares, address to, uint256 skipMask, uint256[] calldata minOut)
+        external
+        returns (uint256[] memory amountsOut)
+    {
+        _lock();
+        address round = current;
+        uint256 sharesOut = _burnFor(vaultShares);
+        amountsOut = IComposite(round).redeem(sharesOut, to, skipMask, minOut);
+        emit Withdrawn(msg.sender, to, round, vaultShares, sharesOut);
+        _unlock();
+    }
+
+    function _burnFor(uint256 vaultShares) internal returns (uint256 sharesOut) {
+        sharesOut = previewWithdraw(vaultShares);
+        if (sharesOut == 0) revert ZeroOut();
+        _burn(msg.sender, vaultShares);
+    }
+
+    // ---------------------------------------------------------------- roll
+
+    /// Keeper only. Moves the whole position from `current` to `lineage.next(current)`.
+    function roll(uint256 minNewShares, Swap[] calldata swaps, uint256 deadline)
+        external
+        returns (address to, uint256 newShares)
+    {
+        if (msg.sender != lineage.keeper()) revert NotKeeper();
+        address from = current;
+        uint256 shares = held();
+        (to, newShares) = _move(address(this), from, shares, minNewShares, swaps, 0, deadline, maxDeviationBps);
+        current = to;
+        emit Rolled(from, to, shares, newShares);
+    }
+
+    /// The vault already holds the old shares.
+    function _pull(address, address, uint256) internal pure override {}
+
+    /// Leftovers within the leftover rule stay in the vault as idle coins. They are counted nowhere: vault
+    /// shares price only the current composite. A coin the next recipe holds is used by the next roll's mint
+    /// (the mint reads the vault's whole balance); any other coin the next roll's plan sells with the rest.
+    function _sweep(Ctx memory) internal pure override {}
+
+    /// HYPE in only inside a lock: from the pool manager, WHYPE, or the zap's refund.
+    function _nativeFrom(address sender) internal view override returns (bool) {
+        return sender == address(poolManager) || sender == wrapped || sender == address(zap);
+    }
+}

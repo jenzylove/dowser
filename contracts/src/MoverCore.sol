@@ -85,6 +85,7 @@ abstract contract MoverCore is IUnlockCallback {
     struct Ctx {
         address holder; // pays the old shares, gets the new shares and every leftover
         uint256 maxDevBps; // 0: no price check on hops
+        uint256 nativeStart; // HYPE this contract held before the move
         address from;
         address to;
         address[] tokens; // every ERC-20 the move may touch: old assets, new assets, WHYPE
@@ -110,7 +111,7 @@ abstract contract MoverCore is IUnlockCallback {
         to = c.to;
 
         // 1. pull and redeem in kind
-        IERC20(from).safeTransferFrom(holder, address(this), shares);
+        _pull(holder, from, shares);
         IComposite(from).redeem(shares, address(this), skipMask, new uint256[](IComposite(from).assets().length));
 
         // 2. trade the difference
@@ -136,6 +137,7 @@ abstract contract MoverCore is IUnlockCallback {
         if (to == address(0)) revert NotInLineage(from);
         c.holder = holder;
         c.maxDevBps = maxDevBps;
+        c.nativeStart = address(this).balance;
         c.from = from;
         c.to = to;
         c.newAssets = IComposite(to).assets();
@@ -348,7 +350,13 @@ abstract contract MoverCore is IUnlockCallback {
         }
     }
 
-    function _sweep(Ctx memory c) internal {
+    /// Takes the old shares from the holder.
+    function _pull(address holder, address from, uint256 shares) internal virtual {
+        IERC20(from).safeTransferFrom(holder, address(this), shares);
+    }
+
+    /// Hands every leftover to the holder and proves nothing stays.
+    function _sweep(Ctx memory c) internal virtual {
         for (uint256 i; i < c.tokens.length; ++i) {
             IERC20 t = IERC20(c.tokens[i]);
             uint256 bal = t.balanceOf(address(this));
@@ -436,6 +444,10 @@ abstract contract MoverCore is IUnlockCallback {
     /// Native HYPE only from the pool manager or WHYPE, and only inside a move.
     receive() external payable {
         if (_locked() == 0) revert UnexpectedNative();
-        if (msg.sender != address(poolManager) && msg.sender != wrapped) revert UnexpectedNative();
+        if (!_nativeFrom(msg.sender)) revert UnexpectedNative();
+    }
+
+    function _nativeFrom(address sender) internal view virtual returns (bool) {
+        return sender == address(poolManager) || sender == wrapped;
     }
 }

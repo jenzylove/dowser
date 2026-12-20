@@ -43,3 +43,25 @@ interface IWHYPE {
     function deposit() external payable;
     function withdraw(uint256 amount) external;
 }
+
+/// Montra's CompositeZapV3, the buy side only.
+interface ICompositeZap {
+    struct ZapKey {
+        address currency0;
+        address currency1;
+        uint24 fee;
+        int24 tickSpacing;
+        address hooks;
+    }
+
+    struct Buy {
+        address composite;
+        uint256 shares;
+        ZapKey[][] routes;
+        uint256[] maxSpend;
+        address to;
+        uint256 deadline;
+    }
+
+    function zapIn(Buy calldata b) external payable returns (uint256[] memory spent);
+}

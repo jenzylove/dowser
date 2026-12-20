@@ -11,6 +11,7 @@ import {ForkBase} from "./utils/ForkBase.sol";
 import {MoverCore} from "../src/MoverCore.sol";
 import {DowserPriceRecorder} from "../src/DowserPriceRecorder.sol";
 import {DowserAutoMover} from "../src/DowserAutoMover.sol";
+import {PriceGuard} from "../src/PriceGuard.sol";
 import {IComposite} from "../src/interfaces/IMontra.sol";
 
 /// Round A = WHYPE, KNTQ, MONTRA, UNSEEN. Round B = WHYPE, KNTQ, UNSEEN, EACCAT.
@@ -220,7 +221,7 @@ contract DowserTwapTest is ForkBase {
         try auto_.moveFor(holder, A, held, target, swaps, block.timestamp) {
             revert("should not pass");
         } catch (bytes memory err) {
-            assertEq(bytes4(err), DowserAutoMover.PriceOff.selector);
+            assertEq(bytes4(err), PriceGuard.PriceOff.selector);
         }
         uint256 back = _pushSell(EACCAT, got);
         console2.log("attacker round trip loss (milliHYPE):", (spent - back) / 1e15);
@@ -239,7 +240,7 @@ contract DowserTwapTest is ForkBase {
         try auto_.moveFor(holder, A, held, target, swaps, block.timestamp) {
             revert("should not pass");
         } catch (bytes memory err) {
-            assertEq(bytes4(err), DowserAutoMover.PriceOff.selector);
+            assertEq(bytes4(err), PriceGuard.PriceOff.selector);
         }
     }
 
@@ -478,7 +479,7 @@ contract DowserTwapTest is ForkBase {
         try auto_.moveFor(holder, A, held, target, swaps, block.timestamp) {
             revert("should not pass");
         } catch (bytes memory err) {
-            assertEq(bytes4(err), DowserAutoMover.PriceOff.selector);
+            assertEq(bytes4(err), PriceGuard.PriceOff.selector);
         }
     }
 
@@ -492,7 +493,7 @@ contract DowserTwapTest is ForkBase {
         try auto_.moveFor(holder, A, held, 0, lazy, block.timestamp) {
             revert("should not pass");
         } catch (bytes memory err) {
-            assertEq(bytes4(err), DowserAutoMover.TooMuchLeft.selector);
+            assertEq(bytes4(err), PriceGuard.TooMuchLeft.selector);
         }
     }
 
