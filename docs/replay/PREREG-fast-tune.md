@@ -67,3 +67,24 @@ On week three both the tuned rule and the frozen rule are reported, each with th
 
 **The pass rule is unchanged:** the tuned rule's plain realistic mean is above 1.0x. The executed number is
 reported next to it as the number the live keeper should expect.
+
+## Addendum two, before week three: how fast the keeper must be
+
+Measured on weeks one and two only (already seen). Tuned rule, mean per trade after fees:
+
+| Buy wait | Exit wait | 20% price check | Week one | Week two |
+|---|---|---|---|---|
+| 30 s | 0 s (trigger trade itself, not reachable) | off | 1.324 | 1.307 |
+| 30 s | 3 s | off | 1.094 | 1.087 |
+| 30 s | 3 s | on | 1.033 | 1.024 |
+| 30 s | 10 s | off | 1.056 | 1.051 |
+| 30 s | 30 s | on | 1.015 | 1.016 |
+| 10 s | 3 s | off | 1.114 | 1.097 |
+| 10 s | 3 s | on | 1.058 | 1.032 |
+| 3 s | 3 s | on | 0.987 | 0.989 |
+
+Most of the plain fill edge comes from selling on the trade that triggers the exit, which no keeper can do.
+With a few seconds of reaction time, about 3% to 10% per trade remains, and the price check costs a few points.
+
+Week three also reports **fast keeper**: buy wait 10 s, exit wait 3 s, price check on. That is the number the
+live keeper should expect if it reacts within seconds.
