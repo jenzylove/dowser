@@ -1,6 +1,6 @@
 """Pull Montra history for the replay.
 
-Universe: every coin in Montra's top 2,400 by holders (the API stops there,
+Universe: every coin in Montra's top 2,400 by holders, plus the top 2,400 graduated coins (the API stops there,
 which reaches down to coins with about 4 holders, so it covers every coin that
 ever drew real buyers). For each coin: its metadata, every trade back to
 launch (with the buyer wallet), hourly candles and current holders.
@@ -52,10 +52,18 @@ def get(path, tries=8):
 
 
 def universe():
-    coins = []
-    for page in range(1, 25):
-        d = get(f"/api/tokens?sort=holders&limit=100&page={page}")
-        coins += d["tokens"]
+    # Top 2,400 by holders today, plus top 2,400 graduated coins. The second
+    # list brings back coins that ran and then died (most now have 3 holders
+    # or fewer), so the replay is not judged on survivors only.
+    seen, coins = set(), []
+    for sort in ("holders", "graduated"):
+        for page in range(1, 25):
+            d = get(f"/api/tokens?sort={sort}&limit=100&page={page}")
+            for c in d["tokens"]:
+                a = c["address"].lower()
+                if a not in seen:
+                    seen.add(a)
+                    coins.append(c)
     return coins
 
 
