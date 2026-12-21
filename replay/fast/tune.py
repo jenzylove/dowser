@@ -9,6 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 MIN, H = 60_000, 3600_000
 LAG_MS, FEE = 30_000, 0.01
+BUY_LAG, EXIT_LAG, GUARD_WIN = LAG_MS, LAG_MS, LAG_MS
 EXEC = False
 FROZEN = dict(check=2, buyers=50, max_px=2, tp=3, sl=0.7, trail=None, hold=24, top5=None)
 
@@ -79,10 +80,10 @@ def exit_exec(c, j, p0, cfg):
     ts, px = c["ts"], c["px"]
     k = trigger_index(c, j, p0, cfg)
     for m in range(k + 1, len(ts)):
-        if ts[m] < ts[k] + LAG_MS:
+        if ts[m] < ts[k] + EXIT_LAG:
             continue
         lo = m
-        while lo > 0 and ts[lo - 1] >= ts[m] - LAG_MS:
+        while lo > 0 and ts[lo - 1] >= ts[m] - GUARD_WIN:
             lo -= 1
         window = px[lo:m] or [px[m]]
         if px[m] >= 0.8 * (sum(window) / len(window)):
@@ -109,7 +110,7 @@ def trade(c, cfg):
         if sum(v[:5]) / sum(v) > cfg["top5"]:
             return None
     j = i
-    while j < len(ts) and ts[j] < T + LAG_MS:
+    while j < len(ts) and ts[j] < T + BUY_LAG:
         j += 1
     if j >= len(ts) or px[j] <= 0:
         return None
@@ -167,14 +168,15 @@ def tune():
 
 
 def test(folders=("cache-wk3",)):
-    global EXEC
+    global EXEC, BUY_LAG, EXIT_LAG, GUARD_WIN
     import random
     best = json.load(open(os.path.join(HERE, "best.json")))
     for folder in folders:
       w = load(folder)
       print(f"--- {folder}")
-      for name, cfg, ex in (("tuned", best, False), ("tuned executed", best, True), ("frozen", FROZEN, False), ("frozen executed", FROZEN, True)):
-        EXEC = ex
+      for name, cfg, ex in (("tuned", best, False), ("tuned executed", best, True), ("frozen", FROZEN, False), ("frozen executed", FROZEN, True), ("fast keeper", best, "fast")):
+        EXEC = bool(ex)
+        BUY_LAG, EXIT_LAG, GUARD_WIN = (10_000, 3_000, GW) if ex == "fast" else (LAG_MS, LAG_MS, LAG_MS)
         random.seed(1)
         v = week(w, cfg)
         bs = sorted(st.mean(random.choices(v, k=len(v))) for _ in range(5000))
@@ -182,6 +184,8 @@ def test(folders=("cache-wk3",)):
               f"wins {sum(x > 1 for x in v) / len(v):.0%}  90% range {bs[250]:.3f} to {bs[4750]:.3f}  "
               f"chance under 1.0: {sum(b < 1 for b in bs) / len(bs):.0%}  {show(cfg)}")
 
+
+GW = int(os.environ.get("GUARD_WIN_MS", LAG_MS))
 
 if __name__ == "__main__":
     if "--test" in sys.argv:

@@ -88,3 +88,22 @@ With a few seconds of reaction time, about 3% to 10% per trade remains, and the 
 
 Week three also reports **fast keeper**: buy wait 10 s, exit wait 3 s, price check on. That is the number the
 live keeper should expect if it reacts within seconds.
+
+## Week three result (run once, Dec 22 2026)
+
+Week three: 64,684 launches from Dec 1 to Dec 8, 2,279 with 50 or more swaps pulled in full, 62,395 thin, 10 not launches.
+The fast keeper fill was added to the report before the run and checked against weeks one and two first: it
+reproduces 1.058 and 1.032 from the table above (price check window 30 s). Command: `python -I replay/fast/tune.py --test`.
+
+| Rule | Trades | Mean | Median | Wins | 90% range | Chance under 1.0 |
+|---|---|---|---|---|---|---|
+| tuned, plain fill | 86 | **1.097x** | 0.980x | 19% | 1.004 to 1.209 | 4% |
+| tuned, executed (30 s waits) | 86 | 1.009x | 0.980x | 12% | 0.920 to 1.108 | 47% |
+| frozen, plain fill | 115 | 1.017x | 0.974x | 9% | 0.925 to 1.113 | 41% |
+| frozen, executed | 115 | 0.977x | 0.974x | 10% | 0.872 to 1.084 | 66% |
+| **fast keeper** (10 s buy, 3 s exit, check on) | 88 | **1.049x** | 0.980x | 14% | 0.938 to 1.178 | 27% |
+
+**Verdict: pass.** The preregistered rule was a tuned plain mean above 1.0x on week three; it is 1.097x.
+Tuning beat the frozen rule on fresh data in every fill. A keeper that reacts within seconds keeps about +5%
+per trade; one that waits 30 s keeps about +1%, which is noise. The edge comes from a few runners: the median
+trade loses about 2%.
