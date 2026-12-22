@@ -79,7 +79,7 @@ abstract contract VaultBase is ForkBase {
         return _vPlanKeep(from, to, shares, target, 0);
     }
 
-    function _limitSells(MoverCore.Swap[] memory swaps, uint256 limit) internal view {
+    function _limitSells(MoverCore.Swap[] memory swaps, uint256 limit) internal pure {
         for (uint256 i; i < swaps.length; ++i) {
             MoverCore.Swap memory w = swaps[i];
             if (w.tokenOut == address(0) && w.tokenIn != WHYPE && !w.exactOut && w.path.length != 0) w.limit = limit;
