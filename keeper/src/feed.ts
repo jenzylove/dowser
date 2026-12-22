@@ -1,0 +1,77 @@
+// What the keeper publishes for the website, and the tiny server that serves it.
+// GET /state.json, /rounds.json, /checks.json  (CORS open, no cache)
+import { createServer } from "node:http";
+
+export interface FeedPosition {
+  token: string;
+  symbol: string;
+  entryAt: number; // ms
+  entryPrice: number; // HYPE per token, fees in
+  price: number; // spot now
+  peak: number;
+  spendHype: number;
+  valueHype: number; // tokens held times spot
+  mult: number; // price / entryPrice
+  exitLine: number; // peak * 0.7: the trailing stop
+  target: number; // entryPrice * 5
+  floor: number; // entryPrice * 0.5
+  endsAt: number; // entryAt + 6 h
+}
+
+export interface FeedRecording {
+  token: string;
+  symbol: string;
+  launchedAt: number;
+  buyers: number; // at the screen
+}
+
+export interface FeedState {
+  generatedAt: number;
+  mode: "live" | "watch"; // watch: the keeper judges every launch but sends nothing
+  startedAt: number;
+  chainId: 99901;
+  contracts: { vault: string; desk: string; lineage: string; recorder: string };
+  round: number;
+  composite: string;
+  vault: { supply: string; navHype: number; cashHype: number; idleHype: number };
+  positions: FeedPosition[];
+  recording: FeedRecording[];
+  rule: { checkMs: number; buyers: number; maxPx: number; tp: number; sl: number; trail: number; holdMs: number };
+  counts: { launches: number; recorded: number; checked: number; passed: number; bought: number; sold: number; since: number };
+}
+
+/** One desk step on chain. */
+export interface FeedRound {
+  round: number;
+  at: number;
+  kind: "buy" | "sell" | "trial buy" | "trial sell";
+  token: string;
+  symbol: string;
+  hype: number; // spent on a buy, raised on a sell
+  mult?: number; // sell only: raised / spent
+  reason?: string; // sell only: target, floor, trail, time
+  tx: string;
+}
+
+/** One two minute check, pass or not. */
+export interface FeedCheck {
+  at: number;
+  token: string;
+  symbol: string;
+  buyers: number;
+  px: number | null; // last price over first trade at two minutes
+  pass: boolean;
+  why: string;
+}
+
+export function serve(port: number, get: (name: string) => unknown | undefined) {
+  createServer((req, res) => {
+    const name = (req.url ?? "/").split("?")[0].replace(/^\//, "").replace(/\.json$/, "");
+    const body = get(name);
+    const head = { "access-control-allow-origin": "*", "cache-control": "no-store", "content-type": "application/json" };
+    if (req.method === "OPTIONS") return res.writeHead(204, head).end();
+    if (name === "" || name === "health") return res.writeHead(200, head).end(JSON.stringify({ ok: true }));
+    if (body === undefined) return res.writeHead(404, head).end(JSON.stringify({ error: "not found" }));
+    res.writeHead(200, head).end(JSON.stringify(body));
+  }).listen(port);
+}

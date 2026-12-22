@@ -12,8 +12,9 @@ import { coinOf, isCash, poke, pub, sendStep, spots, vaultHoldings, waitTx, wall
 import { newLaunches, tradesUntil, type Launch } from "./montra.ts";
 import { launchKey, planBuy, planSell, poolId, priceOf, WHYPE, type Coin, type Holding, type PoolKey } from "./plan.ts";
 import { checkEntry, checkExit, RULE, type ExitReason, type Position } from "./rule.ts";
+import { serve, type FeedCheck, type FeedRound, type FeedState } from "./feed.ts";
 
-const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "out");
+const OUT = process.env.DATA_DIR || join(dirname(fileURLToPath(import.meta.url)), "..", "out");
 mkdirSync(OUT, { recursive: true });
 const EVENTS = join(OUT, "events.jsonl");
 const STATE = join(OUT, "state.json");
@@ -37,12 +38,19 @@ interface Watch {
   key: PoolKey;
   id: Hex;
   stage: "new" | "recording" | "queued" | "done";
+  buyers?: number;
 }
 
-const state: { positions: Record<string, Held> } = existsSync(STATE)
-  ? JSON.parse(readFileSync(STATE, "utf8"))
-  : { positions: {} };
-const save = () => writeFileSync(STATE, JSON.stringify(state, null, 2));
+type Counts = FeedState["counts"];
+const startedAt = Date.now();
+const state: { positions: Record<string, Held>; counts: Counts; rounds: FeedRound[]; checks: FeedCheck[] } = {
+  positions: {},
+  counts: { launches: 0, recorded: 0, checked: 0, passed: 0, bought: 0, sold: 0, since: startedAt },
+  rounds: [],
+  checks: [],
+  ...(existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : {}),
+};
+const save = () => writeFileSync(STATE, JSON.stringify(state));
 const watching = new Map<string, Watch>();
 const lc = (a: string) => a.toLowerCase();
 
@@ -70,6 +78,7 @@ async function discover() {
       continue;
     }
     watching.set(a, { l, key, id, stage: "new" });
+    state.counts.launches++;
     log("launch", { coin: l.symbol, token: a, age: now - l.launchedAt });
   }
 }
@@ -79,6 +88,8 @@ async function screen(x: Watch) {
   const buyers = new Set(trades.filter((t) => t.isBuy).map((t) => lc(t.trader))).size;
   if (buyers >= SCREEN_BUYERS) {
     x.stage = "recording";
+    x.buyers = buyers;
+    state.counts.recorded++;
     log("recording", { coin: x.l.symbol, token: lc(x.l.address), buyers });
   } else {
     x.stage = "done";
@@ -103,7 +114,12 @@ async function judge(x: Watch) {
   const { trades, newest } = await tradesUntil(x.l.address, T);
   const r = checkEntry(x.l.launchedAt, trades);
   log("check", { coin: x.l.symbol, token: lc(x.l.address), pass: r.pass, buyers: r.buyers, px: r.firstPrice ? r.lastPrice / r.firstPrice : null, why: r.reason, apiLagMs: Date.now() - newest });
+  state.counts.checked++;
+  state.checks.unshift({ at: Date.now(), token: lc(x.l.address), symbol: x.l.symbol, buyers: r.buyers, px: r.firstPrice ? r.lastPrice / r.firstPrice : null, pass: r.pass, why: r.reason });
+  state.checks.length = Math.min(state.checks.length, 500);
+  save();
   if (r.pass) {
+    state.counts.passed++;
     x.stage = "queued";
     queue.push({ kind: "buy", token: lc(x.l.address) });
   } else {
@@ -149,6 +165,8 @@ async function runJob(j: Job) {
     const mult = got / Number(p.spend);
     log("sell", { coin: p.symbol, token: j.token, reason: j.reason, hype: got, spent: Number(p.spend), mult, round, tx: hash });
     delete state.positions[j.token];
+    state.counts.sold++;
+    state.rounds.unshift({ round, at: Date.now(), kind: "sell", token: j.token, symbol: p.symbol, hype: got, mult, reason: j.reason, tx: hash });
     save();
     return;
   }
@@ -185,6 +203,8 @@ async function runJob(j: Job) {
     spend: formatEther(paid),
     tokens: formatEther(plan.tokensOut),
   };
+  state.counts.bought++;
+  state.rounds.unshift({ round, at: Date.now(), kind: "buy", token: j.token, symbol: x.l.symbol, hype: Number(formatEther(paid)), tx: hash });
   save();
   x.stage = "done";
   log("buy", { coin: x.l.symbol, token: j.token, hype: Number(formatEther(paid)), price: entryPrice, spot: priceOf(coins.get(j.token)!), round, tx: hash });
@@ -257,8 +277,51 @@ async function tick() {
   await pokeAll();
 }
 
+// ---------------------------------------------------------------- the feed
+
+let feed: FeedState | undefined;
+async function buildFeed() {
+  const v = await vaultHoldings();
+  const held = Object.values(state.positions);
+  const px = await spots(held.map((p) => p.id));
+  const now = Date.now();
+  const positions = held.map((p, i) => {
+    const price = px[i] ? priceOf({ key: p.key, sqrtPriceX96: px[i] }) : p.entryPrice;
+    const h = v.holdings.find((x) => lc(x.asset) === p.token);
+    const tokens = h ? Number(formatEther(h.amount)) : Number(p.tokens);
+    return {
+      token: p.token, symbol: p.symbol, entryAt: p.entryAt, entryPrice: p.entryPrice, price, peak: Math.max(p.peak, price),
+      spendHype: Number(p.spend), valueHype: tokens * price, mult: price / p.entryPrice,
+      exitLine: Math.max(p.peak, price) * (1 - RULE.trail), target: p.entryPrice * RULE.tp, floor: p.entryPrice * RULE.sl, endsAt: p.entryAt + RULE.holdMs,
+    };
+  });
+  const cash = Number(formatEther(v.holdings.find((h) => isCash(h.asset))?.amount ?? 0n));
+  const idle = Number(formatEther(v.native));
+  feed = {
+    generatedAt: now,
+    mode: DRY ? "watch" : "live",
+    startedAt,
+    chainId: 99901,
+    contracts: { vault: LIVE.vault, desk: LIVE.desk, lineage: LIVE.lineage, recorder: LIVE.recorder },
+    round: await roundCount(),
+    composite: v.round,
+    vault: { supply: formatEther(v.supply), navHype: cash + idle + positions.reduce((a, p) => a + p.valueHype, 0), cashHype: cash, idleHype: idle },
+    positions,
+    recording: [...watching.values()]
+      .filter((x) => x.stage === "recording" || x.stage === "queued")
+      .map((x) => ({ token: lc(x.l.address), symbol: x.l.symbol, launchedAt: x.l.launchedAt, buyers: x.buyers ?? 0 })),
+    rule: RULE,
+    counts: state.counts,
+  };
+}
+
+serve(Number(process.env.PORT || 8787), (name) =>
+  name === "state" ? feed : name === "rounds" ? state.rounds : name === "checks" ? state.checks : undefined,
+);
+
 log("start", { dry: DRY, vault: LIVE.vault, rule: RULE, positions: Object.keys(state.positions).length });
 every(3000, async function discoverLoop() { await discover(); });
 every(1000, async function tickLoop() { await tick(); });
 every(1000, async function exitLoop() { await exits(); });
 every(250, async function deskLoop() { await drain(); });
+every(5000, async function feedLoop() { await buildFeed(); });

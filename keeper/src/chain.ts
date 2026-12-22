@@ -17,7 +17,7 @@ import {
 import { privateKeyToAccount } from "viem/accounts";
 import { WHYPE, type Coin, type Holding, type PoolKey, type Step } from "./plan.ts";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const KEEPER = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 export const LIVE = {
   vault: "0xd0a2114F6A382d2150eC343470f6C4588029dA90",
@@ -35,7 +35,7 @@ export const elysium = defineChain({
 });
 
 function abiOf(name: string): Abi {
-  return JSON.parse(readFileSync(join(ROOT, "keeper", "abi", `${name}.json`), "utf8"));
+  return JSON.parse(readFileSync(join(KEEPER, "abi", `${name}.json`), "utf8"));
 }
 const errorsOf = (...names: string[]) => names.flatMap((n) => abiOf(n).filter((x: any) => x.type === "error"));
 export const ABI = {
