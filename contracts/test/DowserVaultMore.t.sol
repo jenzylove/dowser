@@ -237,7 +237,7 @@ contract DowserVaultGas16Test is VaultBase {
     function test_roll16() public {
         _warm();
         uint256 target = _bestRollTarget(vault);
-        MoverCore.Swap[] memory swaps = _planKeep(A, B, vault.held(), target, KEEP_BPS);
+        MoverCore.Swap[] memory swaps = _vPlanKeep(A, B, vault.held(), target, KEEP_BPS);
         vm.prank(keeper);
         uint256 g = gasleft();
         (, uint256 out) = vault.roll(target, swaps, block.timestamp);

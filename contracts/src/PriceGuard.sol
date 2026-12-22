@@ -49,6 +49,7 @@ abstract contract PriceGuard is MoverCore {
         bool exactOut,
         uint256 s
     ) internal view override {
+        if (c.cashOut) return;
         int24 t = recorder.twapTick(k.toId(), window);
         if (!exactOut) {
             uint256 fairOut = quoteAtTick(t, amtIn, zeroForOne);

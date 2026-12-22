@@ -92,6 +92,7 @@ abstract contract MoverCore is IUnlockCallback {
         address[] newAssets;
         uint256[] needMin; // what minNewShares needs of each new asset
         address[] hooks; // hooks Montra's registry lists
+        bool cashOut; // the swap running now sells a coin for HYPE under the caller's own limit
     }
 
     function _move(
@@ -222,6 +223,7 @@ abstract contract MoverCore is IUnlockCallback {
     function _runSwap(Ctx memory c, Swap memory w, uint256 s) internal returns (uint256 nativeOut) {
         uint256 amountIn;
         uint256 amountOut;
+        c.cashOut = _isCashOut(w, s);
         if (w.path.length == 0) {
             amountIn = w.amount == type(uint256).max ? _balance(w.tokenIn) : w.amount;
             if (w.tokenIn == address(0)) IWHYPE(wrapped).deposit{value: amountIn}();
@@ -315,6 +317,11 @@ abstract contract MoverCore is IUnlockCallback {
         view
         virtual
     {}
+
+    /// Whether the price checks on hops are left to the swap's own limit. Never here.
+    function _isCashOut(Swap memory, uint256) internal view virtual returns (bool) {
+        return false;
+    }
 
     /// Called after the mint, before the sweep. No check here.
     function _afterMint(Ctx memory c, uint256[] memory need, uint256 nativeGained) internal view virtual {}

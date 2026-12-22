@@ -15,7 +15,8 @@ import {PriceGuard} from "./PriceGuard.sol";
 
 /// @title DowserVault
 /// @notice One token that holds shares of the current Dowser round. The keeper rolls the whole position
-/// into the next round of the lineage, every pool hop checked against the recorded TWAP. Holders deposit and
+/// into the next round of the lineage. Every buy hop is checked against the recorded TWAP; a sale into HYPE
+/// is checked against the keeper's own least out, which must be set. Holders deposit and
 /// withdraw pro rata at any time outside a roll. No owner, no pause, no fee, no upgrade.
 contract DowserVault is PriceGuard, ERC20Permit {
     using SafeERC20 for IERC20;
@@ -39,6 +40,7 @@ contract DowserVault is PriceGuard, ERC20Permit {
     error TooFewOut(uint256 got, uint256 min);
     error NativeRefund();
     error RolledMeanwhile();
+    error NoSellLimit(uint256 swapIndex);
 
     constructor(
         DowserLineage lineage_,
@@ -174,6 +176,17 @@ contract DowserVault is PriceGuard, ERC20Permit {
         (to, newShares) = _move(address(this), from, shares, minNewShares, swaps, 0, deadline, maxDeviationBps);
         current = to;
         emit Rolled(from, to, shares, newShares);
+    }
+
+    /// A sale of a coin straight into HYPE or WHYPE is checked against the keeper's own least out, not the TWAP:
+    /// a coin dumping hard must be sold within seconds, before a TWAP could follow it. The least out must be set.
+    /// Buys, and any swap that is not a plain exact in sale into cash, keep the TWAP check on every hop.
+    function _isCashOut(Swap memory w, uint256 s) internal view override returns (bool) {
+        bool cashIn = w.tokenIn == address(0) || w.tokenIn == wrapped;
+        bool cashOut = w.tokenOut == address(0) || w.tokenOut == wrapped;
+        if (cashIn || !cashOut || w.exactOut || w.path.length == 0) return false;
+        if (w.limit == 0) revert NoSellLimit(s);
+        return true;
     }
 
     /// The vault already holds the old shares.

@@ -3,6 +3,7 @@ pragma solidity 0.8.26;
 
 import {console2} from "forge-std/Test.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {PoolKey} from "v4-core/src/types/PoolKey.sol";
 
 import {VaultBase} from "./utils/VaultBase.sol";
 import {MoverCore} from "../src/MoverCore.sol";
@@ -70,7 +71,7 @@ contract DowserVaultTest is VaultBase {
     function _rollHonest() internal returns (uint256 target, uint256 out) {
         _warm();
         target = _bestRollTarget(vault);
-        MoverCore.Swap[] memory swaps = _planKeep(A, B, vault.held(), target, KEEP_BPS);
+        MoverCore.Swap[] memory swaps = _vPlanKeep(A, B, vault.held(), target, KEEP_BPS);
         vm.prank(keeper);
         uint256 g = gasleft();
         (, out) = vault.roll(target, swaps, block.timestamp);
@@ -215,7 +216,7 @@ contract DowserVaultTest is VaultBase {
         _deposit(bob, bobA);
         _warm();
         uint256 target = _bestRollTarget(vault);
-        MoverCore.Swap[] memory swaps = _planKeep(A, B, vault.held(), target, KEEP_BPS);
+        MoverCore.Swap[] memory swaps = _vPlanKeep(A, B, vault.held(), target, KEEP_BPS);
         _step(1);
         // make EACCAT dear right before the roll, in the same block
         uint256 spent;
@@ -240,7 +241,7 @@ contract DowserVaultTest is VaultBase {
         _deposit(alice, aliceA);
         _warm();
         uint256 target = _bestRollTarget(vault);
-        MoverCore.Swap[] memory lazy = _plan(A, B, vault.held(), target / 2);
+        MoverCore.Swap[] memory lazy = _vPlan(A, B, vault.held(), target / 2);
         vm.prank(keeper);
         try vault.roll(0, lazy, block.timestamp) {
             revert("should not pass");
@@ -253,7 +254,7 @@ contract DowserVaultTest is VaultBase {
         _deposit(alice, aliceA);
         _warm();
         uint256 target = _bestRollTarget(vault);
-        MoverCore.Swap[] memory swaps = _plan(A, B, vault.held(), target);
+        MoverCore.Swap[] memory swaps = _vPlan(A, B, vault.held(), target);
         // sell half of what B needs of KNTQ on top of its excess
         uint256 needK = IComposite(B).previewMint(target)[_idx(IComposite(B).assets(), KNTQ)];
         bool found;
@@ -270,6 +271,62 @@ contract DowserVaultTest is VaultBase {
         } catch (bytes memory err) {
             assertEq(bytes4(err), PriceGuard.TooMuchLeft.selector);
         }
+    }
+
+    // ------------------------------------------------------------ sales into HYPE: the keeper's least out
+
+    function test_revert_saleWithoutLeastOut() public {
+        _deposit(alice, aliceA);
+        _warm();
+        uint256 target = _bestRollTarget(vault);
+        MoverCore.Swap[] memory swaps = _planKeep(A, B, vault.held(), target, KEEP_BPS); // least out left at zero
+        vm.prank(keeper);
+        try vault.roll(target, swaps, block.timestamp) {
+            revert("should not pass");
+        } catch (bytes memory err) {
+            assertEq(bytes4(err), DowserVault.NoSellLimit.selector);
+        }
+    }
+
+    function test_revert_saleUnderLeastOut() public {
+        _deposit(alice, aliceA);
+        _warm();
+        uint256 target = _bestRollTarget(vault);
+        MoverCore.Swap[] memory swaps = _vPlanKeep(A, B, vault.held(), target, KEEP_BPS);
+        _limitSells(swaps, 1e30); // more than any sale can raise
+        vm.prank(keeper);
+        try vault.roll(target, swaps, block.timestamp) {
+            revert("should not pass");
+        } catch (bytes memory err) {
+            assertEq(bytes4(err), MoverCore.Slipped.selector);
+        }
+    }
+
+    /// MONTRA, sold whole in A to B, crashes 10% in the block of the roll. A TWAP check would refuse to sell;
+    /// the vault sells anyway, at or above the keeper's least out.
+    function test_saleIntoCrashLands() public {
+        _deposit(alice, aliceA);
+        _warm();
+        _step(1);
+        PoolKey[] memory back = _reverse(routeOf[MONTRA]);
+        int24 start = _spot(routeOf[MONTRA][1]);
+        deal(MONTRA, attacker, 1e30);
+        while (_absTicks(_spot(routeOf[MONTRA][1]), start) < 1000) {
+            vm.prank(attacker);
+            IERC20(MONTRA).transfer(address(buyer), 1e24);
+            buyer.sell(back, MONTRA, 1e24, attacker);
+        }
+        uint256 target = _bestRollTarget(vault);
+        assertGt(target, 0, "no roll lands after the crash");
+        MoverCore.Swap[] memory swaps = _vPlanKeep(A, B, vault.held(), target, KEEP_BPS);
+        vm.prank(keeper);
+        vault.roll(target, swaps, block.timestamp);
+        assertEq(vault.current(), B);
+    }
+
+    function _absTicks(int24 a, int24 b) internal pure returns (int256 d) {
+        d = int256(a) - int256(b);
+        if (d < 0) d = -d;
     }
 
     function test_inflationAttack() public {

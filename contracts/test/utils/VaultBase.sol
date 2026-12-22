@@ -51,13 +51,39 @@ abstract contract VaultBase is ForkBase {
     }
 
     function _rollLands(DowserVault v, uint256 target) internal returns (bool ok) {
-        MoverCore.Swap[] memory swaps = _planKeep(v.current(), lineageNext(v), v.held(), target, KEEP_BPS);
+        MoverCore.Swap[] memory swaps = _vPlanKeep(v.current(), lineageNext(v), v.held(), target, KEEP_BPS);
         uint256 snap = vm.snapshotState();
         vm.prank(keeper);
         try v.roll(target, swaps, block.timestamp) returns (address, uint256) {
             ok = true;
         } catch {}
         vm.revertToState(snap);
+    }
+
+    /// The vault plans a sale into HYPE with the keeper's least out set. These tests set 1: the sale's own
+    /// price is not what they test. The keeper sets a real one from live trades.
+    function _vPlanKeep(address from, address to, uint256 shares, uint256 target, uint256 keepBps)
+        internal
+        view
+        returns (MoverCore.Swap[] memory swaps)
+    {
+        swaps = _planKeep(from, to, shares, target, keepBps);
+        _limitSells(swaps, 1);
+    }
+
+    function _vPlan(address from, address to, uint256 shares, uint256 target)
+        internal
+        view
+        returns (MoverCore.Swap[] memory)
+    {
+        return _vPlanKeep(from, to, shares, target, 0);
+    }
+
+    function _limitSells(MoverCore.Swap[] memory swaps, uint256 limit) internal view {
+        for (uint256 i; i < swaps.length; ++i) {
+            MoverCore.Swap memory w = swaps[i];
+            if (w.tokenOut == address(0) && w.tokenIn != WHYPE && !w.exactOut && w.path.length != 0) w.limit = limit;
+        }
     }
 
     function lineageNext(DowserVault v) internal view returns (address) {
