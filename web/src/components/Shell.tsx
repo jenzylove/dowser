@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useRoute } from '../lib/router';
+import BrandMark from './BrandMark';
 
 const links = [
-  ['/basket', 'Basket'],
+  ['/vault', 'Vault'],
   ['/moves', 'Moves'],
+  ['/demo', 'Check a coin'],
   ['/proof', 'Proof'],
-  ['/demo', 'Demo'],
 ] as const;
 
 function useTheme() {
@@ -21,16 +22,8 @@ function useTheme() {
   return [theme, setTheme] as const;
 }
 
-export function Mark({ size = 22 }: { size?: number }) {
-  // A dowsing rod over a spring.
-  return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden className="mark-logo">
-      <path d="M6 3 L16 17 L26 3" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M16 17 V22" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-      <ellipse cx="16" cy="27" rx="9" ry="2.6" fill="none" stroke="var(--water)" strokeWidth="1.6" />
-      <ellipse cx="16" cy="27" rx="4" ry="1.1" fill="var(--water)" />
-    </svg>
-  );
+export function Mark({ size = 30 }: { size?: number }) {
+  return <BrandMark size={size} className="mark-logo" />;
 }
 
 export function Nav() {
@@ -77,7 +70,7 @@ export function Footer() {
     <footer className="footer">
       <div className="footer-top">
         <div className="footer-brand">
-          <Mark size={34} />
+          <Mark size={56} />
           <p className="serif">
             A dowser walks the land with a rod
             <br />
@@ -85,10 +78,10 @@ export function Footer() {
           </p>
         </div>
         <nav className="footer-links" aria-label="Footer">
-          <Link to="/basket">Basket</Link>
+          <Link to="/vault">Vault</Link>
           <Link to="/moves">Moves</Link>
+          <Link to="/demo">Check a coin</Link>
           <Link to="/proof">Proof</Link>
-          <Link to="/demo">Demo</Link>
           <a href="https://montramarkets.xyz" target="_blank" rel="noreferrer">
             Montra
           </a>
@@ -98,7 +91,7 @@ export function Footer() {
         </nav>
       </div>
       <p className="footer-fine mono">
-        Built on Montra composites, on Elysium, chain 99901. Code picks the coins from fixed rules. No model picks coins. This is not advice.
+        Built on Montra composites, on Elysium, chain 99901. One fixed rule picks every coin, tested on a sealed week of real Montra history. Meme coins can go to zero. This is not advice.
       </p>
     </footer>
   );

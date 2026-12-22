@@ -1,4 +1,6 @@
 // Live reads from Montra's public API. Every figure shown from here is fetched, never typed.
+import type { Trade } from './rule';
+
 const API = 'https://api.montramarkets.xyz/api';
 
 export interface ApiToken {
@@ -7,18 +9,19 @@ export interface ApiToken {
   symbol: string;
   imageUrl?: string;
   quote?: { symbol: string; native?: boolean };
-  marketCap?: string;
-  volume24h?: string;
-  volume24hUsd?: number;
-  change24hPct?: number | null;
   holders: number;
   swaps?: number;
   launchedAt: number;
   lastTradeAt?: number;
-  traders1h?: number;
 }
 
-export interface ApiStats { tokensLaunched: number; launched24h: number; holders: number; swaps24h?: number }
+interface ApiTrade {
+  id: number;
+  t: number;
+  isBuy: boolean;
+  trader: string;
+  price: string;
+}
 
 async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
   const r = await fetch(`${API}${path}`, { signal });
@@ -26,26 +29,70 @@ async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
   return r.json() as Promise<T>;
 }
 
-export const stats = () => get<ApiStats>('/stats');
-export const newest = (limit = 100) => get<{ tokens: ApiToken[] }>(`/tokens?sort=new&limit=${limit}`).then((x) => x.tokens);
 export const search = (q: string, signal?: AbortSignal) =>
-  get<{ tokens: ApiToken[] }>(`/tokens?search=${encodeURIComponent(q)}&limit=12`, signal).then((x) => x.tokens);
-export const topVolume = (signal?: AbortSignal) =>
-  get<{ tokens: ApiToken[] }>(`/tokens?sort=volume&limit=12`, signal).then((x) => x.tokens);
-export const holders = (a: string, signal?: AbortSignal) =>
-  get<{ holders: { address: string; pct: number; isCreator?: boolean }[] }>(`/tokens/${a}/holders?limit=10`, signal).then((x) => x.holders);
+  get<{ tokens: ApiToken[] }>(`/tokens?search=${encodeURIComponent(q)}&limit=10`, signal).then((x) => x.tokens);
+export const busiest = (signal?: AbortSignal) => get<{ tokens: ApiToken[] }>(`/tokens?sort=volume&limit=10`, signal).then((x) => x.tokens);
 
-export interface ApiComposite {
-  address: string;
-  name: string;
-  symbol: string;
-  createdAt: number;
-  holders: number;
-  legs: { symbol: string; weightBps: number }[];
-  heldUsd?: number;
+const PAGE = 200; // the API's largest page
+
+async function page(token: string, before: number | null, signal?: AbortSignal): Promise<ApiTrade[]> {
+  const d = await get<{ trades: ApiTrade[] }>(`/tokens/${token}/trades?limit=${PAGE}${before ? `&before=${before}` : ''}`, signal);
+  return d.trades || [];
 }
-export const composites = () =>
-  get<{ composites: ApiComposite[]; totals: { composites: number; heldUsd: number; untrustedHeldUsd?: number; holders: number } }>('/composites');
 
-// 18 decimal string to a number.
-export const units = (s?: string) => (s ? Number(s) / 1e18 : undefined);
+/**
+ * Every trade of a coin from launch up to `until`, oldest first.
+ * The API pages newest first by trade id, and ids rise with time across all coins. For an old coin
+ * it first jumps to a page just past `until` by searching on ids, so it reads the window the rule
+ * needs instead of every trade since. From there it pages back to the very first trade.
+ */
+export async function tradesUntil(token: string, until: number, onProgress?: (n: number) => void, signal?: AbortSignal): Promise<Trade[]> {
+  const known: [number, number][] = []; // [id, t] of every trade seen
+  const first = await page(token, null, signal);
+  first.forEach((x) => known.push([x.id, x.t]));
+  // A page is safe when its newest trade is after `until`: everything at or before `until` sits below it.
+  let seed = first;
+  const done = (p: ApiTrade[]) => p.length < PAGE || p[p.length - 1].t <= until;
+  if (first.length && !done(first)) {
+    let low = 0; // a before id known to be too early
+    let high = first[0].id + 1; // a before id known to be safe
+    for (let i = 0; i < 18 && !done(seed); i++) {
+      const above = known.filter(([, t]) => t > until).reduce((m, x) => (x[0] < m[0] ? x : m), [Infinity, 0]);
+      const below = known.filter(([, t]) => t <= until).reduce((m, x) => (x[0] > m[0] ? x : m), [-Infinity, 0]);
+      let guess: number;
+      if (Number.isFinite(below[0])) {
+        const span = above[0] - below[0];
+        guess = below[0] + (span * (until - below[1])) / Math.max(1, above[1] - below[1]) + span * 0.03 + 1;
+      } else {
+        // ids per ms across all of Montra, read off the pages so far
+        const s = known.slice().sort((a, b) => a[0] - b[0]);
+        const rate = (s[s.length - 1][0] - s[0][0]) / Math.max(1, s[s.length - 1][1] - s[0][1]);
+        guess = s[0][0] - rate * (s[0][1] - until) * 0.97;
+      }
+      guess = Math.round(guess);
+      if (!(guess > low && guess < high)) guess = Math.round((low + high) / 2);
+      if (high - low < 2) break;
+      const p = await page(token, guess, signal);
+      p.forEach((x) => known.push([x.id, x.t]));
+      if (p.length && p[0].t > until) {
+        high = guess;
+        seed = p;
+      } else low = guess;
+    }
+  }
+  const out: ApiTrade[] = [...seed];
+  onProgress?.(out.length);
+  let cur = seed;
+  while (cur.length === PAGE) {
+    cur = await page(token, cur[cur.length - 1].id, signal);
+    out.push(...cur);
+    onProgress?.(out.length);
+    if (out.length > 80_000) break;
+  }
+  const seen = new Set<number>();
+  return out
+    .filter((x) => (seen.has(x.id) ? false : (seen.add(x.id), true)))
+    .filter((x) => x.t <= until)
+    .map((x) => ({ t: x.t, isBuy: x.isBuy, trader: x.trader, price: Number(x.price) }))
+    .sort((a, b) => a.t - b.t);
+}

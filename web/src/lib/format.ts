@@ -1,4 +1,6 @@
-export const EXPLORER = 'https://elysium.kinetiq.xyz';
+import { elysium } from './chain';
+
+export const EXPLORER = elysium.blockExplorers.default.url;
 export const MONTRA = 'https://montramarkets.xyz';
 
 export const pct = (x?: number, digits = 0) =>
@@ -23,11 +25,14 @@ export function compact(x?: number): string {
   return num(x, x < 10 ? 2 : 0);
 }
 
-export function mult(x?: number): string {
-  if (x === undefined || Number.isNaN(x)) return '';
+export function mult(x?: number, digits = 2): string {
+  if (x === undefined || x === null || Number.isNaN(x)) return '';
   if (x >= 100) return `${num(x, 0)}x`;
-  return `${x.toFixed(2)}x`;
+  return `${x.toFixed(digits)}x`;
 }
+
+/** A rule line like 1.5x or 5x, with no padding zeros. */
+export const bar = (x: number) => `${Number(x.toFixed(3))}x`;
 
 export function ago(ms: number, now = Date.now()): string {
   const s = Math.max(0, Math.round((now - ms) / 1000));
@@ -63,3 +68,40 @@ export const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 export const txUrl = (h: string) => `${EXPLORER}/tx/${h}`;
 export const addrUrl = (a: string) => `${EXPLORER}/address/${a}`;
 export const tokenUrl = (a: string) => `${MONTRA}/token/${a}`;
+
+// A multiple as a gain in words, never with a minus sign: 1.049 reads "up 4.9%".
+export function gain(m?: number, digits = 1): string {
+  if (m === undefined || m === null || Number.isNaN(m)) return '';
+  const d = (m - 1) * 100;
+  if (Math.abs(d) < 0.05) return 'flat';
+  return `${d > 0 ? 'up' : 'down'} ${Math.abs(d).toFixed(digits)}%`;
+}
+
+export function hype(x?: number): string {
+  if (x === undefined || x === null || Number.isNaN(x)) return '';
+  const a = Math.abs(x);
+  const digits = a === 0 ? 0 : a < 0.001 ? 6 : a < 0.1 ? 4 : a < 10 ? 3 : 1;
+  return `${x.toFixed(digits)} HYPE`;
+}
+
+/** Duration in words: 1 h 12 min, 4 min 10 s, 38 s. */
+export function dur(ms: number): string {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 60) return `${s} s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m} min${s % 60 && m < 10 ? ` ${s % 60} s` : ''}`;
+  const h = Math.floor(m / 60);
+  return `${h} h${m % 60 ? ` ${m % 60} min` : ''}`;
+}
+
+export function clock(ms: number): string {
+  return new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'UTC' });
+}
+
+/** A price in HYPE per token, readable at any size. */
+export function price(x?: number): string {
+  if (x === undefined || x === null || !Number.isFinite(x) || x <= 0) return '';
+  if (x >= 0.01) return x.toFixed(4);
+  const e = Math.floor(Math.log10(x));
+  return x.toFixed(Math.min(18, 2 - e));
+}

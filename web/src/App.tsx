@@ -2,26 +2,30 @@ import { useEffect } from 'react';
 import { Footer, Nav } from './components/Shell';
 import { Router, useRoute } from './lib/router';
 import Landing from './pages/Landing';
-import Basket from './pages/Basket';
+import Vault from './pages/Vault';
 import Moves from './pages/Moves';
 import Proof from './pages/Proof';
 import Demo from './pages/Demo';
 
 const titles: Record<string, string> = {
-  '/': 'Dowser, one token that always holds what is running on Montra',
-  '/basket': 'The basket, Dowser',
+  '/': 'Dowser, buys what is running on Montra two minutes in and sells before it dies',
+  '/vault': 'The vault, Dowser',
   '/moves': 'Moves, Dowser',
   '/proof': 'Proof, Dowser',
-  '/demo': 'Demo, Dowser',
+  '/demo': 'Check a coin, Dowser',
 };
 
 function Page() {
-  const { path } = useRoute();
+  const { path: raw } = useRoute();
+  const path = raw === '/basket' ? '/vault' : raw.replace(/\/$/, '') || '/';
+  useEffect(() => {
+    if (raw === '/basket') window.history.replaceState({}, '', '/vault');
+  }, [raw]);
   useEffect(() => {
     document.title = titles[path] || 'Dowser';
   }, [path]);
   const page =
-    path === '/basket' ? <Basket /> : path === '/moves' ? <Moves /> : path === '/proof' ? <Proof /> : path === '/demo' ? <Demo /> : path === '/' ? <Landing /> : <Lost />;
+    path === '/vault' ? <Vault /> : path === '/moves' ? <Moves /> : path === '/proof' ? <Proof /> : path === '/demo' ? <Demo /> : path === '/' ? <Landing /> : <Lost />;
   return (
     <>
       <Nav />
@@ -37,10 +41,10 @@ function Lost() {
   return (
     <section className="page page-head">
       <h1 className="display">No water here.</h1>
-      <p className="lede">This page does not exist. The basket is one click away.</p>
+      <p className="lede">This page does not exist. The vault is one click away.</p>
       <p>
-        <a className="btn" href="/basket">
-          See the basket
+        <a className="btn" href="/vault">
+          See the vault
         </a>
       </p>
     </section>

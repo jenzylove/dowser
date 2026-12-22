@@ -1,103 +1,105 @@
-export interface Evidence {
-  holders?: number;
-  buyers6h?: number;
-  finders?: number;
-  snipersShare?: number;
-  bundleShare?: number;
-  top10Share?: number;
-  creatorSoldFrac?: number;
-  mcapHype?: number;
-  changeSinceEntry?: number;
-}
+// Shapes of what the keeper publishes, copied from keeper/src/feed.ts.
 
-export interface BasketCoin {
-  address: string;
+export interface FeedPosition {
+  token: string;
   symbol: string;
-  name?: string;
-  imageUrl?: string;
-  layer: 'core' | 'rising';
-  weight: number;
-  enteredRound?: number;
-  enteredAt?: number;
-  reason: string;
-  evidence: Evidence;
+  entryAt: number; // ms
+  entryPrice: number; // HYPE per token, fees in
+  price: number; // spot now
+  peak: number;
+  spendHype: number;
+  valueHype: number; // tokens held times spot
+  mult: number; // price / entryPrice
+  exitLine: number; // peak * 0.7: the trailing stop
+  target: number; // entryPrice * 5
+  floor: number; // entryPrice * 0.5
+  endsAt: number; // entryAt + 6 h
 }
 
-export interface WatchCoin {
-  address: string;
+export interface FeedRecording {
+  token: string;
   symbol: string;
-  name?: string;
-  imageUrl?: string;
-  reason: string;
-  evidence: Evidence;
+  launchedAt: number;
+  buyers: number; // at the screen
 }
 
-export interface State {
+export interface FeedRule {
+  checkMs: number;
+  buyers: number;
+  maxPx: number;
+  tp: number;
+  sl: number;
+  trail: number;
+  holdMs: number;
+}
+
+export interface FeedState {
   generatedAt: number;
-  chainId: number;
-  contracts: { vault: string; lineage: string; recorder: string; factory: string; zap: string };
+  mode: 'live' | 'watch'; // watch: the keeper judges every launch but sends nothing
+  startedAt: number;
+  chainId: 99901;
+  contracts: { vault: string; desk: string; lineage: string; recorder: string };
   round: number;
   composite: string;
-  nextCheckAt: number;
-  basket: BasketCoin[];
-  watching: WatchCoin[];
-  vault: { totalSupply: string; compositeHeld: string; navHype: number; holders: number };
-  stale?: boolean;
+  vault: { supply: string; navHype: number; cashHype: number; idleHype: number };
+  positions: FeedPosition[];
+  recording: FeedRecording[];
+  rule: FeedRule;
+  counts: { launches: number; recorded: number; checked: number; passed: number; bought: number; sold: number; since: number };
 }
 
-export interface Move { symbol: string; address: string; reason: string }
-export interface Trim extends Move { from: number; to: number }
-
-export interface Round {
+/** One desk step on chain. */
+export interface FeedRound {
   round: number;
   at: number;
-  composite: string;
-  createTx?: string | null;
-  rollTx?: string | null;
-  added: Move[];
-  dropped: Move[];
-  trimmed: Trim[];
-  turnover?: number;
-  navBeforeHype?: number;
-  navAfterHype?: number;
-  costHype?: number;
-  waiting?: boolean;
-  waitReason?: string;
-  reason?: string;
+  kind: 'buy' | 'sell' | 'trial buy' | 'trial sell';
+  token: string;
+  symbol: string;
+  hype: number; // spent on a buy, raised on a sell
+  mult?: number; // sell only: raised / spent
+  reason?: string; // sell only: target, floor, trail, time
+  tx: string;
 }
 
-export interface Metrics {
-  finalMultiple: number;
-  maxDrawdown: number;
-  rounds: number;
-  adds: number;
-  drops: number;
-  costPaid: number;
-  runnersInPeriod: number;
-  runnersCaught: number;
-  runnersMissed: number;
-  addedThatDied: number;
+/** One two minute check, pass or not. */
+export interface FeedCheck {
+  at: number;
+  token: string;
+  symbol: string;
+  buyers: number;
+  px: number | null; // last price over first trade at two minutes
+  pass: boolean;
+  why: string;
 }
 
-export interface ProofRun {
-  runId: string;
-  at: string;
-  commit?: string;
-  split: string;
-  period: { start: string; end: string; splitAt?: string };
-  params: Record<string, number>;
-  note?: string;
-  data?: Record<string, number>;
-  baselineSetup?: { topMcapN?: number; randomSeeds?: number };
-  dowser: {
-    metrics: Metrics;
-    path: [number, number][];
-    caught?: { address: string; symbol: string; firstHeld?: number; runnerAt?: number }[];
-    missed?: { address: string; symbol: string; launchedAt?: number; runnerAt?: number; reasons?: [string, number][] }[];
-    died?: { address: string; symbol: string; addedAt?: number; why?: string }[];
-  };
-  baselines: {
-    topMcap?: { metrics: Metrics; path: [number, number][] };
-    randomLaunches?: { metrics: Metrics; path: [number, number][]; perSeedFinal?: number[] };
-  };
+/** Static research results, /data/proof.json. Multiples like 1.049; wins and under1 are fractions. */
+export interface ProofRow {
+  fill: string;
+  trades: number;
+  mean: number;
+  median: number;
+  wins: number;
+  lo: number;
+  hi: number;
+  under1: number;
+}
+
+export interface ProofWeek {
+  name: string;
+  dates: string;
+  role: 'tuned on' | 'sealed test';
+  launches: number;
+  pulled: number;
+  rows: ProofRow[];
+}
+
+export interface Proof {
+  rule: FeedRule;
+  method: string[];
+  weeks: ProofWeek[];
+  verdict: string;
+  buyCheck: { bound: string; rows: { week: string; allowed: number; total: number; meanAllowed: number }[] };
+  trial: { note: string; txs: { label: string; tx: string }[] };
+  misses: { title: string; body: string }[];
+  docs: { label: string; href: string }[];
 }

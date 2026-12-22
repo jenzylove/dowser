@@ -1,424 +1,403 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import Springs, { type Spring } from '../components/Springs';
-import RoundDiagram from '../components/RoundDiagram';
-import PathChart from '../components/PathChart';
 import Reveal from '../components/Reveal';
-import { CoinFace } from '../components/Coin';
-import { Kicker, Note } from '../components/Shell';
-import { isLive, isStale, useProof, useRounds, useState_ } from '../lib/data';
-import { ago, compact, mult, num, pct, until, when } from '../lib/format';
-import * as montra from '../lib/montra';
+import BrandMark from '../components/BrandMark';
+import { Kicker } from '../components/Shell';
+import { FeedNote, modeLine, modeWord, whyWords } from '../components/Live';
+import { FEED_DOWN, useChecks, useFeedState, useNow, useProof } from '../lib/data';
+import { ago, bar as barX, dur, gain, mult, num, pct } from '../lib/format';
+import { RULE } from '../lib/rule';
 import { Link } from '../lib/router';
-import type { Round, State } from '../lib/types';
+import type { FeedCheck, FeedState, ProofRow } from '../lib/types';
 
-export function springsFrom(state?: State, last?: Round): Spring[] {
-  if (!state) return [];
-  const added = new Set((last?.added || []).map((a) => a.address.toLowerCase()));
-  const out: Spring[] = state.basket.map((c) => ({
-    id: c.address,
-    symbol: c.symbol,
-    weight: c.weight,
-    kind: added.has(c.address.toLowerCase()) ? 'new' : c.layer,
-    buyers: c.evidence?.buyers6h,
-    note: c.reason,
+function springsFrom(s?: FeedState, checks?: FeedCheck[]): Spring[] {
+  if (!s) return [];
+  const total = s.positions.reduce((a, p) => a + p.valueHype, 0) || 1;
+  const out: Spring[] = s.positions.map((p) => ({
+    id: p.token,
+    symbol: p.symbol,
+    weight: Math.max(0.05, p.valueHype / total),
+    kind: 'core',
+    note: `Bought ${ago(p.entryAt)}. Now ${mult(p.mult)} of the buy price.`,
   }));
-  for (const w of state.watching || []) out.push({ id: w.address, symbol: w.symbol, weight: 0, kind: 'watch', note: w.reason });
-  for (const d of last?.dropped || []) out.push({ id: d.address + 'dust', symbol: d.symbol, weight: 0, kind: 'dust', note: d.reason });
+  for (const r of s.recording) out.push({ id: 'r' + r.token, symbol: r.symbol, weight: 0, kind: 'watch', note: `Recording its price. ${r.buyers} buyers at forty seconds.` });
+  const held = new Set(s.positions.map((p) => p.token.toLowerCase()));
+  for (const c of (checks || []).slice(0, 8)) {
+    if (held.has(c.token.toLowerCase())) continue;
+    out.push({ id: 'c' + c.token, symbol: c.symbol, weight: 0, kind: c.pass ? 'watch' : 'dust', note: whyWords(c, s.rule.buyers, s.rule.maxPx, s.mode) });
+  }
   return out;
 }
 
+/** A two minute dial: the clock every launch is judged on. */
+function Dial() {
+  const ticks = Array.from({ length: 120 }, (_, i) => i);
+  const at = (sec: number, r: number) => {
+    const a = (sec / 120) * Math.PI * 2 - Math.PI / 2;
+    return [Math.cos(a) * r, Math.sin(a) * r] as const;
+  };
+  const [rx, ry] = at(40, 118);
+  const [cx, cy] = at(0, 118);
+  return (
+    <svg className="dial" viewBox="-160 -160 320 320" aria-hidden>
+      <circle r={140} className="dial-ring" />
+      {ticks.map((i) => {
+        const [x1, y1] = at(i, i % 10 === 0 ? 124 : 130);
+        const [x2, y2] = at(i, 138);
+        return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} className={i % 10 === 0 ? 'dial-tick dial-tick-b' : 'dial-tick'} />;
+      })}
+      <path d={`M0 -140 A140 140 0 0 1 ${at(40, 140)[0]} ${at(40, 140)[1]}`} className="dial-arc-rec" />
+      <circle r={140} className="dial-arc-run" pathLength={1} />
+      <circle cx={rx} cy={ry} r={5} className="dial-dot" />
+      <text x={rx - 14} y={ry + 4} textAnchor="end" className="dial-lbl">
+        0:40 record
+      </text>
+      <circle cx={cx} cy={cy} r={6} className="dial-dot dial-dot-check" />
+      <text x={cx} y={cy + 24} textAnchor="middle" className="dial-lbl dial-lbl-check">
+        2:00 check
+      </text>
+      <g className="dial-hand">
+        <line x1={0} y1={-96} x2={0} y2={-136} />
+        <circle r={4} />
+      </g>
+    </svg>
+  );
+}
+
 function Hero() {
-  const s = useState_();
-  const r = useRounds();
+  const s = useFeedState();
+  const c = useChecks();
+  const now = useNow(5000);
   const state = s.status === 'ok' ? s.data : undefined;
-  const last = r.status === 'ok' ? r.data.slice().sort((a, b) => b.round - a.round)[0] : undefined;
-  const springs = useMemo(() => springsFrom(state, last), [state, last]);
-  const [, tick] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => tick((t) => t + 1), 30_000);
-    return () => clearInterval(id);
-  }, []);
+  const checks = c.status === 'ok' ? c.data.slice().sort((a, b) => b.at - a.at) : undefined;
+  const springs = useMemo(() => springsFrom(state, checks), [state, checks]);
+  const last = checks?.[0];
   return (
     <section className="hero">
-      <Springs
-        springs={springs}
-        className="hero-map"
-        region={{ x0: 0.56, x1: 0.93, y0: 0.12, y1: 0.7 }}
-        mobileRegion={{ x0: 0.08, x1: 0.84, y0: 0.13, y1: 0.36 }}
-      />
+      <Springs springs={springs} className="hero-map" region={{ x0: 0.55, x1: 0.95, y0: 0.14, y1: 0.66 }} mobileRegion={{ x0: 0.1, x1: 0.86, y0: 0.12, y1: 0.32 }} />
+      <div className="hero-dial">
+        <Dial />
+        <BrandMark className="hero-mark" live />
+      </div>
       <div className="hero-copy">
         <p className="kicker mono hero-kicker">
-          <span className="dot-live" /> Montra composites that move
+          <span className="dot-live" /> One token on Montra
         </p>
         <h1 className="display hero-title">
-          One token that always holds what is <em>running</em> on Montra.
+          Two minutes in, Dowser buys what is <em>running.</em> It sells before it dies.
         </h1>
-        <p className="hero-sub">Dead coins get dropped. Coins that earn real buyers get added. The basket moves itself.</p>
+        <p className="hero-sub">Every Montra launch gets the same tested check at two minutes. The few that pass are bought into a new composite, then sold within seconds of turning.</p>
         <div className="hero-cta">
-          <Link to="/basket" className="btn btn-water">
-            See the basket
+          <Link to="/demo" className="btn btn-water">
+            Check any coin
           </Link>
-          <Link to="/demo" className="btn btn-ghost">
-            Try any coin
+          <Link to="/moves" className="btn btn-ghost">
+            Watch it live
           </Link>
         </div>
       </div>
-      <div className="hero-read mono">
+      <div className="hero-strip mono" aria-live="polite">
         {state ? (
           <>
+            <div className={`hs-mode hs-${state.mode}`}>
+              <span className="dot-live" />
+              <b>{modeWord(state)}</b>
+              <span className="hs-sub">{modeLine(state)}</span>
+            </div>
             <div>
               <span>Round</span>
               <b>{state.round}</b>
             </div>
             <div>
-              <span>Coins inside</span>
-              <b>{state.basket.length}</b>
+              <span>Holding</span>
+              <b>
+                {state.positions.length} of 5
+              </b>
             </div>
             <div>
-              <span>Next check</span>
-              <b>{until(state.nextCheckAt)}</b>
+              <span>Recording</span>
+              <b>{state.recording.length}</b>
             </div>
-            <div className="hero-read-time">{isStale(state) ? `Last engine view ${ago(state.generatedAt)}` : `Engine view ${ago(state.generatedAt)}`}</div>
+            <div className="hs-last">
+              <span>Last check</span>
+              {last ? (
+                <b>
+                  {last.symbol} <i className={last.pass ? 'water' : 'dust'}>{last.pass ? 'passed' : 'no'}</i>{' '}
+                  <em>
+                    {whyWords(last, state.rule.buyers, state.rule.maxPx, state.mode)} Checked {ago(last.at, now)}.
+                  </em>
+                </b>
+              ) : (
+                <b>
+                  <em>None yet. The keeper started {ago(state.startedAt, now)}.</em>
+                </b>
+              )}
+            </div>
           </>
         ) : s.status === 'loading' ? (
-          <div className="hero-read-time">Reading the basket</div>
+          <div className="hs-wait">Reading the keeper</div>
         ) : (
-          <div className="hero-read-time">The first round is not published yet.</div>
+          <div className="hs-wait">{FEED_DOWN}</div>
         )}
       </div>
-      <ul className="hero-legend mono" aria-label="How to read the map">
-        <li>
-          <i className="lg-spring" /> coin, size is its weight
-        </li>
-        <li>
-          <i className="lg-ripple" /> ripple is fresh buyers
-        </li>
-        <li>
-          <i className="lg-watch" /> watching
-        </li>
-        <li>
-          <i className="lg-dust" /> dropped, dried to dust
-        </li>
-      </ul>
-      <a className="hero-down mono" href="#problem" aria-label="Scroll to the problem">
-        <span />
-      </a>
     </section>
   );
 }
 
-function Graveyard() {
-  const [stats, setStats] = useState<montra.ApiStats | null>(null);
-  const [fresh, setFresh] = useState<montra.ApiToken[] | null>(null);
-  const [comp, setComp] = useState<Awaited<ReturnType<typeof montra.composites>> | null>(null);
-  const [readAt, setReadAt] = useState(0);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    Promise.allSettled([montra.stats(), montra.newest(100), montra.composites()]).then(([a, b, c]) => {
-      if (a.status === 'fulfilled') setStats(a.value);
-      if (b.status === 'fulfilled') setFresh(b.value);
-      if (c.status === 'fulfilled') setComp(c.value);
-      if (a.status === 'rejected' && b.status === 'rejected') setFailed(true);
-      setReadAt(Date.now());
-    });
-  }, []);
-  const zero = fresh?.filter((t) => t.holders === 0).length;
-  const ten = fresh?.filter((t) => t.holders >= 10).length;
-  const span = fresh && fresh.length > 1 ? (fresh[0].launchedAt - fresh[fresh.length - 1].launchedAt) / 3600e3 : 0;
-  const biggest = comp?.composites.slice().sort((a, b) => (b.heldUsd || 0) - (a.heldUsd || 0))[0];
-  const held = comp ? comp.totals.heldUsd + (comp.totals.untrustedHeldUsd || 0) : 0;
-
+function Ticker() {
+  const c = useChecks();
+  const s = useFeedState();
+  if (c.status !== 'ok' || !c.data.length) return null;
+  const rule = s.status === 'ok' ? s.data.rule : RULE;
+  const list = c.data.slice().sort((a, b) => b.at - a.at).slice(0, 24);
+  const row = list.map((x, i) => (
+    <span key={i} className={x.pass ? 'tk-pass' : ''}>
+      <b>{x.symbol}</b> {x.buyers} buyers{x.px ? `, ${mult(x.px)}` : ''}, {x.pass ? 'passed' : 'no'}
+    </span>
+  ));
   return (
-    <section className="section problem" id="problem">
-      <Kicker n="01">The problem, in Montra's own numbers</Kicker>
-      <div className="problem-grid">
-        <div className="problem-text">
-          <h2 className="display h2">The launchpad is a graveyard.</h2>
-          {stats && (
-            <p className="big-stat">
-              <b className="mono">{num(stats.tokensLaunched)}</b> coins launched on Montra so far.
-              <br />
-              <b className="mono">{num(stats.launched24h)}</b> in the last day alone.
-            </p>
-          )}
-          {fresh && (
-            <p className="lede">
-              Of the newest {fresh.length}, launched over the last {Math.max(1, Math.round(span))} hours, <b>{zero}</b> have no holders at all. <b>{ten}</b>{' '}
-              {ten === 1 ? 'has' : 'have'} reached ten holders.
-            </p>
-          )}
-          <p>Runners still happen, and most keep running for days. But a buyer cannot find them among hundreds of launches a day, and a new coin cannot find its buyers.</p>
-          {failed && <Note>Montra's numbers could not be read just now. They load live from Montra each visit.</Note>}
-          {readAt > 0 && !failed && <p className="source mono">Read live from api.montramarkets.xyz, {when(readAt)}</p>}
-        </div>
-        <div className="field" aria-label="The newest launches, one mark each">
-          {fresh ? (
-            <>
-              <div className="field-grid">
-                {fresh.map((t, i) => (
-                  <a
-                    key={t.address}
-                    href={`https://montramarkets.xyz/token/${t.address}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={`well ${t.holders >= 10 ? 'well-water' : t.holders > 0 ? 'well-damp' : 'well-dry'}`}
-                    style={{ animationDelay: `${(i % 20) * 30 + Math.floor(i / 20) * 60}ms` }}
-                    title={`${t.symbol}, ${t.holders} holders`}
-                  />
-                ))}
-              </div>
-              <ul className="field-key mono">
-                <li>
-                  <i className="well well-dry" /> no holders
-                </li>
-                <li>
-                  <i className="well well-damp" /> 1 to 9
-                </li>
-                <li>
-                  <i className="well well-water" /> 10 or more
-                </li>
-              </ul>
-            </>
-          ) : (
-            !failed && <div className="field-wait mono">Reading the newest launches</div>
-          )}
-        </div>
+    <div className="ticker mono" aria-label="Latest two minute checks">
+      <div className="ticker-run" style={{ animationDuration: `${Math.max(30, list.length * 4)}s` }}>
+        {row}
+        {row}
       </div>
+      <span className="sr">The rule needs {rule.buyers} buyers.</span>
+    </div>
+  );
+}
 
-      <div className="problem-grid problem-grid-b">
-        <div className="strata-wrap">
-          {biggest && (
-            <>
-              <div className="strata" aria-label={`${biggest.name} recipe`}>
-                {biggest.legs.map((l, i) => (
-                  <div key={l.symbol + i} className="stratum" style={{ flexGrow: l.weightBps }}>
-                    <span className="mono">
-                      {l.symbol} {pct(l.weightBps / 1e4)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <p className="source mono">
-                {biggest.name}, the largest composite by value. Its recipe was set on {new Date(biggest.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} and can never
-                change.
-              </p>
-            </>
-          )}
-        </div>
-        <div className="problem-text">
-          <h2 className="display h2">Composites are frozen.</h2>
-          <blockquote className="quote serif">
-            “Weights drift. Nothing rebalances.”
-            <cite className="mono">Montra docs</cite>
-          </blockquote>
-          {comp && (
-            <p className="lede">
-              <b>{comp.totals.composites}</b> composites hold about <b>${compact(held)}</b> for <b>{comp.totals.holders}</b> holders. A recipe is fixed forever, so a dead coin stays
-              inside and a new runner can never get in.
-            </p>
-          )}
-          <p className="meet serif">Buyers need something that finds the runners and drops the dead. Composites need a way to move. Dowser is both.</p>
-        </div>
-      </div>
+function Steps() {
+  const s = useFeedState();
+  const st = s.status === 'ok' ? s.data : undefined;
+  const r = st?.rule || RULE;
+  const k = st?.counts;
+  const since = k ? `since the keeper started ${ago(k.since)}` : '';
+  const n = (x: number, one: string, many: string) => `${num(x)} ${x === 1 ? one : many}`;
+  const steps = [
+    {
+      time: '0:00',
+      title: 'Watch every launch.',
+      body: 'The keeper sees each new Montra coin the moment its pool opens. Dead or alive, every one is in the count.',
+      live: k ? `${n(k.launches, 'launch', 'launches')} seen ${since}.` : '',
+      art: 'watch',
+    },
+    {
+      time: '0:40',
+      title: 'Start recording the busy ones.',
+      body: 'At forty seconds, a launch with twelve or more buyers gets its pool price written on chain, every few seconds. That record is what the vault checks a buy against later.',
+      live: k ? `${num(k.recorded)} recorded ${since}. ${st!.recording.length} being recorded right now.` : '',
+      art: 'record',
+    },
+    {
+      time: '2:00',
+      title: 'Check it at exactly two minutes.',
+      body: `It needs at least ${r.buyers} different buyers, and its last price at most ${barX(r.maxPx)} its first trade. Real crowd, not yet pumped. Most launches fail here.`,
+      live: k ? `${num(k.checked)} checked and ${num(k.passed)} passed, ${since}.` : '',
+      art: 'check',
+    },
+    {
+      time: '2:00',
+      title: 'Buy into a new composite.',
+      body: 'A pass spends one equal slot of the cash, up to five coins at once. On chain that opens a new Montra composite holding the cash and every coin, and the vault rolls into it in one transaction. The vault refuses the buy if the price is more than 10% off the recorded sixty second average.',
+      live: st ? `Holding ${st.positions.length} of 5 now, in round ${st.round}. ${num(k!.bought)} bought ${since}.` : '',
+      art: 'buy',
+    },
+    {
+      time: 'then',
+      title: 'Sell fast, before it dies.',
+      body: `Whichever comes first: ${r.tp}x the buy price, half of it, ${pct(r.trail)} below the highest price since the buy, or ${dur(r.holdMs)}. The keeper sells within seconds, and every sale carries its own minimum price or the vault refuses it. That speed is the whole edge.`,
+      live: k ? `${num(k.sold)} sold ${since}.` : '',
+      art: 'sell',
+    },
+  ];
+  return (
+    <section className="section steps" id="how">
+      <Kicker n="01">How it works</Kicker>
+      <h2 className="display h2 narrow">One launch, from its first second to the sale.</h2>
+      <FeedNote load={s}>{FEED_DOWN} The steps below still hold; their live counts come back with it.</FeedNote>
+      <ol className="story">
+        {steps.map((x, i) => (
+          <Reveal as="div" key={x.title} className="story-step" threshold={0.35}>
+            <div className="story-time display">{x.time}</div>
+            <div className="story-body">
+              <p className="story-n mono">Step {i + 1}</p>
+              <h3 className="display">{x.title}</h3>
+              <p>{x.body}</p>
+              {x.live && (
+                <p className="story-live mono">
+                  <span className="dot-live" /> {x.live}
+                </p>
+              )}
+            </div>
+            <StepArt kind={x.art} />
+          </Reveal>
+        ))}
+      </ol>
     </section>
   );
 }
 
-function HowRound() {
+function StepArt({ kind }: { kind: string }) {
+  if (kind === 'watch') return <BrandMark className="art art-mark" live />;
+  if (kind === 'record')
+    return (
+      <svg className="art" viewBox="0 0 200 140" aria-hidden>
+        {Array.from({ length: 12 }, (_, i) => (
+          <circle key={i} cx={30 + (i % 6) * 28} cy={i < 6 ? 46 : 74} r={5} className="art-buyer" style={{ animationDelay: `${i * 0.12}s` }} />
+        ))}
+        <circle cx="30" cy="112" r="5" className="art-rec" />
+        <text x="44" y="116" className="art-lbl">
+          recording on chain
+        </text>
+      </svg>
+    );
+  if (kind === 'check')
+    return (
+      <svg className="art" viewBox="0 0 200 140" aria-hidden>
+        {Array.from({ length: 50 }, (_, i) => {
+          const a = (i / 50) * Math.PI * 2 - Math.PI / 2;
+          return <line key={i} x1={70 + Math.cos(a) * 40} y1={70 + Math.sin(a) * 40} x2={70 + Math.cos(a) * 52} y2={70 + Math.sin(a) * 52} className="art-tick" style={{ animationDelay: `${i * 0.03}s` }} />;
+        })}
+        <text x="70" y="76" textAnchor="middle" className="art-big">
+          50
+        </text>
+        <line x1="140" y1="120" x2="140" y2="20" className="art-line" />
+        <line x1="132" y1="50" x2="170" y2="50" className="art-water-line" />
+        <text x="174" y="54" className="art-lbl">
+          1.5x
+        </text>
+        <rect x="134" y="70" width="12" height="50" className="art-bar" />
+      </svg>
+    );
+  if (kind === 'buy')
+    return (
+      <svg className="art" viewBox="0 0 200 140" aria-hidden>
+        {['cash', 'coin', 'coin', 'new'].map((k, i) => (
+          <rect key={i} x="40" y={100 - i * 22} width="120" height="18" rx="2" className={`art-layer art-layer-${k}`} style={{ animationDelay: `${i * 0.25}s` }} />
+        ))}
+        <text x="100" y="113" textAnchor="middle" className="art-lbl art-lbl-in">
+          cash
+        </text>
+        <text x="100" y="47" textAnchor="middle" className="art-lbl art-lbl-in">
+          new coin
+        </text>
+      </svg>
+    );
   return (
-    <section className="section how" id="how">
-      <Kicker n="02">How a round works</Kicker>
-      <h2 className="display h2 narrow">Every round is a new Montra composite. The vault rolls into it in kind.</h2>
-      <RoundDiagram />
-      <p className="how-foot">
-        You buy once and hold one Dowser token. The vault holds the current composite for everyone. Code decides from fixed published rules. No model picks coins.
-      </p>
-    </section>
+    <svg className="art" viewBox="0 0 200 140" aria-hidden>
+      <path d="M10 110 L40 100 L60 80 L80 60 L100 34 L116 44 L128 40 L142 70 L170 104 L190 116" className="art-path" />
+      <path d="M40 116 L60 101 L80 86 L100 68 L116 68 L128 68 L142 68" className="art-trail" />
+      <circle cx="100" cy="34" r="4" className="art-peak" />
+      <circle cx="142" cy="70" r="6" className="art-exit" />
+      <text x="150" y="64" className="art-lbl">
+        sold
+      </text>
+    </svg>
   );
 }
 
-function LiveBasket() {
-  const s = useState_();
-  if (s.status === 'loading') return null;
+function bar(m: number, lo: number, hi: number) {
+  // position on a scale from 0.85x to 1.25x
+  const f = (v: number) => Math.min(100, Math.max(0, ((v - 0.85) / 0.4) * 100));
+  return { left: f(Math.min(1, m)), width: Math.abs(f(m) - f(1)), lo: f(lo), hi: f(hi), one: f(1) };
+}
+
+function fillName(f: string) {
+  return f.split('(')[0].trim();
+}
+
+function Result() {
+  const p = useProof();
+  if (p.status === 'loading') return null;
+  const wk = p.status === 'ok' ? p.data.weeks.find((w) => w.role === 'sealed test') : undefined;
+  const keeper = wk?.rows.find((r) => /second/i.test(r.fill)) || wk?.rows[1];
   return (
-    <section className="section live" id="basket">
-      <Kicker n="03">The live basket</Kicker>
-      {s.status !== 'ok' ? (
-        <Note>The basket is published with round one. It shows here the moment it lands.</Note>
+    <section className="section result" id="result">
+      <Kicker n="02">The honest result</Kicker>
+      {!wk || !keeper ? (
+        <p className="note">The research results are not published yet.</p>
       ) : (
         <>
-          <div className="live-head">
+          <div className="result-head">
             <h2 className="display h2">
-              Round {s.data.round}, {s.data.basket.length} coins.
+              On a sealed week it never saw: <em>{gain(keeper.mean)}</em> per trade.
             </h2>
-            <p className="mono dim">
-              {isStale(s.data) ? 'This view is late. Showing the last good data from ' : 'Engine view from '}
-              {when(s.data.generatedAt)}
+            <p className="lede">
+              Tuned on two weeks of real Montra history, then run once on {wk.name.toLowerCase()}, {wk.dates}: {num(wk.launches)} launches, every one of them, dead coins included. That is with a keeper that reacts within
+              seconds, after a 1% fee each way.
             </p>
           </div>
-          <ol className="ledger">
-            {s.data.basket
-              .slice()
-              .sort((a, b) => b.weight - a.weight)
-              .slice(0, 8)
-              .map((c) => (
-                <li key={c.address} className="ledger-row">
-                  <CoinFace symbol={c.symbol} imageUrl={c.imageUrl} />
-                  <span className="ledger-sym mono">{c.symbol}</span>
-                  <span className={`layer layer-${c.layer}`}>{c.layer === 'core' ? 'Core' : 'Rising'}</span>
-                  <span className="level" aria-hidden>
-                    <i style={{ width: `${Math.min(100, (c.weight / 0.16) * 100)}%` }} />
-                  </span>
-                  <span className="ledger-w mono">{pct(c.weight, 1)}</span>
-                  <span className="ledger-why">{c.reason}</span>
-                </li>
-              ))}
-          </ol>
-          <Link to="/basket" className="more mono">
-            Every coin and its evidence
-          </Link>
+          <Reveal className="bars">
+            <div className="bars-scale mono">
+              <span style={{ left: '0%' }}>0.85x</span>
+              <span style={{ left: `${bar(1, 1, 1).one}%` }}>1x, break even</span>
+              <span style={{ left: '100%' }}>1.25x</span>
+            </div>
+            {wk.rows.map((r: ProofRow) => {
+              const b = bar(r.mean, r.lo, r.hi);
+              const best = r === keeper;
+              return (
+                <div key={r.fill} className={`bar-row${best ? ' is-best' : ''}`}>
+                  <p className="bar-name">{fillName(r.fill)}</p>
+                  <div className="bar-track">
+                    <i className="bar-one" style={{ left: `${b.one}%` }} />
+                    <i className="bar-range" style={{ left: `${b.lo}%`, width: `${b.hi - b.lo}%` }} />
+                    <i className={`bar-fill ${r.mean >= 1 ? 'up' : 'down'}`} style={{ left: `${r.mean >= 1 ? b.one : b.left}%`, width: `${b.width}%` }} />
+                  </div>
+                  <p className="bar-val mono">
+                    {mult(r.mean, 3)} <span>{gain(r.mean)} per trade</span>
+                  </p>
+                </div>
+              );
+            })}
+            <p className="bars-key mono">Bar is the mean per trade. The faint band is the likely range around it.</p>
+          </Reveal>
+          <div className="truths">
+            <p>
+              <b className="mono">{mult(keeper.median, 3)}</b>
+              The middle trade. Most trades lose a little.
+            </p>
+            <p>
+              <b className="mono">{pct(keeper.wins)}</b>
+              of trades won. A few runners carry the rest.
+            </p>
+            <p>
+              <b className="mono">{num(keeper.trades)}</b>
+              trades in the sealed week.
+            </p>
+          </div>
+          <p className="verdict-line serif">{p.status === 'ok' && p.data.verdict}</p>
         </>
       )}
     </section>
   );
 }
 
-function LatestMoves() {
-  const r = useRounds();
-  if (r.status === 'loading') return null;
-  const rounds = r.status === 'ok' ? r.data.slice().sort((a, b) => b.round - a.round) : [];
-  const last = rounds[0];
+function Doors() {
   return (
-    <section className="section moves-teaser">
-      <Kicker n="04">The latest moves</Kicker>
-      {!last ? (
-        <Note>No round has moved yet. Every add and drop shows here with its reason and its transaction.</Note>
-      ) : (
-        <Reveal className="mv">
-          <h2 className="display h2">
-            Round {last.round}, {ago(last.at)}.
-          </h2>
-          <ul className="mv-list">
-            {last.added.map((a) => (
-              <li key={'a' + a.address} className="mv-item mv-add">
-                <i className="mv-icon" />
-                <span className="mono">Added {a.symbol}</span>
-                <span>{a.reason}</span>
-              </li>
-            ))}
-            {last.dropped.map((a) => (
-              <li key={'d' + a.address} className="mv-item mv-drop">
-                <i className="mv-icon" />
-                <span className="mono">Dropped {a.symbol}</span>
-                <span>{a.reason}</span>
-              </li>
-            ))}
-            {last.trimmed.map((a) => (
-              <li key={'t' + a.address} className="mv-item mv-trim">
-                <i className="mv-icon" />
-                <span className="mono">
-                  Trimmed {a.symbol} {pct(a.from)} to {pct(a.to)}
-                </span>
-                <span>{a.reason}</span>
-              </li>
-            ))}
-            {!last.added.length && !last.dropped.length && !last.trimmed.length && <li className="mv-item">No coin changed this round.</li>}
-          </ul>
-          {last.waiting && <Note tone="warn">{last.waitReason || last.reason || 'This roll is waiting for prices to settle. It retries on its own.'}</Note>}
-          <Link to="/moves" className="more mono">
-            Every round
-          </Link>
-        </Reveal>
-      )}
-    </section>
-  );
-}
-
-function ProofTeaser() {
-  const p = useProof();
-  if (p.status === 'loading') return null;
-  const run = p.status === 'ok' ? p.data.find((x) => x.split === 'test') || p.data[0] : undefined;
-  return (
-    <section className="section proof-teaser">
-      <Kicker n="05">Proof</Kicker>
-      {!run ? (
-        <Note>The replay results are not published yet.</Note>
-      ) : (
-        <div className="pt-grid">
-          <div>
-            <h2 className="display h2">The rules, replayed on Montra's real history.</h2>
-            <p className="lede">
-              {run.split === 'test' ? 'Test run' : 'Train run'}, {new Date(run.period.start).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} to{' '}
-              {new Date(run.period.end).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}. Same rules and the same costs for Dowser, the top coins by market cap, and random
-              launch buys.
-            </p>
-            <dl className="pt-stats mono">
-              <div>
-                <dt>Dowser</dt>
-                <dd className="water">{mult(run.dowser.metrics.finalMultiple)}</dd>
-              </div>
-              {run.baselines.topMcap && (
-                <div>
-                  <dt>Top by market cap</dt>
-                  <dd>{mult(run.baselines.topMcap.metrics.finalMultiple)}</dd>
-                </div>
-              )}
-              {run.baselines.randomLaunches && (
-                <div>
-                  <dt>Random launches</dt>
-                  <dd>{mult(run.baselines.randomLaunches.metrics.finalMultiple)}</dd>
-                </div>
-              )}
-              <div>
-                <dt>Runners caught</dt>
-                <dd>
-                  {run.dowser.metrics.runnersCaught} of {run.dowser.metrics.runnersInPeriod}
-                </dd>
-              </div>
-            </dl>
-            <Link to="/proof" className="more mono">
-              Every number, every miss
-            </Link>
-          </div>
-          <PathChart
-            compact
-            height={220}
-            series={[
-              ...(run.baselines.topMcap ? [{ key: 't', label: 'Top', path: run.baselines.topMcap.path, tone: 'ink' as const }] : []),
-              ...(run.baselines.randomLaunches ? [{ key: 'r', label: 'Random', path: run.baselines.randomLaunches.path, tone: 'dust' as const }] : []),
-              { key: 'd', label: 'Dowser', path: run.dowser.path, tone: 'water' as const },
-            ]}
-          />
-        </div>
-      )}
-    </section>
-  );
-}
-
-function Honest() {
-  const s = useState_();
-  const open = s.status === 'ok' && isLive(s.data.contracts.vault);
-  return (
-    <section className="section honest" id="honest">
-      <Kicker n="06">Plainly</Kicker>
-      <div className="honest-box">
-        <h2 className="display h2">What is real, and what it costs.</h2>
-        <ul className="honest-list">
-          <li>
-            <b>Real.</b> Every coin, buyer and holder count comes from Montra and the chain. Every round is a real composite made on Montra's factory, linked to its transaction.
-            {!open && ' The vault opens with round one.'}
-          </li>
-          <li>
-            <b>The worst case.</b> Launch pools carry fees and jump when coins run. A roll may lose up to 5% on a trade in a rough round. When prices run past that limit, the roll waits
-            and tries again.
-          </li>
-          <li>
-            <b>Your coins.</b> The vault has no owner, no pause, no upgrade and no fee. You can take your share of the current basket out at any time, even if the keeper stops.
-          </li>
-          <li>
-            <b>No promises.</b> It moves on evidence, so it is late into runners and late out of dumps by design. Coins inside can fall to almost nothing.
-          </li>
-        </ul>
+    <section className="section doors">
+      <Kicker n="03">See for yourself</Kicker>
+      <div className="door-list">
+        <Link to="/demo" className="door">
+          <span className="mono">No wallet</span>
+          <b className="display">Check any coin</b>
+          <p>Replay the rule on any Montra coin's real trades, second by second.</p>
+        </Link>
+        <Link to="/moves" className="door">
+          <span className="mono">Live</span>
+          <b className="display">Watch it work</b>
+          <p>Every two minute check and every buy and sale, with its transaction.</p>
+        </Link>
+        <Link to="/vault" className="door">
+          <span className="mono">On chain</span>
+          <b className="display">The vault</b>
+          <p>What it holds now, how close each coin is to its exit, and your way out.</p>
+        </Link>
+        <Link to="/proof" className="door">
+          <span className="mono">Research</span>
+          <b className="display">The proof</b>
+          <p>Three weeks of history, the sealed test, and everything that went wrong.</p>
+        </Link>
       </div>
     </section>
   );
@@ -428,13 +407,10 @@ export default function Landing() {
   return (
     <>
       <Hero />
-      <Graveyard />
-      <HowRound />
-      <LiveBasket />
-      <LatestMoves />
-      <ProofTeaser />
-      <Honest />
+      <Ticker />
+      <Steps />
+      <Result />
+      <Doors />
     </>
   );
 }
-

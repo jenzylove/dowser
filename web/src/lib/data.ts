@@ -1,71 +1,80 @@
 import { useEffect, useState } from 'react';
-import type { ProofRun, Round, State } from './types';
+import type { FeedCheck, FeedRound, FeedState, Proof } from './types';
 
-// Where the keeper publishes. Same origin /data by default.
-export const DATA_BASE = (import.meta.env.VITE_DATA_URL as string | undefined)?.replace(/\/$/, '') || '/data';
-
-// Engine tick length used to call data stale (older than two ticks).
-const TICK_MS = Number(import.meta.env.VITE_TICK_MIN || 15) * 60e3;
+// Where the keeper publishes. Set VITE_DATA_URL for a deploy; local dev reads a keeper on port 8787.
+export const DATA_BASE = ((import.meta.env.VITE_DATA_URL as string | undefined) || 'http://localhost:8787').replace(/\/$/, '');
 
 export type Load<T> =
   | { status: 'loading' }
-  | { status: 'missing' }
-  | { status: 'error' }
-  | { status: 'ok'; data: T; sample: boolean };
+  | { status: 'down' } // never answered
+  | { status: 'ok'; data: T; late: boolean; sample?: boolean }; // late: the last poll failed, data is from the poll before
 
-const cache = new Map<string, Promise<Load<unknown>>>();
+const memo = new Map<string, Load<unknown>>();
 
-async function fetchJson<T>(name: string): Promise<Load<T>> {
+async function fetchJson<T>(url: string): Promise<{ data: T; sample: boolean } | null> {
   try {
-    const r = await fetch(`${DATA_BASE}/${name}.json`, { cache: 'no-store' });
-    if (r.status === 404) return { status: 'missing' };
-    if (!r.ok) return { status: 'error' };
-    const type = r.headers.get('content-type') || '';
+    const r = await fetch(url, { cache: 'no-store' });
+    if (!r.ok) return null;
     // A static host may answer a missing file with the app shell.
-    if (type.includes('text/html')) return { status: 'missing' };
-    const data = (await r.json()) as T;
-    return { status: 'ok', data, sample: r.headers.get('x-dowser-sample') === '1' };
+    if ((r.headers.get('content-type') || '').includes('text/html')) return null;
+    return { data: (await r.json()) as T, sample: r.headers.get('x-dowser-sample') === '1' };
   } catch {
-    return { status: 'error' };
+    return null;
   }
 }
 
-export function useData<T>(name: 'state' | 'rounds' | 'proof'): Load<T> {
-  const [v, setV] = useState<Load<T>>({ status: 'loading' });
+function usePoll<T>(url: string, everyMs: number): Load<T> {
+  const [v, setV] = useState<Load<T>>(() => (memo.get(url) as Load<T>) || { status: 'loading' });
   useEffect(() => {
     let live = true;
-    const run = () => {
-      const p = fetchJson<T>(name);
-      cache.set(name, p as Promise<Load<unknown>>);
-      p.then((x) => live && setV((prev) => (x.status === 'ok' || prev.status !== 'ok' ? x : prev)));
+    const run = async () => {
+      const x = await fetchJson<T>(url);
+      if (!live) return;
+      setV((prev) => {
+        const next: Load<T> = x
+          ? { status: 'ok', data: x.data, late: false, sample: x.sample }
+          : prev.status === 'ok'
+            ? { ...prev, late: true }
+            : { status: 'down' };
+        memo.set(url, next);
+        return next;
+      });
     };
-    const hit = cache.get(name) as Promise<Load<T>> | undefined;
-    if (hit) hit.then((x) => live && setV(x));
-    else run();
-    const id = name === 'state' ? window.setInterval(run, 60_000) : 0;
+    run();
+    const id = everyMs ? window.setInterval(run, everyMs) : 0;
     return () => {
       live = false;
       if (id) clearInterval(id);
     };
-  }, [name]);
+  }, [url, everyMs]);
   return v;
 }
 
-export const useState_ = () => useData<State>('state');
-export const useRounds = () => useData<Round[]>('rounds');
+export const useFeedState = () => usePoll<FeedState>(`${DATA_BASE}/state.json`, 10_000);
+export const useRounds = () => usePoll<FeedRound[]>(`${DATA_BASE}/rounds.json`, 30_000);
+export const useChecks = () => usePoll<FeedCheck[]>(`${DATA_BASE}/checks.json`, 30_000);
+export const useProof = () => usePoll<Proof>('/data/proof.json', 0);
 
-// proof.json is one replay result, or a list of them (train and test).
-export function useProof(): Load<ProofRun[]> {
-  const v = useData<ProofRun | ProofRun[] | { runs: ProofRun[] }>('proof');
-  if (v.status !== 'ok') return v;
-  const d = v.data;
-  const runs = Array.isArray(d) ? d : 'runs' in d ? d.runs : [d];
-  return { status: 'ok', data: runs, sample: v.sample };
+/** A clock that ticks, for ages and countdowns. */
+export function useNow(everyMs = 1000): number {
+  const [n, setN] = useState(Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setN(Date.now()), everyMs);
+    return () => clearInterval(id);
+  }, [everyMs]);
+  return n;
 }
 
-export function isStale(s: State, now = Date.now()): boolean {
-  return Boolean(s.stale) || now - s.generatedAt > 2 * TICK_MS;
-}
+export const FEED_DOWN = 'The keeper feed is not reachable right now.';
+export const FEED_LATE = 'The keeper feed stopped answering. These numbers are from its last answer.';
 
 export const ZERO = '0x0000000000000000000000000000000000000000';
 export const isLive = (a?: string | null) => Boolean(a && /^0x[0-9a-fA-F]{40}$/.test(a) && a.toLowerCase() !== ZERO);
+
+// The live contracts on Elysium. The feed names them too; these are the fallback for the proof page.
+export const CONTRACTS = {
+  vault: '0xd0a2114F6A382d2150eC343470f6C4588029dA90',
+  desk: '0x4aAd2aB6B28AA0160EF799ddADf7D28F23C1EAC2',
+  lineage: '0xCd79E9bFD5BaFAF2e73b8C12F841713EDC9a3493',
+  recorder: '0xc8466c84792542A1363fBdE264d0876e4c1D66a5',
+} as const;
