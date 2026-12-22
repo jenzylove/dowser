@@ -19,7 +19,7 @@
 
 ## The problem
 
-Montra launched between 5,000 and 9,000 coins a day in the weeks we studied. In one November week, 40,300 of 44,104 launches had not one buyer in their first 30 minutes. The few that run, run early, and they run while you are still reading the chart.
+Our scan of the chain found 44,104 launches in one November week. 40,300 of them had not one buyer in their first 30 minutes. The few that run, run early, and they run while you are still reading the chart.
 
 So people do one of two things: buy late, after the move, or buy everything and hold the dead ones. Both lose.
 
