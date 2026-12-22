@@ -10,5 +10,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["engine/src", "engine/test", "replay/src"]
+  "include": ["engine/src", "engine/test", "replay/src", "keeper/src", "keeper/test"]
 }

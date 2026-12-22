@@ -2,7 +2,9 @@
   "name": "dowser",
   "private": true,
   "type": "module",
-  "workspaces": ["engine"],
+  "workspaces": [
+    "engine"
+  ],
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json",
@@ -13,6 +15,7 @@
     "@types/node": "^24.0.0",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0",
+    "viem": "^2.58.15",
     "vitest": "^3.0.0"
   }
 }

@@ -1,0 +1,264 @@
+// The fast keeper. Watches Montra launches, records prices on busy ones, applies the tested entry rule at two
+// minutes, buys through the desk, and sells on the tested exit rule within seconds. Every action and every
+// rejection goes to keeper/out/events.jsonl; open positions persist in keeper/out/state.json.
+//
+//   KEEPER_PRIVATE_KEY=... npx tsx keeper/src/main.ts            live
+//   DRY=1 npx tsx keeper/src/main.ts                             watch and judge, send nothing
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { formatEther, getAddress, type Address, type Hex } from "viem";
+import { coinOf, isCash, poke, pub, sendStep, spots, vaultHoldings, waitTx, wallet, LIVE, roundCount, type Wallet } from "./chain.ts";
+import { newLaunches, tradesUntil, type Launch } from "./montra.ts";
+import { launchKey, planBuy, planSell, poolId, priceOf, WHYPE, type Coin, type Holding, type PoolKey } from "./plan.ts";
+import { checkEntry, checkExit, RULE, type ExitReason, type Position } from "./rule.ts";
+
+const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "out");
+mkdirSync(OUT, { recursive: true });
+const EVENTS = join(OUT, "events.jsonl");
+const STATE = join(OUT, "state.json");
+
+const DRY = process.env.DRY === "1";
+const SCREEN_AT = 40_000; // ms after launch: first look at the crowd
+const SCREEN_BUYERS = 12; // buyers by then to start recording the pool
+const POKE_EVERY = 10_000;
+const API_LAG = 2_000; // wait past the check for the API to catch up
+const GIVE_UP = 150_000; // a buy not done by then is skipped
+
+interface Held extends Position {
+  symbol: string;
+  key: PoolKey;
+  id: Hex;
+  spend: string;
+  tokens: string;
+}
+interface Watch {
+  l: Launch;
+  key: PoolKey;
+  id: Hex;
+  stage: "new" | "recording" | "queued" | "done";
+}
+
+const state: { positions: Record<string, Held> } = existsSync(STATE)
+  ? JSON.parse(readFileSync(STATE, "utf8"))
+  : { positions: {} };
+const save = () => writeFileSync(STATE, JSON.stringify(state, null, 2));
+const watching = new Map<string, Watch>();
+const lc = (a: string) => a.toLowerCase();
+
+function log(kind: string, data: Record<string, unknown> = {}) {
+  const e = { t: Date.now(), kind, ...data };
+  appendFileSync(EVENTS, JSON.stringify(e, (_, v) => (typeof v === "bigint" ? v.toString() : v)) + "\n");
+  console.log(new Date().toISOString().slice(11, 19), kind, JSON.stringify(data, (_, v) => (typeof v === "bigint" ? v.toString() : v)));
+}
+
+const w: Wallet | null = DRY ? null : wallet(process.env.KEEPER_PRIVATE_KEY as Hex);
+if (!DRY && !process.env.KEEPER_PRIVATE_KEY) throw new Error("KEEPER_PRIVATE_KEY missing");
+
+// ---------------------------------------------------------------- discovery and screening
+
+async function discover() {
+  const now = Date.now();
+  for (const l of await newLaunches()) {
+    const a = lc(l.address);
+    if (watching.has(a) || state.positions[a] || now - l.launchedAt > RULE.checkMs) continue;
+    const key = launchKey(getAddress(l.address));
+    const id = poolId(key);
+    if (!l.native || lc(id) !== lc(l.poolId)) {
+      watching.set(a, { l, key, id, stage: "done" });
+      log("skip", { coin: l.symbol, token: a, why: l.native ? "pool is not a standard launch pool" : "not quoted in HYPE" });
+      continue;
+    }
+    watching.set(a, { l, key, id, stage: "new" });
+    log("launch", { coin: l.symbol, token: a, age: now - l.launchedAt });
+  }
+}
+
+async function screen(x: Watch) {
+  const { trades } = await tradesUntil(x.l.address, Date.now());
+  const buyers = new Set(trades.filter((t) => t.isBuy).map((t) => lc(t.trader))).size;
+  if (buyers >= SCREEN_BUYERS) {
+    x.stage = "recording";
+    log("recording", { coin: x.l.symbol, token: lc(x.l.address), buyers });
+  } else {
+    x.stage = "done";
+  }
+}
+
+let lastPoke = 0;
+async function pokeAll() {
+  const ids = [...watching.values()].filter((x) => x.stage === "recording" || x.stage === "queued").map((x) => x.id);
+  if (ids.length === 0 || Date.now() - lastPoke < POKE_EVERY) return;
+  lastPoke = Date.now();
+  if (DRY) return;
+  try {
+    await poke(w!, ids);
+  } catch (e) {
+    log("error", { during: "poke", message: short(e) });
+  }
+}
+
+async function judge(x: Watch) {
+  const T = x.l.launchedAt + RULE.checkMs;
+  const { trades, newest } = await tradesUntil(x.l.address, T);
+  const r = checkEntry(x.l.launchedAt, trades);
+  log("check", { coin: x.l.symbol, token: lc(x.l.address), pass: r.pass, buyers: r.buyers, px: r.firstPrice ? r.lastPrice / r.firstPrice : null, why: r.reason, apiLagMs: Date.now() - newest });
+  if (r.pass) {
+    x.stage = "queued";
+    queue.push({ kind: "buy", token: lc(x.l.address) });
+  } else {
+    x.stage = "done";
+  }
+}
+
+// ---------------------------------------------------------------- the desk queue: sells first, one at a time
+
+type Job = { kind: "buy"; token: string } | { kind: "sell"; token: string; reason: ExitReason; price: number };
+const queue: Job[] = [];
+let busy = false;
+
+async function coinsFor(holdings: Holding[], extra?: { token: string; key: PoolKey; id: Hex }): Promise<Map<string, Coin>> {
+  const m = new Map<string, Coin>();
+  for (const h of holdings) {
+    if (isCash(h.asset)) continue;
+    const p = state.positions[lc(h.asset)];
+    const key = p ? p.key : launchKey(getAddress(h.asset));
+    m.set(lc(h.asset), await coinOf(key, p ? p.id : poolId(key)));
+  }
+  if (extra) m.set(extra.token, await coinOf(extra.key, extra.id));
+  return m;
+}
+
+async function runJob(j: Job) {
+  const v = await vaultHoldings();
+  const round = (await roundCount()) + 1;
+  if (j.kind === "sell") {
+    const p = state.positions[j.token];
+    const holdings = v.holdings.map((h) => (isCash(h.asset) ? { ...h, amount: h.amount + v.native } : h));
+    if (!holdings.some((h) => isCash(h.asset))) holdings.push({ asset: WHYPE, amount: v.native });
+    const coins = await coinsFor(holdings);
+    const plan = planSell({ round, holdings, token: getAddress(j.token), coins });
+    if (DRY) return log("would sell", { coin: p.symbol, reason: j.reason });
+    const before = v.native;
+    const { hash } = await sendStep(w!, plan);
+    await waitTx(hash);
+    const after = await vaultHoldings();
+    const cashAfter = after.holdings.find((h) => isCash(h.asset))?.amount ?? 0n;
+    const cashBefore = (v.holdings.find((h) => isCash(h.asset))?.amount ?? 0n) + before;
+    const got = Number(formatEther(cashAfter - cashBefore));
+    const mult = got / Number(p.spend);
+    log("sell", { coin: p.symbol, token: j.token, reason: j.reason, hype: got, spent: Number(p.spend), mult, round, tx: hash });
+    delete state.positions[j.token];
+    save();
+    return;
+  }
+
+  const x = watching.get(j.token)!;
+  if (Date.now() - x.l.launchedAt > GIVE_UP) {
+    x.stage = "done";
+    return log("skip", { coin: x.l.symbol, token: j.token, why: "buy window passed" });
+  }
+  const cash = v.holdings.find((h) => isCash(h.asset))?.amount ?? 0n;
+  if (v.shares === 0n || cash === 0n) {
+    x.stage = "done";
+    return log("skip", { coin: x.l.symbol, token: j.token, why: "vault has no cash" });
+  }
+  const coins = await coinsFor(v.holdings, { token: j.token, key: x.key, id: x.id });
+  const plan = planBuy({ round, holdings: v.holdings, token: getAddress(j.token), coins, openPositions: Object.keys(state.positions).length });
+  if (DRY) {
+    x.stage = "done";
+    return log("would buy", { coin: x.l.symbol, spend: formatEther(plan.spend) });
+  }
+  const { hash } = await sendStep(w!, plan);
+  await waitTx(hash);
+  const nativeAfter = await pub.getBalance({ address: LIVE.vault });
+  const paid = plan.spend - (nativeAfter - v.native);
+  const entryPrice = Number(formatEther(paid)) / Number(formatEther(plan.tokensOut));
+  state.positions[j.token] = {
+    token: j.token,
+    symbol: x.l.symbol,
+    key: x.key,
+    id: x.id,
+    entryAt: Date.now(),
+    entryPrice,
+    peak: entryPrice,
+    spend: formatEther(paid),
+    tokens: formatEther(plan.tokensOut),
+  };
+  save();
+  x.stage = "done";
+  log("buy", { coin: x.l.symbol, token: j.token, hype: Number(formatEther(paid)), price: entryPrice, spot: priceOf(coins.get(j.token)!), round, tx: hash });
+}
+
+async function drain() {
+  if (busy || queue.length === 0) return;
+  busy = true;
+  queue.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "sell" ? -1 : 1));
+  const j = queue.shift()!;
+  try {
+    await runJob(j);
+  } catch (e) {
+    log("error", { during: j.kind, token: j.token, message: short(e) });
+    // a sell is retried on the next price tick; a buy until its window closes
+    if (j.kind === "buy" && watching.get(j.token)?.stage === "queued") queue.push(j);
+  } finally {
+    busy = false;
+  }
+}
+
+// ---------------------------------------------------------------- exits
+
+async function exits() {
+  const held = Object.values(state.positions);
+  if (held.length === 0) return;
+  const px = await spots(held.map((p) => p.id));
+  held.forEach((p, i) => {
+    if (px[i] === 0n || queue.some((j) => j.token === p.token)) return;
+    const price = priceOf({ key: p.key, sqrtPriceX96: px[i] });
+    const reason = checkExit(p, price, Date.now());
+    if (reason) {
+      log("exit", { coin: p.symbol, token: p.token, reason, price, entry: p.entryPrice, peak: p.peak });
+      queue.push({ kind: "sell", token: p.token, reason, price });
+    }
+  });
+  save();
+}
+
+// ---------------------------------------------------------------- loops
+
+function short(e: unknown) {
+  const m = e instanceof Error ? (e as any).shortMessage ?? e.message : String(e);
+  return String(m).split("\n")[0].slice(0, 300);
+}
+
+function every(ms: number, f: () => Promise<void>) {
+  let running = false;
+  setInterval(async () => {
+    if (running) return;
+    running = true;
+    try {
+      await f();
+    } catch (e) {
+      log("error", { during: f.name, message: short(e) });
+    } finally {
+      running = false;
+    }
+  }, ms);
+}
+
+async function tick() {
+  const now = Date.now();
+  for (const x of watching.values()) {
+    const age = now - x.l.launchedAt;
+    if (x.stage === "new" && age >= SCREEN_AT) await screen(x);
+    else if (x.stage === "recording" && age >= RULE.checkMs + API_LAG) await judge(x);
+    if (x.stage === "done" && age > 10 * 60_000) watching.delete(lc(x.l.address));
+  }
+  await pokeAll();
+}
+
+log("start", { dry: DRY, vault: LIVE.vault, rule: RULE, positions: Object.keys(state.positions).length });
+every(3000, async function discoverLoop() { await discover(); });
+every(1000, async function tickLoop() { await tick(); });
+every(1000, async function exitLoop() { await exits(); });
+every(250, async function deskLoop() { await drain(); });
