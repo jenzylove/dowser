@@ -1,12 +1,35 @@
 # Deployments
 
-Elysium mainnet, chain 99901. Deployed 20 Dec 2026 by the keeper `0x430923ad009a26d08366Fd9880c615C18e2D8bc8`.
+Elysium mainnet, chain 99901. Keeper and desk owner: `0x430923ad009a26d08366Fd9880c615C18e2D8bc8`.
+
+## Live (22 Dec 2026)
 
 | Contract | Address | Deploy transaction |
 |---|---|---|
-| DowserLineage | `0x2f673f6E63618511EE5841Ca800820Bb46D6119E` | `0x93fb81eb41afb5f1b26b2b446abacf815ac4e291b452ff25d349c7b7df59bc4f` |
-| DowserMover | `0xED2c1D273F6dD4041C930357593318C05B7368EA` | `0xd5b15a8acc6a4cc5ddee84a49a6047bc67b5e0ea38331a634426736716a5deba` |
-| DowserPriceRecorder | `0xaf46611131D139aBCcBcA9E7c52210DfAF69D9aA` | `0x553a87926f94d678b899fbac718ea6431e63f0f8117bdd0e2a60827f8ee3a1fe` |
-| DowserVault | deploys on round one | |
+| DowserVault (DOWSER) | `0xd0a2114F6A382d2150eC343470f6C4588029dA90` | `0xcef6be947bf0bb529b56d1ebc312705978b97e7847096f397c00bfc58a6b5e06` |
+| DowserDesk | `0x4aAd2aB6B28AA0160EF799ddADf7D28F23C1EAC2` | `0xc406578c920e5c011bfb013d438e87b2189e780237ab07ec51da829813015cf8` |
+| DowserLineage (made by the desk) | `0xCd79E9bFD5BaFAF2e73b8C12F841713EDC9a3493` | same as the desk |
+| DowserPriceRecorder | `0xc8466c84792542A1363fBdE264d0876e4c1D66a5` | `0x4afbbb68ff6f436d5880421818c587bc57809fb78f52732fe85f3d478b73d75e` |
+| Round 1, cash only | `0xCf95Ac56A43F225320991D9318f30c5248f4b2b5` | open `0xfe1733bcf852ecd697ef9a40d8e1b959a1c593046643c50027782e8a444b639a` |
 
-Keeper funding: 0.11 HYPE bridged from HyperEVM through the Elysium inbox `0xce59f8B65ad41C9DAE4c07A0571a39824bD92cff` (its rollup reports chain 99901), transaction `0x14d3b15e4e9cccb38e29f7fbc28900c51d7aec83a568238f5733299a1eddc6b2` on HyperEVM.
+Settings: recorder needs 4 observations with gaps of at most 30 s; vault window 60 s; buys within 10% of that average.
+`desk.setVault`: `0x6f8f266a8156473dfb009d7e6840c3d251b247b6544bc71de36816492207cf2e`. Script: `contracts/script/DeployDesk.s.sol`.
+
+## First real moves
+
+| What | Transaction |
+|---|---|
+| Keeper deposits 0.03 HYPE in kind | `0xbd6511bc42d76ad8fe58cf55fd36c4e085e36b48a9a75a63e0242334417e6f3a` |
+| Trial buy: round 2 opened and rolled in one step | `0x21b8256263fd32ac5cc3c09cf092cc68a11c10769e4f734d9c0f5ffa55ebae92` |
+| Trial sell: round 3 opened and rolled in one step | `0x995458b71363666d43b7438cfb1dbb9e02929c08f8d249bb52d864082e8ee1dd` |
+| Deposit 0.005 HYPE through Montra's zap (the website path) | `0x0992836700065cec73531ae3c9b7b7895292aab6391c786c3148f9dfbdfe1c68` |
+
+Keeper feed: https://dowser-keeper-production.up.railway.app/state.json (also `/rounds.json`, `/checks.json`).
+
+## Retired (20 Dec 2026, first design)
+
+DowserLineage `0x2f673f6E63618511EE5841Ca800820Bb46D6119E`, DowserMover `0xED2c1D273F6dD4041C930357593318C05B7368EA`,
+DowserPriceRecorder `0xaf46611131D139aBCcBcA9E7c52210DfAF69D9aA` (30 minute window). Never held funds.
+
+Keeper funding: 0.11 HYPE bridged from HyperEVM through the Elysium inbox `0xce59f8B65ad41C9DAE4c07A0571a39824bD92cff`,
+transaction `0x14d3b15e4e9cccb38e29f7fbc28900c51d7aec83a568238f5733299a1eddc6b2` on HyperEVM.
