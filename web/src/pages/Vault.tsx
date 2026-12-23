@@ -104,6 +104,12 @@ function Panel({ s, vault, bal, mine, worth, refresh }: { s?: FeedState; vault: 
             <span>You get about</span>
             <b>{gets ? `${whole(gets)} DOWSER` : 'DOWSER'}</b>
           </p>
+          {nav > 0 && supply > 0 && (
+            <p className="quote quote-rate">
+              <span>Today's rate</span>
+              <span>1 HYPE = {whole(supply / nav)} DOWSER</span>
+            </p>
+          )}
           {me ? (
             <button className="btn wide" onClick={deposit} disabled={!!busy}>
               {busy === 'in' ? 'Waiting for the chain' : 'Put in'}
@@ -111,7 +117,7 @@ function Panel({ s, vault, bal, mine, worth, refresh }: { s?: FeedState; vault: 
           ) : (
             connectBtn
           )}
-          <p className="wallet-fine">No fee and no lock. Any HYPE not spent comes back in the same transaction.</p>
+          <p className="wallet-fine">New DOWSER is made only when HYPE comes in, so nobody's share is watered down. No fee and no lock.</p>
         </>
       ) : (
         <>

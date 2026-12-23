@@ -303,16 +303,29 @@ function Lineage() {
   );
 }
 
-/** 04. Try it: judge a real launch the way the keeper does. */
+/** 04. Try it: judge a real launch the way the bot does. */
 function Try() {
   const [coins, setCoins] = useState<ApiToken[]>([]);
   const [pick, setPick] = useState<ApiToken | null>(null);
   const [res, setRes] = useState<EntryCheck | null>(null);
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'fail'>('idle');
   const [shown, setShown] = useState(0);
+  // The last launch that passed the live check leads, then today's busiest coins.
+  const checks = useChecks();
+  const ready = checks.status !== 'loading';
+  const won = checks.status === 'ok' ? checks.data.filter((x) => x.pass).sort((a, b) => b.at - a.at)[0]?.token : undefined;
   useEffect(() => {
-    montra.busiest().then((x) => setCoins(x.filter((t) => !t.quote || t.quote.native).slice(0, 5))).catch(() => {});
-  }, []);
+    if (!ready) return;
+    let live = true;
+    Promise.all([montra.busiest().catch(() => [] as ApiToken[]), won ? montra.token(won).catch(() => null) : Promise.resolve(null)]).then(([busy, first]) => {
+      if (!live) return;
+      const rest = busy.filter((t) => (!t.quote || t.quote.native) && t.address.toLowerCase() !== won?.toLowerCase());
+      setCoins(first ? [first, ...rest.slice(0, 4)] : rest.slice(0, 5));
+    });
+    return () => {
+      live = false;
+    };
+  }, [ready, won]);
   // Each coin is read once and kept, so a second look is instant.
   const cache = useRef(new Map<string, Promise<EntryCheck>>());
   const load = (t: ApiToken) => {
@@ -366,36 +379,39 @@ function Try() {
   const okPx = !!res && px > 0 && px <= RULE.maxPx;
   const times = (x: number) => (x >= 10 ? Math.round(x).toLocaleString('en-US') : x.toFixed(1));
   const sym = pick?.symbol || '';
+  const ppl = (n: number) => `${num(n)} different ${n === 1 ? 'person' : 'people'}`;
   const crowd = !res
     ? ''
     : res.buyers === 0
-      ? `Nobody had bought it yet. Dowser needs at least ${RULE.buyers} different buyers.`
-      : `${num(res.buyers)} different ${res.buyers === 1 ? 'person' : 'people'} had bought it. Dowser needs at least ${RULE.buyers}.`;
+      ? `Nobody bought ${sym} in its first two minutes. Dowser needs at least ${RULE.buyers} different buyers.`
+      : okBuyers
+        ? `${ppl(res.buyers)} bought ${sym} in its first two minutes. Dowser needs at least ${RULE.buyers}.`
+        : `Only ${ppl(res.buyers)} bought ${sym} in its first two minutes. Dowser needs at least ${RULE.buyers}.`;
   const early = !res
     ? ''
     : !px
       ? 'Nobody had traded it, so there was no price to judge.'
       : px > RULE.maxPx
-        ? `The price was already ${times(px)} times where it started. Dowser only buys below ${RULE.maxPx} times.`
+        ? `In those two minutes the price had already climbed to ${times(px)} times the launch price. Dowser only buys while it is still under ${RULE.maxPx} times.`
         : px < 1
-          ? 'The price was still below where it started, so it had not run.'
-          : `The price was ${times(px)} times where it started, under the limit of ${RULE.maxPx} times.`;
+          ? 'At two minutes the price was still under the launch price, so the run had not started.'
+          : `At two minutes the price was ${times(px)} times the launch price, under Dowser's limit of ${RULE.maxPx} times.`;
   const why = !res
     ? ''
     : res.pass
-      ? 'A real crowd was buying and the price had not run yet. That is the moment Dowser buys.'
+      ? 'The crowd had arrived and the price had not moved yet. That is exactly when Dowser buys.'
       : okBuyers
-        ? 'The crowd was real, but the price had already run. Buying that late means buying the top, so Dowser waits for the next launch.'
+        ? `${sym} made its run inside its first two minutes, before the check. Buying at ${times(px)} times the launch price means paying the people who got in first. Dowser buys before the run, never after it.`
         : okPx
           ? 'Too few people were buying. Without a real crowd there is nobody to sell to later, so Dowser waits for the next launch.'
-          : 'Too few people were buying for Dowser to trust it.';
+          : 'Few people were buying and the price had already jumped. Dowser waits for the next launch.';
   return (
     <section className="sec sec-tint" ref={reveal}>
       <div className="wrap split split-top">
         <div>
           <p className="kicker">04 · Try it</p>
           <h2>Pick a coin. See if Dowser would have bought it.</h2>
-          <p className="body">These are the busiest coins on Montra today. Tap one and Dowser replays its real first two minutes and tells you, in plain words, whether it would have bought. No wallet needed.</p>
+          <p className="body">Dowser does not chase coins that have already run. It wants the launch where the crowd has arrived and the price has not moved yet. Tap a coin and see how Dowser judged it. No wallet needed.</p>
           <div className="picks">
             {coins.map((t) => (
               <button key={t.address} className={pick?.address === t.address ? 'on' : ''} onClick={() => run(t)}>
@@ -423,17 +439,17 @@ function Try() {
                 <Face t={pick} size={34} />
                 <span>
                   <b>{pick.symbol}</b>
-                  <em>What Dowser saw two minutes after it launched</em>
+                  <em>Checked once, two minutes after it launched. Dowser buys only if both answers are yes.</em>
                 </span>
               </p>
               <ul className="ticks">
                 <li className={`${shown >= 1 ? 'show' : ''} ${okBuyers ? 'yes' : 'no'}`}>
-                  <span className="q">Was a real crowd buying?</span>
+                  <span className="q">Had a real crowd bought it by two minutes?</span>
                   <b>{okBuyers ? 'Yes' : 'No'}</b>
                   <span className="a">{crowd}</span>
                 </li>
                 <li className={`${shown >= 2 ? 'show' : ''} ${okPx ? 'yes' : 'no'}`}>
-                  <span className="q">Was it still early?</span>
+                  <span className="q">Was the price still near the launch price?</span>
                   <b>{okPx ? 'Yes' : 'No'}</b>
                   <span className="a">{early}</span>
                 </li>
@@ -573,6 +589,7 @@ function Faq() {
   const st = s.status === 'ok' ? s.data : undefined;
   const qa: [string, string][] = [
     ['What is DOWSER?', 'One token that is your share of a vault. The vault holds cash and, when a launch passes the check, up to five coins. Its value follows what it holds.'],
+    ['How many DOWSER are there?', 'Only as many as people have bought. New DOWSER is made when someone puts HYPE in, at the vault\'s value that minute, and it is burned when they take out. Nobody can print more, so your share is never watered down.'],
     ['What does it buy?', `New Montra launches that reach ${RULE.buyers} different buyers in their first two minutes while the price is still within ${barX(RULE.maxPx)} of the first trade. Nothing else.`],
     ['How often does it trade?', 'Every time a launch passes the check. On busy days that is more than ten times a day. When nothing is worth buying, your money waits in cash.'],
     ['Who decides?', 'One fixed rule, written in code. No person and no AI picks coins.'],

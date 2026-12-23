@@ -1422,6 +1422,10 @@ main:has(.home) {
 .quote span {
   color: var(--muted);
 }
+.quote-rate {
+  margin-top: -8px;
+  font-size: 14px;
+}
 .quote-top {
   padding-top: 14px;
 }
