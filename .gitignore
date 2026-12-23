@@ -23,3 +23,8 @@ replay/cache-all/
 replay/cache-wk2/
 replay/cache-wk3/
 keeper/out/
+
+# python bytecode and the week four pull
+__pycache__/
+*.pyc
+replay/cache-wk4/
