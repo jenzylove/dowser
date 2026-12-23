@@ -5,11 +5,11 @@ import type { FeedCheck, FeedState } from '../lib/types';
 
 export const modeWord = (s: FeedState) => (s.mode === 'live' ? 'Live' : 'Watching');
 export const modeLine = (s: FeedState) =>
-  s.mode === 'live' ? 'The keeper trades the vault on chain.' : 'The keeper judges every launch and sends nothing yet.';
+  s.mode === 'live' ? 'Dowser is trading the vault right now.' : 'Dowser is checking every launch.';
 
 /** Why a check passed or failed, in words. */
 export function whyWords(c: FeedCheck, buyersBar = 50, pxBar = 1.5, mode: 'live' | 'watch' = 'live'): string {
-  if (c.pass) return mode === 'live' ? 'Passed. Bought.' : 'Passed. The keeper is only watching, so nothing was bought.';
+  if (c.pass) return mode === 'live' ? 'Passed. Bought.' : 'Passed while trading was paused, so nothing was bought.';
   const w = c.why.toLowerCase();
   if (w.includes('no trade')) return 'No trades by two minutes.';
   if (w.includes('buyer')) return `${c.buyers} buyers, needs ${buyersBar}.`;

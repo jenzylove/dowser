@@ -1,4 +1,5 @@
 import { Eyebrow } from '../components/Shell';
+import PositionRow from '../components/PositionRow';
 import { FeedNote, modeLine, modeWord, whyWords } from '../components/Live';
 import { useChecks, useFeedState, useNow, useRounds } from '../lib/data';
 import { ago, bar, clock, gain, hype, mult, num, tokenUrl, txUrl } from '../lib/format';
@@ -20,7 +21,7 @@ export default function Moves() {
   return (
     <>
       <section className="wrap page-head">
-        <Eyebrow>Moves</Eyebrow>
+        <Eyebrow>Trades</Eyebrow>
         <h1 className="h1">Every check. Every trade.</h1>
         <p className="lede">Each buy and each sale is a new Montra composite, linked to its transaction. Below them is every launch that reached the two minute check, passed or not.</p>
         {st && (
@@ -31,12 +32,23 @@ export default function Moves() {
         )}
       </section>
 
+      {st && st.positions.length > 0 && (
+        <section className="wrap block">
+          <h2 className="h3">Held now</h2>
+          <ol className="positions">
+            {st.positions.map((p) => (
+              <PositionRow key={p.token} p={p} s={st} now={now} />
+            ))}
+          </ol>
+        </section>
+      )}
+
       <section className="wrap block">
         <h2 className="h3">Trades</h2>
         <FeedNote load={r} />
-        {r.status === 'loading' && <p className="dim">Reading the keeper</p>}
+        {r.status === 'loading' && <p className="dim">Loading</p>}
         {r.status === 'ok' && !rounds.length && (
-          <p className="empty">No trade yet. {st?.mode === 'watch' ? 'The keeper is only watching, so nothing is sent.' : 'The first pass at two minutes shows here.'}</p>
+          <p className="empty">No trade yet. The next launch that passes the check shows here.</p>
         )}
         {rounds.length > 0 && (
           <ol className="trades">
@@ -76,10 +88,10 @@ export default function Moves() {
           </p>
         )}
         <FeedNote load={c} />
-        {c.status === 'loading' && <p className="dim">Reading the keeper</p>}
+        {c.status === 'loading' && <p className="dim">Loading</p>}
         {c.status === 'ok' && !checks.length && (
           <p className="empty">
-            No launch has reached the check yet{st ? `. The keeper started ${ago(st.startedAt, now)}` : ''}. Only launches with twelve buyers at forty seconds get this far.
+            No launch has reached the check yet{st ? `. Dowser started watching ${ago(st.startedAt, now)}` : ''}. Only launches with twelve buyers at forty seconds get this far.
           </p>
         )}
         {checks.length > 0 && (
@@ -109,7 +121,7 @@ export default function Moves() {
                   <span className={`ck-px ${x.px === null ? 'dim' : pOk ? '' : 'down'}`}>{x.px === null ? 'none' : mult(x.px)}</span>
                   <span className="ck-res">
                     <span className={`pill ${x.pass ? 'pill-pass' : ''}`}>{x.pass ? 'Passed' : 'Skipped'}</span>
-                    {whyWords(x, rule.buyers, rule.maxPx, st?.mode).replace(/^Passed\. /, '')}
+                    {whyWords(x, rule.buyers, rule.maxPx, st?.mode).replace(/^Passed\. /, '').replace(/^Passed while/, 'While')}
                   </span>
                   <span className="ck-time dim">{clock(x.at)}</span>
                 </div>

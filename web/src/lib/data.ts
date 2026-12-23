@@ -65,8 +65,8 @@ export function useNow(everyMs = 1000): number {
   return n;
 }
 
-export const FEED_DOWN = 'The keeper feed is not reachable right now.';
-export const FEED_LATE = 'The keeper feed stopped answering. These numbers are from its last answer.';
+export const FEED_DOWN = 'The live numbers are not reachable right now.';
+export const FEED_LATE = 'The live numbers stopped updating. These are from the last update.';
 
 export const ZERO = '0x0000000000000000000000000000000000000000';
 export const isLive = (a?: string | null) => Boolean(a && /^0x[0-9a-fA-F]{40}$/.test(a) && a.toLowerCase() !== ZERO);

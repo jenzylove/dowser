@@ -123,7 +123,7 @@ export function Footer() {
       <div className="wrap">
         <p className="foot-fine">
           <span>Meme coins can go to zero. This is not advice.</span>
-          <span>Runs on Elysium, chain 99901.</span>
+          <span>© 2026 Dowser</span>
         </p>
       </div>
       <p className="foot-word" aria-hidden="true">

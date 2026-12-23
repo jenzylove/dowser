@@ -99,7 +99,7 @@ export default function Demo() {
       <section className="wrap page-head">
         <Eyebrow>Check a coin</Eyebrow>
         <h1 className="h1">Put any Montra coin through the rule.</h1>
-        <p className="lede">Pick a coin. This page reads all of its real trades from Montra and judges it at two minutes exactly as the keeper does. If it passes, it plays the sale out trade by trade. No wallet needed.</p>
+        <p className="lede">Pick a coin. This page reads all of its real trades from Montra and judges it at two minutes exactly as Dowser does. If it passes, it plays the sale out trade by trade. No wallet needed.</p>
       </section>
       <section className="wrap demo">
         <div className="demo-pick">
@@ -212,7 +212,7 @@ export default function Demo() {
                     {run.replay?.noTrade && <p className="note">It passed, but nothing traded after two minutes, so there was nothing to buy.</p>}
                     <PathChart trades={run.trades} launchedAt={pick.launchedAt} rule={RULE} replay={run.replay} end={run.end} />
                     <p className="dim small">
-                      A replay of this coin's real trades from Montra, {num(run.trades.length)} of them, before fees. A live keeper reacts within seconds, so a real fill lands a little after the trade that triggers it. Read{' '}
+                      A replay of this coin's real trades from Montra, {num(run.trades.length)} of them, before fees. Live, Dowser reacts within seconds, so a real fill lands a little after the trade that triggers it. Read{' '}
                       {when(run.readAt)}.
                     </p>
                   </div>

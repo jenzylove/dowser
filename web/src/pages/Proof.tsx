@@ -27,7 +27,7 @@ function Week({ w }: { w: ProofWeek }) {
         </div>
         {w.rows.map((r) => (
           <div key={r.fill} className="wk-row" role="row">
-            <span className="wk-fill">{r.fill}</span>
+            <span className="wk-fill">{r.fill.replace(/^Keeper/, "Dowser")}</span>
             <span data-k="Trades">{num(r.trades)}</span>
             <span data-k="Mean" className={`wk-mean ${r.mean >= 1 ? 'up' : 'down'}`}>
               {mult(r.mean, 3)} <em>{gain(r.mean)}</em>
@@ -148,7 +148,7 @@ export default function Proof() {
           {d.exit && (
             <section className="wrap block">
               <h2 className="h3">The exit drill</h2>
-              <p className="proof-big">Leaving does not need the keeper.</p>
+              <p className="proof-big">Leaving does not need Dowser to be running.</p>
               <p className="lede">{d.exit.note}</p>
               <ol className="txs">
                 <li>
