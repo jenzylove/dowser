@@ -86,6 +86,7 @@ describe("plan", () => {
     expect(s.seed.paths[0]).toHaveLength(1);
     expect(s.seed.paths[1]).toHaveLength(0);
     expect(s.seed.symbol).toBe("DWSR2");
+    expect(s.seed.name).toBe("Dowser Round 2");
   });
 
   it("buy: refuses a sixth position and a coin already held", () => {

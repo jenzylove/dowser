@@ -117,7 +117,7 @@ function seedOf(round: number, needs: Holding[], coins: Map<string, Coin>): { se
     return [c.key];
   });
   return {
-    seed: { name: `Dowser ${round}`, symbol: `DWSR${round}`, assets: sorted.map((h) => h.asset), units, paths },
+    seed: { name: `Dowser Round ${round}`, symbol: `DWSR${round}`, assets: sorted.map((h) => h.asset), units, paths },
     // seed buys pay pool fees and move price a little: send a margin, the desk refunds the rest
     seedValue: (value * 13n) / 10n + 10n ** 12n,
   };
