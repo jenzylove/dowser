@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CoinFace } from '../components/Coin';
 import PathChart from '../components/PathChart';
-import BrandMark from '../components/BrandMark';
-import { Kicker } from '../components/Shell';
+import { Eyebrow } from '../components/Shell';
 import { age, bar, dur, gain, mult, num, short, tokenUrl, when } from '../lib/format';
 import * as montra from '../lib/montra';
 import { checkEntry, replayExit, RULE, type EntryCheck, type Replay, type Trade } from '../lib/rule';
@@ -25,14 +24,16 @@ function Gauge({ label, value, bar: line, fmt, fmtBar, good, max }: { label: str
   const f = (x: number) => Math.min(100, (x / max) * 100);
   return (
     <div className={`gauge ${good ? 'is-good' : 'is-bad'}`}>
-      <p className="gauge-lbl mono">{label}</p>
-      <p className="gauge-val display">{fmt(value)}</p>
+      <p className="gauge-lbl">{label}</p>
+      <p className="gauge-val">{fmt(value)}</p>
       <div className="gauge-track">
         <i className="gauge-fill" style={{ width: `${f(value)}%` }} />
         <b className="gauge-bar" style={{ left: `${f(line)}%` }}>
-          <span className="mono">{good ? 'passes' : 'misses'} the bar of {(fmtBar || fmt)(line)}</span>
         </b>
       </div>
+      <p className="gauge-say">
+        {good ? 'Passes' : 'Misses'} the bar of {(fmtBar || fmt)(line)}
+      </p>
     </div>
   );
 }
@@ -95,34 +96,34 @@ export default function Demo() {
 
   return (
     <>
-      <section className="page page-head">
-        <Kicker n="Check a coin">No wallet needed</Kicker>
-        <h1 className="display h1">Put any Montra coin through the rule.</h1>
-        <p className="lede">Pick a coin. This page reads all of its real trades from Montra and judges it at two minutes exactly as the keeper does. If it passes, it plays the sale out trade by trade.</p>
+      <section className="wrap page-head">
+        <Eyebrow>Check a coin</Eyebrow>
+        <h1 className="h1">Put any Montra coin through the rule.</h1>
+        <p className="lede">Pick a coin. This page reads all of its real trades from Montra and judges it at two minutes exactly as the keeper does. If it passes, it plays the sale out trade by trade. No wallet needed.</p>
       </section>
-      <section className="section demo">
+      <section className="wrap demo">
         <div className="demo-pick">
-          <p className="demo-step mono">
+          <p className="demo-step">
             <span>1</span> Pick a coin
           </p>
           <label className="search">
             <span className="sr">Search Montra coins</span>
             <svg viewBox="0 0 24 24" aria-hidden>
-              <path d="M5 3 L12 13 L19 3 M12 13 V17" />
-              <ellipse cx="12" cy="20.5" rx="5" ry="1.4" />
+              <circle cx="10.5" cy="10.5" r="6.5" />
+              <path d="M15.5 15.5 L21 21" />
             </svg>
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, symbol or address" autoComplete="off" spellCheck={false} />
           </label>
-          <p className="mono dim small">{q.trim() ? 'Matches, live from Montra' : 'Busiest right now, live from Montra'}</p>
+          <p className="dim small">{q.trim() ? 'Matches, live from Montra' : 'Busiest right now, live from Montra'}</p>
           {listErr && <p className="note">Montra's list could not be read just now. Try again in a minute.</p>}
           <ul className="pick-list">
             {list?.map((t) => (
               <li key={t.address}>
                 <button className={pick?.address === t.address ? 'is-on' : ''} onClick={() => setPick(t)}>
                   <CoinFace symbol={t.symbol} imageUrl={t.imageUrl} size={28} />
-                  <span className="pick-sym mono">{t.symbol}</span>
+                  <span className="pick-sym">{t.symbol}</span>
                   <span className="pick-name">{t.name}</span>
-                  <span className="pick-h mono dim">{age(t.launchedAt)} old</span>
+                  <span className="pick-h dim">{age(t.launchedAt)} old</span>
                 </button>
               </li>
             ))}
@@ -133,16 +134,16 @@ export default function Demo() {
         <div className="demo-panel" ref={panel}>
           {!pick ? (
             <div className="demo-empty">
-              <BrandMark className="demo-empty-art" live />
-              <p className="serif">Pick a coin to start.</p>
+              <p>Pick a coin to start.</p>
+              <p className="dim">Its buyers, its price and the verdict show here.</p>
             </div>
           ) : (
             <article className="reading" key={pick.address}>
               <header className="reading-head">
                 <CoinFace symbol={pick.symbol} imageUrl={pick.imageUrl} size={52} />
                 <div>
-                  <h2 className="display">{pick.symbol}</h2>
-                  <p className="mono dim small">
+                  <h2>{pick.symbol}</h2>
+                  <p className="dim small">
                     {pick.name}, {short(pick.address)}, launched {when(pick.launchedAt)}.{' '}
                     <a href={tokenUrl(pick.address)} target="_blank" rel="noreferrer">
                       Montra page
@@ -152,19 +153,19 @@ export default function Demo() {
               </header>
               {!hypeQuoted && <p className="note">This coin trades against {pick.quote?.symbol}, not HYPE. Dowser only buys HYPE coins, so read this as context.</p>}
 
-              {run.status === 'young' && <p className="verdict serif">This coin is not two minutes old yet. Its check lands at {when(run.at)}.</p>}
+              {run.status === 'young' && <p className="verdict">This coin is not two minutes old yet. Its check lands at {when(run.at)}.</p>}
               {run.status === 'failed' && <p className="note">Montra's trades for this coin could not be read just now. Try again in a minute.</p>}
               {run.status === 'reading' && (
                 <div className="reading-wait">
-                  <span className="dot-live" />
-                  <p className="mono">Reading every trade from launch{run.n ? `, ${num(run.n)} so far` : ''}</p>
+                  <span className="dot" />
+                  <p>Reading every trade from launch{run.n ? `, ${num(run.n)} so far` : ''}</p>
                 </div>
               )}
 
               {run.status === 'done' && (
                 <>
                   <div className="demo-block">
-                    <p className="demo-step mono">
+                    <p className="demo-step">
                       <span>2</span> Two minutes after launch
                     </p>
                     <div className="gauges">
@@ -179,24 +180,24 @@ export default function Demo() {
                         max={RULE.maxPx * 2}
                       />
                     </div>
-                    <p className={`verdict serif ${run.entry.pass ? 'verdict-pass' : ''}`}>
+                    <p className={`verdict ${run.entry.pass ? 'verdict-pass' : ''}`}>
                       {run.entry.pass
                         ? 'Passes. Dowser would buy it.'
                         : run.entry.reason === 'no trades'
                           ? 'No trades in its first two minutes. Dowser would skip it.'
                           : run.entry.buyers < RULE.buyers
-                            ? `Skipped. Only ${run.entry.buyers} different buyers by two minutes; the rule wants ${RULE.buyers}.`
-                            : `Skipped. It was already ${mult(run.entry.lastPrice / run.entry.firstPrice)} its first trade; the rule stops at ${bar(RULE.maxPx)}. Too late to buy.`}
+                            ? `Skipped. Only ${run.entry.buyers} different buyers by two minutes. The rule wants ${RULE.buyers}.`
+                            : `Skipped. It was already ${mult(run.entry.lastPrice / run.entry.firstPrice)} its first trade. The rule stops at ${bar(RULE.maxPx)}, so it was too late to buy.`}
                     </p>
                   </div>
 
                   <div className="demo-block">
-                    <p className="demo-step mono">
+                    <p className="demo-step">
                       <span>3</span> {run.entry.pass ? 'The sale' : 'What happened next, for context'}
                     </p>
                     {run.replay?.exit && (
                       <p className="result-big">
-                        <b className={`display ${(run.replay.mult ?? 1) >= 1 ? 'water' : 'dust'}`}>{mult(run.replay.mult)}</b>
+                        <b className={(run.replay.mult ?? 1) >= 1 ? 'up' : 'down'}>{mult(run.replay.mult)}</b>
                         <span>
                           Sold {dur(run.replay.exit.t - run.replay.entry!.t)} after the buy, because {reasonWord[run.replay.exit.reason]}. That is {gain(run.replay.mult)} before fees.
                         </span>
@@ -204,13 +205,13 @@ export default function Demo() {
                     )}
                     {run.replay?.open && (
                       <p className="result-big">
-                        <b className="display">{mult(run.replay.mult)}</b>
+                        <b>{mult(run.replay.mult)}</b>
                         <span>Still inside its six hours with no exit hit. This is where it stands now, before fees.</span>
                       </p>
                     )}
                     {run.replay?.noTrade && <p className="note">It passed, but nothing traded after two minutes, so there was nothing to buy.</p>}
                     <PathChart trades={run.trades} launchedAt={pick.launchedAt} rule={RULE} replay={run.replay} end={run.end} />
-                    <p className="mono dim small">
+                    <p className="dim small">
                       A replay of this coin's real trades from Montra, {num(run.trades.length)} of them, before fees. A live keeper reacts within seconds, so a real fill lands a little after the trade that triggers it. Read{' '}
                       {when(run.readAt)}.
                     </p>

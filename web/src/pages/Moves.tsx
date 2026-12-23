@@ -1,10 +1,11 @@
-import { Kicker } from '../components/Shell';
+import { Eyebrow } from '../components/Shell';
 import { FeedNote, modeLine, modeWord, whyWords } from '../components/Live';
 import { useChecks, useFeedState, useNow, useRounds } from '../lib/data';
 import { ago, bar, clock, gain, hype, mult, num, tokenUrl, txUrl } from '../lib/format';
 import { RULE } from '../lib/rule';
 
-const reasonWord: Record<string, string> = { target: 'hit the target', floor: 'hit the floor', trail: 'trailing stop', time: 'six hours up' };
+const reasonWord: Record<string, string> = { target: 'hit the target', floor: 'hit the floor', trail: 'fell from its peak', time: 'six hours up' };
+const kindWord: Record<string, string> = { buy: 'Bought', sell: 'Sold', 'trial buy': 'Trial buy', 'trial sell': 'Trial sale' };
 
 export default function Moves() {
   const s = useFeedState();
@@ -18,47 +19,47 @@ export default function Moves() {
   const passed = checks.filter((x) => x.pass).length;
   return (
     <>
-      <section className="page page-head">
-        <Kicker n="Moves">The live audit trail</Kicker>
-        <h1 className="display h1">Every check. Every trade.</h1>
-        <p className="lede">Each buy and each sale is a new Montra composite, linked to its transaction. Below them, every launch that reached the two minute check, pass or not.</p>
+      <section className="wrap page-head">
+        <Eyebrow>Moves</Eyebrow>
+        <h1 className="h1">Every check. Every trade.</h1>
+        <p className="lede">Each buy and each sale is a new Montra composite, linked to its transaction. Below them is every launch that reached the two minute check, passed or not.</p>
         {st && (
-          <p className={`mode-line mono hs-${st.mode}`}>
-            <span className="dot-live" /> {modeWord(st)}. {modeLine(st)}
+          <p className="status">
+            <span className={`dot${st.mode === 'live' ? '' : ' dot-idle'}`} />
+            <b>{modeWord(st)}.</b> {modeLine(st)}
           </p>
         )}
       </section>
 
-      <section className="section moves-sec">
-        <h2 className="display h2">Trades</h2>
+      <section className="wrap block">
+        <h2 className="h3">Trades</h2>
         <FeedNote load={r} />
+        {r.status === 'loading' && <p className="dim">Reading the keeper</p>}
         {r.status === 'ok' && !rounds.length && (
-          <p className="empty serif">
-            No trade yet. {st?.mode === 'watch' ? 'The keeper is watching, so nothing is sent.' : 'The first pass at two minutes shows here.'}
-          </p>
+          <p className="empty">No trade yet. {st?.mode === 'watch' ? 'The keeper is only watching, so nothing is sent.' : 'The first pass at two minutes shows here.'}</p>
         )}
         {rounds.length > 0 && (
           <ol className="trades">
             {rounds.map((x) => {
               const sell = x.kind.includes('sell');
               return (
-                <li key={`${x.round}${x.tx}`} className={`trade ${sell ? 'is-sell' : 'is-buy'}${x.kind.startsWith('trial') ? ' is-trial' : ''}`}>
-                  <span className="tr-round mono">#{x.round}</span>
-                  <span className="tr-kind mono">{x.kind}</span>
-                  <a className="tr-sym display" href={tokenUrl(x.token)} target="_blank" rel="noreferrer">
+                <li key={`${x.round}${x.tx}`} className="trade">
+                  <span className="tr-round">Round {x.round}</span>
+                  <span className={`pill ${sell ? '' : 'pill-pass'}`}>{kindWord[x.kind] || x.kind}</span>
+                  <a className="tr-sym" href={tokenUrl(x.token)} target="_blank" rel="noreferrer">
                     {x.symbol}
                   </a>
-                  <span className="tr-hype mono">
+                  <span className="tr-hype">
                     {sell ? 'got ' : 'spent '}
                     {hype(x.hype)}
                   </span>
-                  <span className={`tr-mult mono ${sell ? ((x.mult ?? 1) >= 1 ? 'water' : 'dust') : 'dim'}`}>
-                    {sell && x.mult !== undefined ? `${mult(x.mult)} ${gain(x.mult, 0)}` : ''}
+                  <span className={`tr-mult ${sell ? ((x.mult ?? 1) >= 1 ? 'up' : 'down') : ''}`}>
+                    {sell && x.mult !== undefined ? `${mult(x.mult)}, ${gain(x.mult, 0)}` : ''}
+                    {sell && x.reason ? <em>{reasonWord[x.reason] || x.reason}</em> : null}
                   </span>
-                  <span className="tr-why">{sell && x.reason ? reasonWord[x.reason] || x.reason : ''}</span>
-                  <span className="tr-when mono dim">{ago(x.at, now)}</span>
-                  <a className="tr-tx mono" href={txUrl(x.tx)} target="_blank" rel="noreferrer">
-                    tx
+                  <span className="tr-when dim">{ago(x.at, now)}</span>
+                  <a className="tr-tx" href={txUrl(x.tx)} target="_blank" rel="noreferrer">
+                    Transaction
                   </a>
                 </li>
               );
@@ -67,46 +68,50 @@ export default function Moves() {
         )}
       </section>
 
-      <section className="section checks-sec">
-        <div className="checks-head">
-          <h2 className="display h2">Two minute checks</h2>
-          {checks.length > 0 && (
-            <p className="mono dim">
-              {num(checks.length)} shown, {num(passed)} passed. The bars: {rule.buyers} buyers, at most {bar(rule.maxPx)}.
-            </p>
-          )}
-        </div>
+      <section className="wrap block">
+        <h2 className="h3">Two minute checks</h2>
+        {checks.length > 0 && (
+          <p className="dim block-sub">
+            {num(checks.length)} shown, {num(passed)} passed. To pass, a launch needs {rule.buyers} buyers and a price of at most {bar(rule.maxPx)} its first trade.
+          </p>
+        )}
         <FeedNote load={c} />
+        {c.status === 'loading' && <p className="dim">Reading the keeper</p>}
         {c.status === 'ok' && !checks.length && (
-          <p className="empty serif">
-            No launch has reached the check yet{st ? `; the keeper started ${ago(st.startedAt, now)}` : ''}. Only launches with twelve buyers at forty seconds get this far.
+          <p className="empty">
+            No launch has reached the check yet{st ? `. The keeper started ${ago(st.startedAt, now)}` : ''}. Only launches with twelve buyers at forty seconds get this far.
           </p>
         )}
         {checks.length > 0 && (
           <div className="checks" role="table" aria-label="Two minute checks">
-            <div className="ck ck-head mono" role="row">
-              <span>Time, UTC</span>
+            <div className="ck ck-head" role="row">
               <span>Coin</span>
               <span>Buyers</span>
               <span>Price</span>
               <span>Result</span>
+              <span>Time, UTC</span>
             </div>
             {checks.map((x, i) => {
               const bOk = x.buyers >= rule.buyers;
               const pOk = x.px !== null && x.px <= rule.maxPx;
               return (
-                <div key={i} role="row" className={`ck ${x.pass ? 'is-pass' : ''}`}>
-                  <span className="mono dim">{clock(x.at)}</span>
-                  <a className="ck-sym mono" href={tokenUrl(x.token)} target="_blank" rel="noreferrer">
+                <div key={i} role="row" className="ck">
+                  <a className="ck-sym" href={tokenUrl(x.token)} target="_blank" rel="noreferrer">
                     {x.symbol}
                   </a>
-                  <span className="ck-gauge">
-                    <i className={bOk ? 'ok' : ''} style={{ width: `${Math.min(100, (x.buyers / (rule.buyers * 2)) * 100)}%` }} />
-                    <b className="ck-bar" style={{ left: '50%' }} />
-                    <em className="mono">{x.buyers}</em>
+                  <span className="ck-buyers">
+                    <b className={bOk ? '' : 'down'}>{x.buyers}</b>
+                    <span className="ck-gauge" aria-hidden>
+                      <i className={bOk ? 'ok' : ''} style={{ width: `${Math.min(100, (x.buyers / (rule.buyers * 2)) * 100)}%` }} />
+                      <u />
+                    </span>
                   </span>
-                  <span className={`ck-px mono ${x.px === null ? 'dim' : pOk ? '' : 'warn-text'}`}>{x.px === null ? 'none' : mult(x.px)}</span>
-                  <span className={`ck-res ${x.pass ? 'water' : ''}`}>{whyWords(x, rule.buyers, rule.maxPx, st?.mode)}</span>
+                  <span className={`ck-px ${x.px === null ? 'dim' : pOk ? '' : 'down'}`}>{x.px === null ? 'none' : mult(x.px)}</span>
+                  <span className="ck-res">
+                    <span className={`pill ${x.pass ? 'pill-pass' : ''}`}>{x.pass ? 'Passed' : 'Skipped'}</span>
+                    {whyWords(x, rule.buyers, rule.maxPx, st?.mode).replace(/^Passed\. /, '')}
+                  </span>
+                  <span className="ck-time dim">{clock(x.at)}</span>
                 </div>
               );
             })}

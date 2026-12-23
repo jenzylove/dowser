@@ -151,7 +151,7 @@ export default function PathChart({ trades, launchedAt, rule, replay, end, heigh
         {ex && (
           <g transform={`translate(${x(ex.t)},${y(ex.price / base)})`} className={`pc-mk pc-mk-exit pc-${(replay?.mult ?? 1) >= 1 ? 'up' : 'down'}`}>
             <circle r={7} />
-            <text x={x(ex.t) > W - 190 ? -12 : 12} y={-12} textAnchor={x(ex.t) > W - 190 ? 'end' : 'start'}>
+            <text x={x(ex.t) > W - 190 ? -12 : 12} y={narrow ? 24 : -12} textAnchor={x(ex.t) > W - 190 ? 'end' : 'start'}>
               sold, {reasonWord[ex.reason]}
             </text>
           </g>
@@ -171,7 +171,7 @@ export default function PathChart({ trades, launchedAt, rule, replay, end, heigh
       {hoverPt && (
         <div className="pc-tip mono" style={{ left: `${(x(hoverPt.t) / W) * 100}%` }}>
           <div>{dur(hoverPt.t - launchedAt)} after launch</div>
-          <div className="water">{mult(hoverPt.price / base)} {e ? 'of the buy price' : 'of the price at two minutes'}</div>
+          <div className="up">{mult(hoverPt.price / base)} {e ? 'of the buy price' : 'of the price at two minutes'}</div>
         </div>
       )}
     </div>

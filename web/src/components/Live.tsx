@@ -9,7 +9,7 @@ export const modeLine = (s: FeedState) =>
 
 /** Why a check passed or failed, in words. */
 export function whyWords(c: FeedCheck, buyersBar = 50, pxBar = 1.5, mode: 'live' | 'watch' = 'live'): string {
-  if (c.pass) return mode === 'live' ? 'Passed. Bought.' : 'Passed. Watching only, so nothing was bought.';
+  if (c.pass) return mode === 'live' ? 'Passed. Bought.' : 'Passed. The keeper is only watching, so nothing was bought.';
   const w = c.why.toLowerCase();
   if (w.includes('no trade')) return 'No trades by two minutes.';
   if (w.includes('buyer')) return `${c.buyers} buyers, needs ${buyersBar}.`;

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { formatUnits, parseEther, type Address } from 'viem';
-import { Kicker } from '../components/Shell';
+import { Eyebrow } from '../components/Shell';
 import { FeedNote, modeLine, modeWord } from '../components/Live';
 import { CONTRACTS, FEED_DOWN, isLive, useFeedState, useNow } from '../lib/data';
 import { addrUrl, ago, bar, dur, hype, mult, pct, short, tokenUrl, txUrl } from '../lib/format';
-import { connect, hasWallet, plainError, publicClient, walletClient } from '../lib/chain';
+import { plainError, publicClient, walletClient } from '../lib/chain';
+import { useWallet } from '../lib/wallet';
 import { compositeAbi, vaultAbi } from '../lib/vault';
 import { buyWithHype } from '../lib/buy';
 import type { FeedPosition, FeedState } from '../lib/types';
@@ -22,61 +23,59 @@ function PositionRow({ p, s, now }: { p: FeedPosition; s: FeedState; now: number
   const toStop = p.price > 0 ? 1 - p.exitLine / p.price : 0;
   return (
     <li className="pos">
-      <div className="pos-id">
-        <a className="pos-sym display" href={tokenUrl(p.token)} target="_blank" rel="noreferrer">
+      <div className="pos-top">
+        <a className="pos-sym" href={tokenUrl(p.token)} target="_blank" rel="noreferrer">
           {p.symbol}
         </a>
-        <p className="mono dim small">
-          bought {ago(p.entryAt, now)}, {hype(p.spendHype)} in, worth {hype(p.valueHype)}
-        </p>
+        <span className={`pos-mult ${m >= 1 ? 'up' : 'down'}`}>{mult(m)}</span>
       </div>
-      <div className={`pos-mult mono ${m >= 1 ? 'water' : 'dust'}`}>{mult(m)}</div>
+      <p className="dim small">
+        Bought {ago(p.entryAt, now)}. {hype(p.spendHype)} in, worth {hype(p.valueHype)} now.
+      </p>
       <div className="pos-scale" aria-label={`${p.symbol} at ${mult(m)} of the buy price`}>
         <i className="ps-track" />
-        <i className="ps-zone" style={{ left: `${at(Math.max(lo, stopM), lo, hi)}%`, width: `${at(Math.max(peakM, 1), lo, hi) - at(Math.max(lo, stopM), lo, hi)}%` }} />
-        <span className="ps-mk ps-floor" style={{ left: '0%' }}>
-          <b>floor {bar(lo)}</b>
+        <i className="ps-tick" style={{ left: `${at(1, lo, hi)}%` }} />
+        <i className="ps-stop" style={{ left: `${at(Math.max(lo, stopM), lo, hi)}%` }} />
+        <i className="ps-now" style={{ left: `${at(Math.max(lo, Math.min(hi, m)), lo, hi)}%` }} />
+        <span className="ps-lbl" style={{ left: '0%' }}>
+          sell at {bar(lo)}
         </span>
-        <span className="ps-mk ps-entry" style={{ left: `${at(1, lo, hi)}%` }}>
-          <b>buy</b>
+        <span className="ps-lbl ps-mid" style={{ left: `${at(1, lo, hi)}%` }}>
+          buy price
         </span>
-        <span className="ps-mk ps-stop" style={{ left: `${at(Math.max(lo, stopM), lo, hi)}%` }}>
-          <b>stop {mult(stopM)}</b>
+        <span className="ps-lbl ps-end" style={{ left: '100%' }}>
+          sell at {bar(hi)}
         </span>
-        <span className="ps-mk ps-peak" style={{ left: `${at(Math.max(lo, peakM), lo, hi)}%` }}>
-          <b>peak {mult(peakM)}</b>
-        </span>
-        <span className="ps-mk ps-target" style={{ left: '100%' }}>
-          <b>target {bar(hi)}</b>
-        </span>
-        <span className="ps-now" style={{ left: `${at(Math.max(lo, Math.min(hi, m)), lo, hi)}%` }} />
       </div>
-      <dl className="pos-dist mono">
+      <dl className="pos-dist">
         <div>
-          <dt>To the stop</dt>
-          <dd>{toStop > 0 ? `${pct(toStop, 0)} fall` : 'at it'}</dd>
+          <dt>Peak so far</dt>
+          <dd>{mult(peakM)}</dd>
+        </div>
+        <div>
+          <dt>Sells if it falls to</dt>
+          <dd>
+            {mult(Math.max(lo, stopM))}
+            <em>{toStop > 0 ? `${pct(toStop, 0)} below now` : 'it is there'}</em>
+          </dd>
         </div>
         <div>
           <dt>To the target</dt>
           <dd>{m < hi ? `${mult(hi / m)} more` : 'reached'}</dd>
         </div>
         <div>
-          <dt>To the floor</dt>
-          <dd>{m > lo ? `${pct(1 - lo / m, 0)} fall` : 'reached'}</dd>
-        </div>
-        <div>
           <dt>Time left</dt>
           <dd>{dur(left)}</dd>
         </div>
       </dl>
-      <i className="pos-time" style={{ width: `${(left / s.rule.holdMs) * 100}%` }} aria-hidden />
     </li>
   );
 }
 
 function Wallet({ s }: { s?: FeedState }) {
   const vault = (s?.contracts.vault && isLive(s.contracts.vault) ? s.contracts.vault : CONTRACTS.vault) as Address;
-  const [me, setMe] = useState<Address | null>(null);
+  const w = useWallet();
+  const me = w.me;
   const [bal, setBal] = useState<{ raw: bigint; dec: number } | null>(null);
   const [amt, setAmt] = useState('0.01');
   const [busy, setBusy] = useState<'' | 'in' | 'out'>('');
@@ -100,11 +99,7 @@ function Wallet({ s }: { s?: FeedState }) {
 
   const join = async () => {
     setMsg(null);
-    try {
-      setMe(await connect());
-    } catch (e) {
-      setMsg({ tone: 'warn', text: plainError(e) });
-    }
+    await w.connect();
   };
 
   const deposit = async () => {
@@ -157,41 +152,35 @@ function Wallet({ s }: { s?: FeedState }) {
 
   return (
     <div className="wallet">
-      <h3 className="display">In and out</h3>
-      <p className="dim">No owner, no fee, no pause. You can take your share out at any time, even if the keeper stops.</p>
+      <h2 className="wallet-title">Put in HYPE, get DOWSER</h2>
+      <p className="wallet-sub">No fee, no lock, no owner. Take your share out any time, even if the keeper stops.</p>
       {!me ? (
-        <button className="btn btn-water wide" onClick={join} disabled={!hasWallet()}>
-          {hasWallet() ? 'Connect wallet' : 'No wallet in this browser'}
-        </button>
+        <>
+          <button className="btn wide" onClick={join} disabled={w.busy}>
+            {w.busy ? 'Check your wallet' : 'Connect wallet'}
+          </button>
+          {w.error && <p className="note">{w.error}</p>}
+        </>
       ) : (
         <>
-          <p className="wallet-me mono">
-            {short(me)}
-            <span>
-              {bal ? (
-                <>
-                  <b>{Number(formatUnits(bal.raw, bal.dec)).toLocaleString('en-US', { maximumFractionDigits: 4 })}</b> DOWSER
-                </>
-              ) : (
-                'reading'
-              )}
-            </span>
+          <p className="wallet-me">
+            <span>{short(me)}</span>
+            <span>{bal ? <b>{Number(formatUnits(bal.raw, bal.dec)).toLocaleString('en-US', { maximumFractionDigits: 4 })} DOWSER</b> : 'Reading your balance'}</span>
           </p>
-          <div className="wallet-act">
-            <label className="amount">
-              <input value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" aria-label="HYPE to put in" />
-              <span className="mono">HYPE</span>
-            </label>
-            <button className="btn btn-water" onClick={deposit} disabled={!!busy}>
-              {busy === 'in' ? 'Waiting for the chain' : 'Put in'}
-            </button>
-          </div>
-          <button className="btn wide" onClick={withdraw} disabled={!!busy || !bal || bal.raw === 0n}>
-            {busy === 'out' ? 'Waiting for the chain' : 'Take all out, in kind'}
+          <label className="amount">
+            <input value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" aria-label="HYPE to put in" />
+            <span>HYPE</span>
+          </label>
+          <button className="btn wide" onClick={deposit} disabled={!!busy}>
+            {busy === 'in' ? 'Waiting for the chain' : 'Put in'}
           </button>
-          <p className="mono dim small">Taking out in kind sends you your share of the cash and of each coin as it is, with no swap.</p>
+          <button className="btn btn-line wide" onClick={withdraw} disabled={!!busy || !bal || bal.raw === 0n}>
+            {busy === 'out' ? 'Waiting for the chain' : 'Take all out'}
+          </button>
+          <p className="wallet-fine">Taking out sends you your share of the cash and of each coin as it is, with no swap.</p>
         </>
       )}
+      {!msg && w.error && <p className="note note-warn">{w.error}</p>}
       {msg && (
         <p className={`note ${msg.tone === 'warn' ? 'note-warn' : ''}`}>
           {msg.text}{' '}
@@ -211,45 +200,66 @@ export default function Vault() {
   const now = useNow(1000);
   const st = s.status === 'ok' ? s.data : undefined;
   const slots = st ? Array.from({ length: 5 }, (_, i) => st.positions[i]) : [];
+  const vault = st?.contracts.vault && isLive(st.contracts.vault) ? st.contracts.vault : CONTRACTS.vault;
   return (
     <>
-      <section className="page page-head vault-head">
-        <Kicker n="Vault">{st ? `${modeWord(st)}. ${modeLine(st)}` : 'DOWSER'}</Kicker>
-        <h1 className="display h1">{st ? <>Round {st.round}.</> : 'The vault.'}</h1>
+      <section className="wrap page-head">
+        <Eyebrow>The vault</Eyebrow>
+        <h1 className="h1">{st ? `Round ${st.round}.` : 'The vault.'}</h1>
         {st && (
           <p className="lede">
             {st.positions.length
-              ? `Holding ${st.positions.length} of 5 coins and cash, as one Montra composite.`
-              : 'All cash right now, as one Montra composite. It buys the next launch that passes the two minute check.'}{' '}
-            <a href={addrUrl(st.composite)} target="_blank" rel="noreferrer" className="mono small">
-              Composite {short(st.composite)}
-            </a>
+              ? `The vault holds ${st.positions.length} of 5 coins plus cash, as one Montra composite.`
+              : 'The vault is all cash right now, held as one Montra composite. It buys the next launch that passes the two minute check.'}
+          </p>
+        )}
+        {st && (
+          <p className="status">
+            <span className={`dot${st.mode === 'live' ? '' : ' dot-idle'}`} />
+            <b>{modeWord(st)}.</b> {modeLine(st)}
           </p>
         )}
         {s.status === 'ok' && <FeedNote load={s} />}
-        {s.status === 'loading' && <p className="mono dim">Reading the keeper</p>}
+        {s.status === 'loading' && <p className="dim">Reading the keeper</p>}
       </section>
 
-      <section className="section vault-body">
+      <section className="wrap vault-grid">
+        <aside className="vault-side">
+          <Wallet s={st} />
+          <p className="dim small vault-addr">
+            DOWSER is the vault's own token, at{' '}
+            <a href={addrUrl(vault)} target="_blank" rel="noreferrer">
+              {short(vault)}
+            </a>
+            {st && (
+              <>
+                . This round's composite is{' '}
+                <a href={addrUrl(st.composite)} target="_blank" rel="noreferrer">
+                  {short(st.composite)}
+                </a>
+              </>
+            )}
+            .
+          </p>
+        </aside>
         <div className="vault-main">
           {st && (
-            <dl className="nav-figs">
-              <div>
-                <dt className="mono">Value, all in</dt>
-                <dd className="display">{hype(st.vault.navHype)}</dd>
-              </div>
-              <div>
-                <dt className="mono">Cash</dt>
-                <dd className="display">{hype(st.vault.cashHype)}</dd>
-              </div>
-              <div>
-                <dt className="mono">In coins</dt>
-                <dd className="display">{hype(Math.max(0, st.vault.navHype - st.vault.cashHype))}</dd>
-              </div>
-            </dl>
-          )}
-          {st && (
             <>
+              <dl className="figs figs-3">
+                <div>
+                  <dt>Total value</dt>
+                  <dd>{hype(st.vault.navHype)}</dd>
+                </div>
+                <div>
+                  <dt>Cash</dt>
+                  <dd>{hype(st.vault.cashHype)}</dd>
+                </div>
+                <div>
+                  <dt>In coins</dt>
+                  <dd>{hype(Math.max(0, st.vault.navHype - st.vault.cashHype))}</dd>
+                </div>
+              </dl>
+              <h2 className="h3">The five slots</h2>
               <div className="slots" aria-label="Five slots">
                 {slots.map((p, i) => (
                   <span key={i} className={p ? 'is-full' : ''}>
@@ -257,7 +267,7 @@ export default function Vault() {
                   </span>
                 ))}
               </div>
-              <h2 className="display h3">Open coins</h2>
+              <h2 className="h3">Coins held</h2>
               {st.positions.length ? (
                 <ol className="positions">
                   {st.positions.map((p) => (
@@ -265,44 +275,32 @@ export default function Vault() {
                   ))}
                 </ol>
               ) : (
-                <p className="empty serif">
-                  No coin is held right now. {st.mode === 'watch' ? 'The keeper is watching, so it buys nothing yet.' : 'The next pass at two minutes fills a slot.'}
-                </p>
+                <p className="empty">No coin is held right now. {st.mode === 'watch' ? 'The keeper is only watching, so it buys nothing yet.' : 'The next pass at two minutes fills a slot.'}</p>
               )}
-              <h2 className="display h3">Being recorded now</h2>
+              <h2 className="h3">Being recorded now</h2>
               {st.recording.length ? (
-                <ul className="recs mono">
+                <ul className="recs">
                   {st.recording.map((r) => {
                     const age = now - r.launchedAt;
                     return (
                       <li key={r.token}>
-                        <span className="rec-dot" />
                         <b>{r.symbol}</b>
                         <span>{r.buyers} buyers at forty seconds</span>
                         <span className="rec-age">
                           <i style={{ width: `${Math.min(100, (age / st.rule.checkMs) * 100)}%` }} />
-                          {age < st.rule.checkMs ? `${dur(age)} old, check in ${dur(st.rule.checkMs - age)}` : `${dur(age)} old`}
                         </span>
+                        <span className="dim">{age < st.rule.checkMs ? `check in ${dur(st.rule.checkMs - age)}` : `${dur(age)} old`}</span>
                       </li>
                     );
                   })}
                 </ul>
               ) : (
-                <p className="empty serif">Nothing is being recorded this second. A launch with twelve buyers at forty seconds starts a record.</p>
+                <p className="empty">Nothing is being recorded this second. A launch with twelve buyers at forty seconds starts a record.</p>
               )}
             </>
           )}
-          {s.status === 'down' && <p className="empty serif">{FEED_DOWN} The vault itself is on chain and you can still take your share out.</p>}
+          {s.status === 'down' && <p className="empty">{FEED_DOWN} The vault itself is on chain and you can still take your share out.</p>}
         </div>
-        <aside className="vault-side">
-          <Wallet s={st} />
-          <p className="mono dim small vault-addr">
-            DOWSER is the vault's own token, at{' '}
-            <a href={addrUrl(st?.contracts.vault || CONTRACTS.vault)} target="_blank" rel="noreferrer">
-              {short(st?.contracts.vault || CONTRACTS.vault)}
-            </a>
-          </p>
-        </aside>
       </section>
     </>
   );
