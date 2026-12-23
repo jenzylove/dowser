@@ -58,7 +58,7 @@ function Problem() {
             {stats ? `${num(stats.launched24h)} coins launched on Montra in the last day.` : 'Hundreds of coins launch on Montra every day.'} The ones worth owning draw their crowd in the first two minutes, long before they reach
             anyone's timeline.
           </p>
-          <p className="body">Nobody can watch every launch. A program can.</p>
+          <p className="body">Nobody can watch every launch. Dowser watches all of them, day and night.</p>
         </div>
         <div className="feed" aria-label="The newest launches on Montra">
           <p className="feed-head">
