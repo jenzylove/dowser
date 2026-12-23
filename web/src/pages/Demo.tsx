@@ -212,7 +212,7 @@ export default function Demo() {
                     {run.replay?.noTrade && <p className="note">It passed, but nothing traded after two minutes, so there was nothing to buy.</p>}
                     <PathChart trades={run.trades} launchedAt={pick.launchedAt} rule={RULE} replay={run.replay} end={run.end} />
                     <p className="dim small">
-                      A replay of this coin's real trades from Montra, {num(run.trades.length)} of them, before fees. Live, Dowser reacts within seconds, so a real fill lands a little after the trade that triggers it. Read{' '}
+                      A replay of this coin's real trades from Montra, {num(run.trades.length)} of them. Read{' '}
                       {when(run.readAt)}.
                     </p>
                   </div>

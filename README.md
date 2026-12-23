@@ -63,7 +63,7 @@ Mean multiple per trade after a 1% fee each way. The plan, the pass mark and the
 
 Read it honestly: most single trades lose a little (the median is 0.98x). A few runners carry the mean. And the edge exists only if the keeper is fast, which is why the contracts are built the way they are.
 
-What went wrong on the way, and what we changed, is on the [proof page](https://dowser.vercel.app/proof): a winners only first sample, a counting bug that made pump and dumps look like runners, and an early fee we had assumed instead of measured.
+What went wrong on the way, and what we changed, is in the [research notes](docs/replay/NOTES.md): a winners only first sample, a counting bug that made pump and dumps look like runners, and an early fee we had assumed instead of measured.
 
 ## Safety in the contracts
 

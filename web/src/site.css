@@ -1445,6 +1445,116 @@ main:has(.home) {
   background: var(--tint);
 }
 
+/* proof: the headline figures and the three weeks */
+.pfigs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.pfigs > div {
+  padding: clamp(24px, 3vw, 44px) clamp(18px, 2.4vw, 40px);
+  border-left: 1px solid var(--line);
+}
+.pfigs > div:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.pfigs dd {
+  font-size: clamp(34px, 4.4vw, 72px);
+  font-weight: 540;
+  font-stretch: 110%;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.pfigs > div:first-child dd {
+  color: var(--blue);
+}
+.pfigs dt {
+  max-width: 19em;
+  margin-top: 14px;
+  font-size: 15.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.pweeks {
+  border-top: 1px solid var(--line);
+}
+.pweek {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: center;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 18px;
+}
+.pweek-th {
+  padding: 14px 0;
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.pweek-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+.pweek-name b {
+  font-weight: 600;
+}
+.pweek-name em {
+  font-style: normal;
+  font-size: 15px;
+  color: var(--muted);
+}
+.pweek-name i {
+  font-style: normal;
+}
+.pweek-gain {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--up);
+}
+.pweek.is-test {
+  background: linear-gradient(90deg, rgba(22, 72, 255, 0.05), rgba(22, 72, 255, 0));
+}
+@media (max-width: 900px) {
+  .pfigs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pfigs > div {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .pfigs > div + div {
+    border-top: 1px solid var(--line);
+  }
+  .pweek-th {
+    display: none;
+  }
+  .pweek {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px 12px;
+  }
+  .pweek-name {
+    grid-column: 1 / -1;
+  }
+  .pweek span[data-k]::before {
+    content: attr(data-k);
+    display: block;
+    margin-bottom: 2px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--muted);
+  }
+}
+
 /* the get page: say what it is, then the panel */
 .get {
   display: grid;

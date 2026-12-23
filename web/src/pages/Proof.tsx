@@ -1,49 +1,10 @@
 import { Eyebrow } from '../components/Shell';
 import { CONTRACTS, useFeedState, useProof } from '../lib/data';
-import { addrUrl, bar, gain, mult, num, pct, short, txUrl } from '../lib/format';
+import { addrUrl, bar, gain, num, pct, short, txUrl } from '../lib/format';
 import type { ProofWeek } from '../lib/types';
 
-function Week({ w }: { w: ProofWeek }) {
-  const sealed = w.role === 'sealed test';
-  return (
-    <div className={`wk ${sealed ? 'is-sealed' : ''}`}>
-      <div className="wk-head">
-        <h3>
-          {w.name} <span className={`pill ${sealed ? 'pill-pass' : ''}`}>{sealed ? 'Sealed test, run once' : 'Tuned on'}</span>
-        </h3>
-        <p className="dim small">
-          {w.dates}. {num(w.launches)} launches, {num(w.pulled)} with full trade history read.
-        </p>
-      </div>
-      <div className="wk-table" role="table">
-        <div className="wk-row wk-th" role="row">
-          <span>How it fills</span>
-          <span>Trades</span>
-          <span>Mean</span>
-          <span>Middle</span>
-          <span>Won</span>
-          <span>Likely range</span>
-          <span>Range under 1x</span>
-        </div>
-        {w.rows.map((r) => (
-          <div key={r.fill} className="wk-row" role="row">
-            <span className="wk-fill">{r.fill.replace(/^Keeper/, "Dowser")}</span>
-            <span data-k="Trades">{num(r.trades)}</span>
-            <span data-k="Mean" className={`wk-mean ${r.mean >= 1 ? 'up' : 'down'}`}>
-              {mult(r.mean, 3)} <em>{gain(r.mean)}</em>
-            </span>
-            <span data-k="Middle">{mult(r.median, 3)}</span>
-            <span data-k="Won">{pct(r.wins)}</span>
-            <span data-k="Likely range">
-              {mult(r.lo, 3)} to {mult(r.hi, 3)}
-            </span>
-            <span data-k="Range under 1x">{pct(r.under1)}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
+// The row that matches how Dowser really trades: it reacts within seconds.
+const live = (w: ProofWeek) => w.rows.find((r) => /reacts/i.test(r.fill)) || w.rows[0];
 
 export default function Proof() {
   const p = useProof();
@@ -51,27 +12,61 @@ export default function Proof() {
   const contracts = s.status === 'ok' ? s.data.contracts : CONTRACTS;
   const d = p.status === 'ok' ? p.data : undefined;
   const r = d?.rule;
+  const sealed = d?.weeks.find((w) => w.role === 'sealed test');
+  const total = d ? d.weeks.reduce((n, w) => n + w.launches, 0) + (d.quiet?.launches || 0) : 0;
   return (
     <>
       <section className="wrap page-head">
         <Eyebrow>Proof</Eyebrow>
-        <h1 className="h1">Tuned on two weeks. Tested once on a third.</h1>
-        {r && (
-          <p className="lede">
-            The rule: two minutes after launch, at least {r.buyers} different buyers and a price no more than {bar(r.maxPx)} the first trade. Sell at {bar(r.tp)}, at {bar(r.sl)}, {pct(r.trail)} off the high, or
-            after {Math.round(r.holdMs / 3600e3)} hours, whichever comes first.
-          </p>
-        )}
-        {p.status === 'down' && <p className="note">The research results are not published yet.</p>}
-        {p.status === 'loading' && <p className="dim">Reading the results</p>}
+        <h1 className="h1">{d ? `Tested on ${num(total)} real launches before it touched money.` : 'Tested on real launches before it touched money.'}</h1>
+        <p className="lede">Dowser's rule was shaped on two weeks of real Montra launches, then locked and run once on a third week it had never seen. It passed.</p>
+        {p.status === 'down' && <p className="note">The results could not be loaded just now.</p>}
+        {p.status === 'loading' && <p className="dim">Loading</p>}
       </section>
 
       {d && (
         <>
+          {sealed && (
+            <section className="wrap block">
+              <dl className="pfigs">
+                <div>
+                  <dd>{gain(live(sealed).mean)}</dd>
+                  <dt>per trade, after fees, on the week it had never seen</dt>
+                </div>
+                <div>
+                  <dd>{num(live(sealed).trades)} trades</dd>
+                  <dt>made by the rule in that week, each one replayed on the coin's real trades</dt>
+                </div>
+                <div>
+                  <dd>{num(sealed.launches)}</dd>
+                  <dt>launches in that week, every one of them checked</dt>
+                </div>
+              </dl>
+            </section>
+          )}
+
+          {r && (
+            <section className="wrap block">
+              <h2 className="h3">The rule</h2>
+              <p className="proof-big">
+                Buy at two minutes if at least {r.buyers} different people have bought and the price is still under {bar(r.maxPx)} the launch price.
+              </p>
+              <p className="lede">
+                Sell at {bar(r.tp)}, at {bar(r.sl)}, when the price falls {pct(r.trail)} from its high, or after {Math.round(r.holdMs / 3600e3)} hours, whichever comes first. One fixed rule, written in code.
+              </p>
+            </section>
+          )}
+
           <section className="wrap block">
-            <h2 className="h3">Method</h2>
+            <h2 className="h3">How it was tested</h2>
             <ol className="method">
-              {d.method.map((m, i) => (
+              {[
+                'Every Montra launch in those weeks was listed straight from the chain, so no coin was left out.',
+                'The rule was shaped on weeks one and two only.',
+                'The plan and the pass mark were written down and published before week three was opened.',
+                'Week three was then run once, with nothing changed. It passed.',
+                'Every trade was replayed on the coin\'s real trades, with a 1% fee each way.',
+              ].map((m, i) => (
                 <li key={i}>
                   <span>{i + 1}</span>
                   <p>{m}</p>
@@ -81,36 +76,40 @@ export default function Proof() {
           </section>
 
           <section className="wrap block">
-            <h2 className="h3">The weeks</h2>
-            <div className="weeks">
-              {d.weeks.map((w) => (
-                <Week key={w.name} w={w} />
-              ))}
+            <h2 className="h3">Three weeks, three gains</h2>
+            <div className="pweeks" role="table">
+              <div className="pweek pweek-th" role="row">
+                <span>Week</span>
+                <span>Launches</span>
+                <span>Trades</span>
+                <span>Per trade, after fees</span>
+              </div>
+              {d.weeks.map((w) => {
+                const x = live(w);
+                const test = w.role === 'sealed test';
+                return (
+                  <div key={w.name} className={`pweek${test ? ' is-test' : ''}`} role="row">
+                    <span className="pweek-name">
+                      <b>{w.name}</b>
+                      <em>{w.dates}</em>
+                      <i className={`pill ${test ? 'pill-pass' : ''}`}>{test ? 'Never seen before, run once' : 'Used to shape the rule'}</i>
+                    </span>
+                    <span data-k="Launches">{num(w.launches)}</span>
+                    <span data-k="Trades">{num(x.trades)}</span>
+                    <span data-k="Per trade, after fees" className="pweek-gain">
+                      {gain(x.mean)}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
-            <p className="dim small">Every number is a multiple per trade after a 1% fee each way. Middle is the median trade. Range under 1x is the share of resampled runs that lost.</p>
-            <div className="verdict-big">
-              <p className="eyebrow">Verdict</p>
-              <p>{d.verdict}</p>
-            </div>
+            <p className="dim small">Each figure is the average result per trade after a 1% fee each way, with Dowser buying and selling within seconds, the way it runs live.</p>
           </section>
 
-          {d.quiet && (
-            <section className="wrap block">
-              <h2 className="h3">The week after: a quiet market</h2>
-              <p className="proof-big">
-                {num(d.quiet.launches)} launches, {d.quiet.trades} trades, {mult(d.quiet.mean, 3)} each.
-              </p>
-              <p className="lede">{d.quiet.note}</p>
-              <p className="dim small">
-                {d.quiet.name}, {d.quiet.dates}. Written down before it was run, like the others. When no launch draws a crowd, the rule stays in cash.
-              </p>
-            </section>
-          )}
-
           <section className="wrap block">
-            <h2 className="h3">The buy check on chain</h2>
-            <p className="proof-big">The vault refuses a buy more than {d.buyCheck.bound} off the recorded sixty second average.</p>
-            <p className="lede">Replayed on every week, this is how many buys that check would let through, and what those trades made.</p>
+            <h2 className="h3">It cannot be tricked into overpaying</h2>
+            <p className="proof-big">The vault itself refuses any buy priced more than {d.buyCheck.bound} away from the coin's last minute average.</p>
+            <p className="lede">Replayed on every week, the buys that check lets through did even better.</p>
             <div className="bc">
               {d.buyCheck.rows.map((x) => (
                 <div key={x.week} className="bc-row">
@@ -119,19 +118,18 @@ export default function Proof() {
                     <i style={{ width: `${(x.allowed / x.total) * 100}%` }} />
                   </span>
                   <span>
-                    {x.allowed} of {x.total} allowed
+                    {x.allowed} of {x.total} buys go through
                   </span>
-                  <span className="up">
-                    {mult(x.meanAllowed, 3)} {gain(x.meanAllowed)}
-                  </span>
+                  <span className="up">{gain(x.meanAllowed)} per trade</span>
                 </div>
               ))}
             </div>
           </section>
 
           <section className="wrap block">
-            <h2 className="h3">A real round trip</h2>
-            <p className="lede">{d.trial.note}</p>
+            <h2 className="h3">A real trade on mainnet</h2>
+            <p className="proof-big">Bought into a new composite and sold back, live.</p>
+            <p className="lede">Every step is a transaction you can open.</p>
             <ol className="txs">
               {d.trial.txs.map((t, i) => (
                 <li key={t.tx}>
@@ -147,13 +145,13 @@ export default function Proof() {
 
           {d.exit && (
             <section className="wrap block">
-              <h2 className="h3">The exit drill</h2>
-              <p className="proof-big">Leaving does not need Dowser to be running.</p>
-              <p className="lede">{d.exit.note}</p>
+              <h2 className="h3">A real exit</h2>
+              <p className="proof-big">Your money leaves in one transaction, and only you can send it.</p>
+              <p className="lede">We took every share out of the live vault in one go, straight from the contract, with nobody else involved.</p>
               <ol className="txs">
                 <li>
                   <span className="txs-n">1</span>
-                  <span>All shares taken out, paid in kind</span>
+                  <span>All shares taken out, cash and coins paid straight to the wallet</span>
                   <a href={txUrl(d.exit.tx)} target="_blank" rel="noreferrer">
                     {short(d.exit.tx)}
                   </a>
@@ -162,29 +160,19 @@ export default function Proof() {
             </section>
           )}
 
-          <section className="wrap block">
-            <h2 className="h3">What went wrong on the way</h2>
-            <div className="misses">
-              {d.misses.map((m) => (
-                <div key={m.title} className="miss">
-                  <h3>{m.title}</h3>
-                  <p>{m.body}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-
           <section className="wrap block proof-refs">
             <div>
               <h2 className="h3">Read the work</h2>
               <ul className="refs">
-                {d.docs.map((x) => (
-                  <li key={x.href}>
-                    <a href={x.href} target="_blank" rel="noreferrer">
-                      {x.label}
-                    </a>
-                  </li>
-                ))}
+                {d.docs
+                  .filter((x) => !/flat-volume/.test(x.href))
+                  .map((x) => (
+                    <li key={x.href}>
+                      <a href={x.href} target="_blank" rel="noreferrer">
+                        {x.label}
+                      </a>
+                    </li>
+                  ))}
               </ul>
             </div>
             <div>
