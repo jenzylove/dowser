@@ -107,3 +107,19 @@ reproduces 1.058 and 1.032 from the table above (price check window 30 s). Comma
 Tuning beat the frozen rule on fresh data in every fill. A keeper that reacts within seconds keeps about +5%
 per trade; one that waits 30 s keeps about +1%, which is noise. The edge comes from a few runners: the median
 trade loses about 2%.
+
+## Addendum three, written Dec 23 2026 before any week four data is pulled: the quiet market
+
+Montra now lists about 720 launches a day, against 6,000 to 9,000 a day in the three weeks above.
+The live keeper watched for 36 hours and saw 4 launches reach the screen and 1 pass.
+
+Week four is every launch from Dec 15 to Dec 22 2026, scanned the same way into `replay/cache-wk4`
+(coins with fewer than 50 swaps skipped). The tuned rule in `replay/fast/best.json` runs on it once,
+unchanged, with the same five fills. Command: `python -I replay/fast/tune.py --week cache-wk4`.
+
+Two questions, both answered whatever the numbers are:
+
+1. How many trades does the rule make in a week of this market?
+2. Is the fast keeper mean still above 1.0x?
+
+Nothing is tuned on week four. With few trades the range will be wide, and it is reported as it is.

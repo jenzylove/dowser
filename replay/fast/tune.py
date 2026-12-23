@@ -188,7 +188,9 @@ def test(folders=("cache-wk3",)):
 GW = int(os.environ.get("GUARD_WIN_MS", LAG_MS))
 
 if __name__ == "__main__":
-    if "--test" in sys.argv:
+    if "--week" in sys.argv:
+        test((sys.argv[sys.argv.index("--week") + 1],))
+    elif "--test" in sys.argv:
         test()
     elif "--seen" in sys.argv:
         test(("cache-all", "cache-wk2"))
