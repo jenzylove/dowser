@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { formatUnits, parseEther, type Address } from 'viem';
 import { Eyebrow } from '../components/Shell';
 import { FeedNote, modeLine, modeWord } from '../components/Live';
-import { CONTRACTS, FEED_DOWN, isLive, useFeedState, useNow } from '../lib/data';
+import { CONTRACTS, FEED_DOWN, compositeUrl, isLive, useFeedState, useNow } from '../lib/data';
 import { addrUrl, ago, bar, dur, hype, mult, pct, short, tokenUrl, txUrl } from '../lib/format';
 import { plainError, publicClient, walletClient } from '../lib/chain';
 import { useWallet } from '../lib/wallet';
@@ -79,6 +79,7 @@ function Wallet({ s }: { s?: FeedState }) {
   const [bal, setBal] = useState<{ raw: bigint; dec: number } | null>(null);
   const [amt, setAmt] = useState('0.01');
   const [busy, setBusy] = useState<'' | 'in' | 'out'>('');
+  const [tab, setTab] = useState<'in' | 'out'>('in');
   const [msg, setMsg] = useState<{ tone: 'ok' | 'warn'; text: string; tx?: string } | null>(null);
 
   const read = async (a: Address) => {
@@ -150,36 +151,70 @@ function Wallet({ s }: { s?: FeedState }) {
     }
   };
 
+  const nav = s?.vault.navHype || 0;
+  const supply = Number(s?.vault.supply || 0);
+  const n = Number(amt || 0);
+  const gets = nav > 0 && supply > 0 && n > 0 ? (n / nav) * supply : 0;
+  const mine = bal ? Number(formatUnits(bal.raw, bal.dec)) : 0;
+  const worth = supply > 0 ? (mine / supply) * nav : 0;
+  const whole = (x: number) => x.toLocaleString('en-US', { maximumFractionDigits: x < 100 ? 2 : 0 });
+  const connectBtn = (
+    <button className="btn wide" onClick={join} disabled={w.busy}>
+      {w.busy ? 'Check your wallet' : 'Connect wallet'}
+    </button>
+  );
+
   return (
     <div className="wallet">
-      <h2 className="wallet-title">Put in HYPE, get DOWSER</h2>
-      <p className="wallet-sub">No fee, no lock, no owner. Take your share out any time, even if the keeper stops.</p>
-      {!me ? (
+      <div className="tabs" role="tablist">
+        <button role="tab" aria-selected={tab === 'in'} className={tab === 'in' ? 'on' : ''} onClick={() => setTab('in')}>
+          Put in
+        </button>
+        <button role="tab" aria-selected={tab === 'out'} className={tab === 'out' ? 'on' : ''} onClick={() => setTab('out')}>
+          Take out
+        </button>
+      </div>
+      {tab === 'in' ? (
         <>
-          <button className="btn wide" onClick={join} disabled={w.busy}>
-            {w.busy ? 'Check your wallet' : 'Connect wallet'}
-          </button>
-          {w.error && <p className="note">{w.error}</p>}
+          <label className="amount">
+            <span className="amount-lbl">You put in</span>
+            <input value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" aria-label="HYPE to put in" />
+            <b>HYPE</b>
+          </label>
+          <p className="quote">
+            <span>You get about</span>
+            <b>{gets ? `${whole(gets)} DOWSER` : 'DOWSER'}</b>
+          </p>
+          {me ? (
+            <button className="btn wide" onClick={deposit} disabled={!!busy}>
+              {busy === 'in' ? 'Waiting for the chain' : 'Put in'}
+            </button>
+          ) : (
+            connectBtn
+          )}
+          <p className="wallet-fine">No fee and no lock. Any HYPE not spent comes back in the same transaction.</p>
         </>
       ) : (
         <>
-          <p className="wallet-me">
-            <span>{short(me)}</span>
-            <span>{bal ? <b>{Number(formatUnits(bal.raw, bal.dec)).toLocaleString('en-US', { maximumFractionDigits: 4 })} DOWSER</b> : 'Reading your balance'}</span>
+          <p className="quote quote-top">
+            <span>Your DOWSER</span>
+            <b>{me ? (bal ? whole(mine) : 'Reading') : 'Connect to see'}</b>
           </p>
-          <label className="amount">
-            <input value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" aria-label="HYPE to put in" />
-            <span>HYPE</span>
-          </label>
-          <button className="btn wide" onClick={deposit} disabled={!!busy}>
-            {busy === 'in' ? 'Waiting for the chain' : 'Put in'}
-          </button>
-          <button className="btn btn-line wide" onClick={withdraw} disabled={!!busy || !bal || bal.raw === 0n}>
-            {busy === 'out' ? 'Waiting for the chain' : 'Take all out'}
-          </button>
-          <p className="wallet-fine">Taking out sends you your share of the cash and of each coin as it is, with no swap.</p>
+          <p className="quote">
+            <span>Worth about</span>
+            <b>{me && bal ? hype(worth) : 'HYPE'}</b>
+          </p>
+          {me ? (
+            <button className="btn wide" onClick={withdraw} disabled={!!busy || !bal || bal.raw === 0n}>
+              {busy === 'out' ? 'Waiting for the chain' : 'Take all out'}
+            </button>
+          ) : (
+            connectBtn
+          )}
+          <p className="wallet-fine">You receive your share of the cash and of each coin as it is, with no swap. It works even if the keeper stops.</p>
         </>
       )}
+      {me && <p className="wallet-who">Connected as {short(me)}</p>}
       {!msg && w.error && <p className="note note-warn">{w.error}</p>}
       {msg && (
         <p className={`note ${msg.tone === 'warn' ? 'note-warn' : ''}`}>
@@ -203,27 +238,7 @@ export default function Vault() {
   const vault = st?.contracts.vault && isLive(st.contracts.vault) ? st.contracts.vault : CONTRACTS.vault;
   return (
     <>
-      <section className="wrap page-head">
-        <Eyebrow>The vault</Eyebrow>
-        <h1 className="h1">{st ? `Round ${st.round}.` : 'The vault.'}</h1>
-        {st && (
-          <p className="lede">
-            {st.positions.length
-              ? `The vault holds ${st.positions.length} of 5 coins plus cash, as one Montra composite.`
-              : 'The vault is all cash right now, held as one Montra composite. It buys the next launch that passes the two minute check.'}
-          </p>
-        )}
-        {st && (
-          <p className="status">
-            <span className={`dot${st.mode === 'live' ? '' : ' dot-idle'}`} />
-            <b>{modeWord(st)}.</b> {modeLine(st)}
-          </p>
-        )}
-        {s.status === 'ok' && <FeedNote load={s} />}
-        {s.status === 'loading' && <p className="dim">Reading the keeper</p>}
-      </section>
-
-      <section className="wrap vault-grid">
+      <section className="wrap vault-grid vault-top">
         <aside className="vault-side">
           <Wallet s={st} />
           <p className="dim small vault-addr">
@@ -243,13 +258,28 @@ export default function Vault() {
           </p>
         </aside>
         <div className="vault-main">
+          <div className="vault-head">
+            <Eyebrow>{st ? `The vault, round ${st.round}` : 'The vault'}</Eyebrow>
+            <h1 className="vault-nav">{st ? hype(st.vault.navHype) : 'The vault'}</h1>
+            {st && (
+              <p className="lede">
+                {st.positions.length
+                  ? `Held as one Montra composite: ${st.positions.length} of 5 coins plus cash.`
+                  : 'All cash right now, held as one Montra composite. It buys the next launch that passes the two minute check.'}
+              </p>
+            )}
+            {st && (
+              <p className="status">
+                <span className={`dot${st.mode === 'live' ? '' : ' dot-idle'}`} />
+                <b>{modeWord(st)}.</b> {modeLine(st)}
+              </p>
+            )}
+            {s.status === 'ok' && <FeedNote load={s} />}
+            {s.status === 'loading' && <p className="dim">Reading the keeper</p>}
+          </div>
           {st && (
             <>
-              <dl className="figs figs-3">
-                <div>
-                  <dt>Total value</dt>
-                  <dd>{hype(st.vault.navHype)}</dd>
-                </div>
+              <dl className="vstats">
                 <div>
                   <dt>Cash</dt>
                   <dd>{hype(st.vault.cashHype)}</dd>
@@ -258,12 +288,36 @@ export default function Vault() {
                   <dt>In coins</dt>
                   <dd>{hype(Math.max(0, st.vault.navHype - st.vault.cashHype))}</dd>
                 </div>
+                <div>
+                  <dt>Coins held</dt>
+                  <dd>{st.positions.length} of 5</dd>
+                </div>
+                <div>
+                  <dt>This round on Montra</dt>
+                  <dd>
+                    <a href={compositeUrl(st.composite)} target="_blank" rel="noreferrer">
+                      DWSR{st.round}
+                    </a>
+                  </dd>
+                </div>
               </dl>
-              <h2 className="h3">The five slots</h2>
+              <div className="mix" aria-label="What the vault holds, by value">
+                {st.vault.navHype > 0 ? (
+                  <>
+                    <i className="mix-cash" style={{ flexGrow: Math.max(0.0001, st.vault.cashHype) }} />
+                    {st.positions.map((p, i) => (
+                      <i key={p.token} className={`mix-coin mix-${i % 5}`} style={{ flexGrow: Math.max(0.0001, p.valueHype) }} title={p.symbol} />
+                    ))}
+                  </>
+                ) : (
+                  <i className="mix-none" style={{ flexGrow: 1 }} />
+                )}
+              </div>
               <div className="slots" aria-label="Five slots">
                 {slots.map((p, i) => (
                   <span key={i} className={p ? 'is-full' : ''}>
-                    {p ? p.symbol : 'cash'}
+                    <em>Slot {i + 1}</em>
+                    {p ? p.symbol : 'Cash'}
                   </span>
                 ))}
               </div>
