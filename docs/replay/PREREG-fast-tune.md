@@ -123,3 +123,22 @@ Two questions, both answered whatever the numbers are:
 2. Is the fast keeper mean still above 1.0x?
 
 Nothing is tuned on week four. With few trades the range will be wide, and it is reported as it is.
+
+## Week four result (run once, Dec 23 2026)
+
+Week four: 6,833 launches from Dec 15 to Dec 22, about a tenth of week three. 102 had 50 or more swaps and were pulled in full, 6,716 were thin, 15 were not launches.
+
+| Rule | Trades | Mean | Median | Wins | 90% range | Chance under 1.0 |
+|---|---|---|---|---|---|---|
+| tuned, plain fill | 5 | 0.969x | 0.980x | 0% | 0.950 to 0.980 | 100% |
+| tuned, executed (30 s waits) | 5 | 0.983x | 0.980x | 20% | 0.976 to 0.995 | 99% |
+| frozen, plain fill | 6 | 0.915x | 0.978x | 0% | 0.811 to 0.979 | 100% |
+| frozen, executed | 6 | 0.913x | 0.978x | 17% | 0.775 to 0.988 | 100% |
+| **fast keeper** | 5 | **0.983x** | 0.980x | 20% | 0.975 to 0.995 | 99% |
+
+**Answers.**
+
+1. The rule made 5 trades in the whole week. In the three earlier weeks it made 77 to 110.
+2. No. The fast keeper mean is 0.983x. The five trades went nowhere and paid their fees, about 2% each.
+
+With one slot in five per trade, that week costs the vault about 2% in total. The rule stays out when there is no crowd, which is what it is built to do, but in a quiet market it has nothing to win either. Five trades is too few to say more than that.
