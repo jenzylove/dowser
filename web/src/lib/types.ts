@@ -102,4 +102,6 @@ export interface Proof {
   trial: { note: string; txs: { label: string; tx: string }[] };
   misses: { title: string; body: string }[];
   docs: { label: string; href: string }[];
+  quiet?: { name: string; dates: string; launches: number; pulled: number; trades: number; mean: number; median: number; note: string };
+  exit?: { tx: string; note: string };
 }

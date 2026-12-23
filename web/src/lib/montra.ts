@@ -33,6 +33,28 @@ export const search = (q: string, signal?: AbortSignal) =>
   get<{ tokens: ApiToken[] }>(`/tokens?search=${encodeURIComponent(q)}&limit=10`, signal).then((x) => x.tokens);
 export const busiest = (signal?: AbortSignal) => get<{ tokens: ApiToken[] }>(`/tokens?sort=volume&limit=10`, signal).then((x) => x.tokens);
 
+export const latest = (n = 50, signal?: AbortSignal) => get<{ tokens: ApiToken[] }>(`/tokens?sort=new&limit=${n}`, signal).then((x) => x.tokens);
+export const token = (a: string, signal?: AbortSignal) => get<ApiToken | { token: ApiToken }>(`/tokens/${a}`, signal).then((x) => ('token' in x ? x.token : x));
+export const stats = (signal?: AbortSignal) => get<{ tokensLaunched: number; launched24h: number }>(`/stats`, signal);
+
+export interface ApiLeg {
+  address: string;
+  symbol: string;
+  kind: string;
+  weightBps: number;
+  imageUrl?: string | null;
+}
+export interface ApiComposite {
+  address: string;
+  name: string;
+  symbol: string;
+  createdAt: number;
+  holders: number;
+  legs: ApiLeg[];
+}
+/** One composite as Montra itself lists it: its ticker, when it was made and what it holds. */
+export const composite = (a: string, signal?: AbortSignal) => get<ApiComposite>(`/composites/${a.toLowerCase()}`, signal);
+
 const PAGE = 200; // the API's largest page
 
 async function page(token: string, before: number | null, signal?: AbortSignal): Promise<ApiTrade[]> {

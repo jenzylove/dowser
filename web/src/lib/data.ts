@@ -78,3 +78,6 @@ export const CONTRACTS = {
   lineage: '0xCd79E9bFD5BaFAF2e73b8C12F841713EDC9a3493',
   recorder: '0xc8466c84792542A1363fBdE264d0876e4c1D66a5',
 } as const;
+
+export const COMPOSITES = 'https://composites.montramarkets.xyz';
+export const compositeUrl = (a: string) => `${COMPOSITES}/c/${a.toLowerCase()}`;
