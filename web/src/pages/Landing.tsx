@@ -237,6 +237,20 @@ function holds(c: ApiComposite | undefined) {
   const cash = c.legs.filter((l) => l.kind === 'wrapped').reduce((n, l) => n + l.weightBps, 0);
   return `${Math.round(cash / 100)}% cash, ${coins.map((l) => l.symbol).join(', ')}`;
 }
+/** What the trade behind a composite was, read from what it holds against the one before. */
+function stepName(c?: ApiComposite, before?: ApiComposite, first = false): string {
+  if (!c) return 'A new composite';
+  const coins = (x: ApiComposite) => x.legs.filter((l) => l.kind !== 'wrapped').map((l) => l.symbol);
+  const now = coins(c);
+  if (!before) return first ? (now.length ? `Started with ${now.join(', ')}` : 'Started in cash') : c.symbol;
+  const was = coins(before);
+  const bought = now.filter((x) => !was.includes(x));
+  const sold = was.filter((x) => !now.includes(x));
+  if (bought.length && sold.length) return `Sold ${sold.join(', ')}, bought ${bought.join(', ')}`;
+  if (bought.length) return `Bought ${bought.join(', ')}`;
+  if (sold.length) return `Sold ${sold.join(', ')}`;
+  return c.symbol;
+}
 const madeOn = (t: number) => new Date(t).toLocaleDateString('en', { month: 'short', day: 'numeric' });
 
 /** 03. The lineage: every composite the vault has lived in, straight from Montra and the chain. */
@@ -254,22 +268,23 @@ function Lineage() {
         <p className="kicker">03 · Built on Montra composites</p>
         <h2>A composite is a fixed basket. Dowser makes one that moves.</h2>
         <p className="body body-wide">
-          Each round below is a real composite, made by Montra's own factory. When the vault trades, it mints the next one and carries every holder across. Open any of them on Montra and redeem it yourself.
+          Every trade Dowser makes opens a new composite from Montra's own factory and carries every holder across in the same transaction. Each one below is real. Open it on Montra and redeem it yourself.
         </p>
         <ol className="spine spine-rounds" ref={box}>
           {(list || []).map((a, i) => {
             const n = first + i;
             const cur = n === total;
             const c = info[a.toLowerCase()];
+            const before = i > 0 ? info[list![i - 1].toLowerCase()] : undefined;
             return (
               <li key={a} className={`${on >= i ? 'lit' : ''} ${cur ? 'cur' : 'old'}`}>
                 <div className="spine-text">
                   <h3>
-                    Round {n}
+                    {stepName(c, before, n === 1)}
                     {cur && <em>holding the vault now</em>}
                   </h3>
                   <p>
-                    {c ? `${holds(c)}. Made ${madeOn(c.createdAt)}${cur ? '.' : ', then retired when the vault moved on.'}` : 'Reading this round from Montra.'}
+                    {c ? `${holds(c)}. Made ${madeOn(c.createdAt)}${cur ? '.' : ', then retired when the vault moved on.'}` : 'Reading this one from Montra.'}
                   </p>
                   <a href={compositeUrl(a)} target="_blank" rel="noreferrer">
                     {c ? `Open ${c.symbol} on Montra` : 'Open on Montra'}
@@ -284,8 +299,8 @@ function Lineage() {
           {list && (
             <li className={`next ${on >= list.length ? 'lit' : ''}`}>
               <div className="spine-text">
-                <h3>Round {total + 1}</h3>
-                <p>Not made yet. It opens the moment Dowser makes its next trade.</p>
+                <h3>The next trade</h3>
+                <p>Its composite opens the moment Dowser buys or sells.</p>
               </div>
               <div className="spine-art" aria-hidden="true">
                 <i className="ring" />
@@ -293,7 +308,7 @@ function Lineage() {
             </li>
           )}
         </ol>
-        {!list && <p className="dim">Reading the rounds from the chain.</p>}
+        {!list && <p className="dim">Reading the composites from the chain.</p>}
         <p className="chain-key">
           <i style={{ background: 'var(--blue)' }} /> Cash
           <i style={{ background: TONES[0] }} /> Coins it bought, by weight
@@ -593,7 +608,7 @@ function Faq() {
     ['What does it buy?', `New Montra launches that reach ${RULE.buyers} different buyers in their first two minutes while the price is still within ${barX(RULE.maxPx)} of the first trade. Nothing else.`],
     ['How often does it trade?', 'Every time a launch passes the check. On busy days that is more than ten times a day. When nothing is worth buying, your money waits in cash.'],
     ['Who decides?', 'One fixed rule, written in code. No person and no AI picks coins.'],
-    ['Where does my money sit?', `In the vault contract on Elysium, inside a Montra composite${st ? ` (round ${st.round} right now)` : ''}. Only you can take your share out.`],
+    ['Where does my money sit?', 'In the vault contract on Elysium, inside a Montra composite. Only you can take your share out.'],
     ['What does it cost?', 'Nothing to Dowser. Trades inside the vault pay Montra\'s normal fees.'],
   ];
   return (

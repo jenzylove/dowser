@@ -134,7 +134,7 @@ export default function Proof() {
               {d.trial.txs.map((t, i) => (
                 <li key={t.tx}>
                   <span className="txs-n">{i + 1}</span>
-                  <span>{t.label}</span>
+                  <span>{t.label.replace(/: open round \d+ and roll/, ', into a new composite')}</span>
                   <a href={txUrl(t.tx)} target="_blank" rel="noreferrer">
                     {short(t.tx)}
                   </a>

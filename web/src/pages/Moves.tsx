@@ -56,7 +56,7 @@ export default function Moves() {
               const sell = x.kind.includes('sell');
               return (
                 <li key={`${x.round}${x.tx}`} className="trade">
-                  <span className="tr-round">Round {x.round}</span>
+                  <span className="tr-round">DWSR{x.round}</span>
                   <span className={`pill ${sell ? '' : 'pill-pass'}`}>{kindWord[x.kind] || x.kind}</span>
                   <a className="tr-sym" href={tokenUrl(x.token)} target="_blank" rel="noreferrer">
                     {x.symbol}
