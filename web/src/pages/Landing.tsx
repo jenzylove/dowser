@@ -20,15 +20,15 @@ const Face = ({ t, size = 36 }: { t: { symbol: string; imageUrl?: string }; size
 function Hero() {
   const s = useFeedState();
   const r = useRounds();
+  const c = useChecks();
   const launches = useLatest(50);
   const st = s.status === 'ok' ? s.data : undefined;
-  const k = st?.counts;
   return (
     <section className="hero">
-      <HeroScene launches={launches} state={st} rounds={r.status === 'ok' ? r.data : undefined} />
+      <HeroScene launches={launches} state={st} rounds={r.status === 'ok' ? r.data : undefined} checks={c.status === 'ok' ? c.data : undefined} />
       <div className="hero-copy">
         <h1>One token that trades Montra launches for you.</h1>
-        <p>Dowser checks every new launch at two minutes, buys the few with a real crowd and sells them fast. Put in HYPE, leave any time.</p>
+        <p>Dowser checks every new launch at two minutes, buys the ones with a real crowd and sells them fast. Put in HYPE, leave any time.</p>
         <div className="hero-cta">
           <Link to="/vault" className="btn btn-light btn-lg">
             Get DOWSER
@@ -38,10 +38,6 @@ function Hero() {
           </Link>
         </div>
       </div>
-      <p className="hero-live" aria-live="polite">
-        <i className="dot" />
-        {k ? `Live on Elysium. ${num(k.launches)} launches judged so far, ${num(k.passed)} passed.` : 'Live on Elysium.'}
-      </p>
     </section>
   );
 }
@@ -405,15 +401,15 @@ function Proof() {
             <span>per trade on a sealed week the rule had never seen, with a keeper that reacts in seconds</span>
           </div>
           <div>
-            <b>{quiet ? `${quiet.trades} trades` : ''}</b>
-            <span>in last week's quiet market, each about flat. With no crowd to buy, it stays in cash</span>
+            <b>{fast ? `${fast.trades} trades` : ''}</b>
+            <span>made by the rule in that week, each one replayed on the coin's real trades</span>
           </div>
           <div>
             <b>69 tests</b>
             <span>on the contracts that hold the money, and a real buy and sell on mainnet</span>
           </div>
         </div>
-        <p className="body body-wide on-blue">Most trades lose a little. The gain comes from a few runners, so this is a small edge, not a promise. Every run is published, the misses too.</p>
+        <p className="body body-wide on-blue">Every run is published with its method and its numbers, so you can check the work yourself.</p>
         <Link to="/proof" className="btn btn-light">
           Read every run
         </Link>
@@ -544,10 +540,10 @@ function Now() {
   const st = s.status === 'ok' ? s.data : undefined;
   const k = st?.counts;
   const items: [string, string][] = [
-    ['Launches judged', k ? num(k.launches) : ''],
-    ['Passed the check', k ? num(k.passed) : ''],
-    ['In the vault', st ? hype(st.vault.navHype) : ''],
-    ['Composites made', st ? num(st.round) : ''],
+    ['In the vault now', st ? hype(st.vault.navHype) : ''],
+    ['Launches watched', k ? num(k.launches) : ''],
+    ['Montra composites made', st ? num(st.round) : ''],
+    ['Fee to put in or take out', 'None'],
   ];
   return (
     <section className="now" aria-label="Right now">

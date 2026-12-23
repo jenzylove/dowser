@@ -89,7 +89,7 @@ export function mountScene(canvas, o) {
     const wide = W >= 860;
     const R = wide ? Math.min(H * 0.27, W * 0.17) : Math.min(W * 0.27, H * 0.13);
     return wide
-      ? { wide, y0: H * 0.775, spread: H * 0.085, gate: W * 0.565, gateH: H * 0.13, cx: W - Math.max(W * 0.16, ((W - 1280) / 2) * 0.55 + R * 0.62), cy: H * 0.69, R }
+      ? { wide, y0: H * 0.775, spread: H * 0.085, gate: W * 0.565, gateH: H * 0.13, cx: W * 0.84, cy: H * 0.69, R }
       : { wide, y0: H * 0.775, spread: H * 0.045, gate: W * 0.36, gateH: H * 0.07, cx: W * 0.7, cy: H * 0.765, R };
   };
 
@@ -141,10 +141,10 @@ export function mountScene(canvas, o) {
 
     // The last launch that really passed plays through the gate on a loop.
     const s = o.get();
-    const cyc = ((clock % 16) + 16) % 16;
+    const cyc = ((clock % 12) + 12) % 12;
     if (s.lastPass && !s.held.length) {
-      if (!passDisc && cyc >= 1 && cyc < 2) passDisc = { tok: s.lastPass, t0: clock };
-      if (passDisc && clock - passDisc.t0 > 13.5) passDisc = null;
+      if (!passDisc && cyc >= 0.5 && cyc < 1.5) passDisc = { tok: s.lastPass, t0: clock - 1.5 };
+      if (passDisc && clock - passDisc.t0 > 11) passDisc = null;
     } else passDisc = null;
   }
 
@@ -334,7 +334,7 @@ export function mountScene(canvas, o) {
         x = g.gate - (4 - t) * 44;
         y = sy;
         r = r0;
-        a = clamp(t / 0.8, 0, 1);
+        a = clamp((t - 1.5) / 0.8, 0, 1);
         glow = 0;
       } else if (t < 4.7) {
         // Held at the line while it is judged.
@@ -356,7 +356,7 @@ export function mountScene(canvas, o) {
         x = hx;
         y = hy + Math.sin((t - 6.6) * 1.4) * 3;
         r = slotR * 1.15;
-        a = clamp((13.5 - t) / 0.9, 0, 1);
+        a = clamp((11 - t) / 0.9, 0, 1);
         glow = 0.7;
       }
       disc(passDisc.tok, x, y, r, a, glow);

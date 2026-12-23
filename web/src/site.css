@@ -9,7 +9,11 @@ body {
   font-variant-numeric: normal;
 }
 :root {
-  --edge: max(var(--pad), calc((100vw - 1280px) / 2 + var(--pad)));
+  /* The bar, the hero and every section run edge to edge and share one margin. */
+  --edge: max(var(--pad), calc((100vw - 2200px) / 2 + var(--pad)));
+}
+.wrap {
+  max-width: 2200px;
 }
 a {
   text-decoration-thickness: 1px;
