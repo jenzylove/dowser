@@ -1,222 +1,236 @@
 {
- "rule": {
-  "checkMs": 120000,
-  "buyers": 50,
-  "maxPx": 1.5,
-  "tp": 5,
-  "sl": 0.5,
-  "trail": 0.3,
-  "holdMs": 21600000
- },
- "method": [
-  "Every Montra launch in three weeks was listed from the chain itself, not from a ranking, so dead coins count too.",
-  "The rule was tuned on weeks one and two together, one stage at a time, scored on the worse of the two weeks.",
-  "The plan, the pass mark and the fill model were written down and committed before week three was opened.",
-  "Week three was then run once. The pass mark was a paper mean above 1.0x.",
-  "Every result is a mean multiple per trade after a 1% fee each way. 1.049x means plus 4.9% per trade."
- ],
- "weeks": [
-  {
-   "name": "Week one",
-   "dates": "10 to 17 Nov 2026",
-   "role": "tuned on",
-   "launches": 44867,
-   "pulled": 44104,
-   "rows": [
+  "rule": {
+    "checkMs": 120000,
+    "buyers": 50,
+    "maxPx": 1.5,
+    "tp": 5,
+    "sl": 0.5,
+    "trail": 0.3,
+    "holdMs": 21600000
+  },
+  "method": [
+    "Every Montra launch in three weeks was listed from the chain itself, not from a ranking, so dead coins count too.",
+    "The rule was tuned on weeks one and two together, one stage at a time, scored on the worse of the two weeks.",
+    "The plan, the pass mark and the fill model were written down and committed before week three was opened.",
+    "Week three was then run once. The pass mark was a paper mean above 1.0x.",
+    "Every result is a mean multiple per trade after a 1% fee each way. 1.049x means plus 4.9% per trade."
+  ],
+  "weeks": [
     {
-     "fill": "On paper (sold on the trigger trade)",
-     "trades": 77,
-     "mean": 1.343,
-     "median": 0.98,
-     "wins": 0.3,
-     "lo": 1.151,
-     "hi": 1.556,
-     "under1": 0.0
+      "name": "Week one",
+      "dates": "10 to 17 Nov 2026",
+      "role": "tuned on",
+      "launches": 44867,
+      "pulled": 44104,
+      "rows": [
+        {
+          "fill": "On paper (sold on the trigger trade)",
+          "trades": 77,
+          "mean": 1.343,
+          "median": 0.98,
+          "wins": 0.3,
+          "lo": 1.151,
+          "hi": 1.556,
+          "under1": 0.0
+        },
+        {
+          "fill": "Keeper reacts in seconds (buy 10 s, sell 3 s, price check on)",
+          "trades": 79,
+          "mean": 1.058,
+          "median": 0.891,
+          "wins": 0.15,
+          "lo": 0.854,
+          "hi": 1.282,
+          "under1": 0.35
+        },
+        {
+          "fill": "Keeper waits 30 s",
+          "trades": 77,
+          "mean": 1.015,
+          "median": 0.944,
+          "wins": 0.16,
+          "lo": 0.811,
+          "hi": 1.244,
+          "under1": 0.48
+        }
+      ]
     },
     {
-     "fill": "Keeper reacts in seconds (buy 10 s, sell 3 s, price check on)",
-     "trades": 79,
-     "mean": 1.058,
-     "median": 0.891,
-     "wins": 0.15,
-     "lo": 0.854,
-     "hi": 1.282,
-     "under1": 0.35
+      "name": "Week two",
+      "dates": "24 Nov to 1 Dec 2026",
+      "role": "tuned on",
+      "launches": 34803,
+      "pulled": 1925,
+      "rows": [
+        {
+          "fill": "On paper (sold on the trigger trade)",
+          "trades": 110,
+          "mean": 1.31,
+          "median": 0.979,
+          "wins": 0.29,
+          "lo": 1.161,
+          "hi": 1.473,
+          "under1": 0.0
+        },
+        {
+          "fill": "Keeper reacts in seconds (buy 10 s, sell 3 s, price check on)",
+          "trades": 110,
+          "mean": 1.032,
+          "median": 0.926,
+          "wins": 0.11,
+          "lo": 0.863,
+          "hi": 1.218,
+          "under1": 0.39
+        },
+        {
+          "fill": "Keeper waits 30 s",
+          "trades": 110,
+          "mean": 1.016,
+          "median": 0.95,
+          "wins": 0.1,
+          "lo": 0.853,
+          "hi": 1.194,
+          "under1": 0.45
+        }
+      ]
     },
     {
-     "fill": "Keeper waits 30 s",
-     "trades": 77,
-     "mean": 1.015,
-     "median": 0.944,
-     "wins": 0.16,
-     "lo": 0.811,
-     "hi": 1.244,
-     "under1": 0.48
+      "name": "Week three",
+      "dates": "1 to 8 Dec 2026",
+      "role": "sealed test",
+      "launches": 64684,
+      "pulled": 2279,
+      "rows": [
+        {
+          "fill": "On paper (sold on the trigger trade)",
+          "trades": 86,
+          "mean": 1.097,
+          "median": 0.98,
+          "wins": 0.19,
+          "lo": 1.004,
+          "hi": 1.209,
+          "under1": 0.04
+        },
+        {
+          "fill": "Keeper reacts in seconds (buy 10 s, sell 3 s, price check on)",
+          "trades": 88,
+          "mean": 1.049,
+          "median": 0.98,
+          "wins": 0.14,
+          "lo": 0.938,
+          "hi": 1.178,
+          "under1": 0.27
+        },
+        {
+          "fill": "Keeper waits 30 s",
+          "trades": 86,
+          "mean": 1.009,
+          "median": 0.98,
+          "wins": 0.12,
+          "lo": 0.92,
+          "hi": 1.108,
+          "under1": 0.47
+        }
+      ]
     }
-   ]
+  ],
+  "verdict": "Passed. On the sealed week the rule made 1.097x per trade on paper, and 1.049x with a keeper that reacts within seconds. A keeper that waits 30 s keeps about 1%, which is noise. Most trades lose a little; a few runners carry the result.",
+  "buyCheck": {
+    "bound": "10%",
+    "rows": [
+      {
+        "week": "Week one",
+        "allowed": 71,
+        "total": 79,
+        "meanAllowed": 1.067
+      },
+      {
+        "week": "Week two",
+        "allowed": 102,
+        "total": 110,
+        "meanAllowed": 1.066
+      },
+      {
+        "week": "Week three",
+        "allowed": 83,
+        "total": 88,
+        "meanAllowed": 1.056
+      }
+    ]
   },
-  {
-   "name": "Week two",
-   "dates": "24 Nov to 1 Dec 2026",
-   "role": "tuned on",
-   "launches": 34803,
-   "pulled": 1925,
-   "rows": [
+  "trial": {
+    "note": "One real round trip through the live desk and vault: a 0.0059 HYPE slot bought into a new composite and sold back 15 s later. The vault went from 0.03 to 0.02989 HYPE, the coin's own trading fees.",
+    "txs": [
+      {
+        "label": "Deposit 0.03 HYPE",
+        "tx": "0xbd6511bc42d76ad8fe58cf55fd36c4e085e36b48a9a75a63e0242334417e6f3a"
+      },
+      {
+        "label": "Buy: open round 2 and roll",
+        "tx": "0x21b8256263fd32ac5cc3c09cf092cc68a11c10769e4f734d9c0f5ffa55ebae92"
+      },
+      {
+        "label": "Sell: open round 3 and roll",
+        "tx": "0x995458b71363666d43b7438cfb1dbb9e02929c08f8d249bb52d864082e8ee1dd"
+      }
+    ]
+  },
+  "misses": [
     {
-     "fill": "On paper (sold on the trigger trade)",
-     "trades": 110,
-     "mean": 1.31,
-     "median": 0.979,
-     "wins": 0.29,
-     "lo": 1.161,
-     "hi": 1.473,
-     "under1": 0.0
+      "title": "Our first sample held only winners",
+      "body": "The first data pull took 4,333 coins from Montra's rankings, all of them well held. We threw it out and listed every launch from the chain instead."
     },
     {
-     "fill": "Keeper reacts in seconds (buy 10 s, sell 3 s, price check on)",
-     "trades": 110,
-     "mean": 1.032,
-     "median": 0.926,
-     "wins": 0.11,
-     "lo": 0.863,
-     "hi": 1.218,
-     "under1": 0.39
+      "title": "A counting bug made pump and dumps look like runners",
+      "body": "Coins that spiked and died inside their first hour were counted as runners. A plan built on that lost money when run for real (0.864x). We fixed the label and wrote the test that catches it."
     },
     {
-     "fill": "Keeper waits 30 s",
-     "trades": 110,
-     "mean": 1.016,
-     "median": 0.95,
-     "wins": 0.1,
-     "lo": 0.853,
-     "hi": 1.194,
-     "under1": 0.45
+      "title": "Late entries lose",
+      "body": "Every entry at 30 or 60 minutes lost money in week one, whatever the exit. Only the two minute entry kept an edge."
+    },
+    {
+      "title": "Most of the paper gain is not reachable",
+      "body": "Paper fills sell on the very trade that triggers the exit. A keeper cannot. That is why Dowser sells within seconds and checks sells against its own minimum instead of a slow average."
+    },
+    {
+      "title": "We assumed the early trading fee was 99%",
+      "body": "We measured it on 600 busy coins instead: about 1% from the first ten seconds on."
     }
-   ]
-  },
-  {
-   "name": "Week three",
-   "dates": "1 to 8 Dec 2026",
-   "role": "sealed test",
-   "launches": 64684,
-   "pulled": 2279,
-   "rows": [
+  ],
+  "docs": [
     {
-     "fill": "On paper (sold on the trigger trade)",
-     "trades": 86,
-     "mean": 1.097,
-     "median": 0.98,
-     "wins": 0.19,
-     "lo": 1.004,
-     "hi": 1.209,
-     "under1": 0.04
+      "label": "Week three result and the tuning plan",
+      "href": "https://github.com/jenzylove/dowser/blob/main/docs/replay/PREREG-fast-tune.md"
     },
     {
-     "fill": "Keeper reacts in seconds (buy 10 s, sell 3 s, price check on)",
-     "trades": 88,
-     "mean": 1.049,
-     "median": 0.98,
-     "wins": 0.14,
-     "lo": 0.938,
-     "hi": 1.178,
-     "under1": 0.27
+      "label": "The frozen two minute rule and week two",
+      "href": "https://github.com/jenzylove/dowser/blob/main/docs/replay/PREREG-fast-entry.md"
     },
     {
-     "fill": "Keeper waits 30 s",
-     "trades": 86,
-     "mean": 1.009,
-     "median": 0.98,
-     "wins": 0.12,
-     "lo": 0.92,
-     "hi": 1.108,
-     "under1": 0.47
+      "label": "The plan the runner bug broke",
+      "href": "https://github.com/jenzylove/dowser/blob/main/docs/replay/PREREG-flat-volume.md"
+    },
+    {
+      "label": "Tuner and test code",
+      "href": "https://github.com/jenzylove/dowser/blob/main/replay/fast/tune.py"
+    },
+    {
+      "label": "Vault, desk and tests",
+      "href": "https://github.com/jenzylove/dowser/blob/main/contracts"
     }
-   ]
+  ],
+  "quiet": {
+    "name": "Week four",
+    "dates": "15 to 22 Dec 2026",
+    "launches": 6833,
+    "pulled": 102,
+    "trades": 5,
+    "mean": 0.983,
+    "median": 0.98,
+    "note": "A quiet market, about a tenth of the launches. The rule, unchanged, made 5 trades and each went about flat, so the week cost the fees. Run once, on Dec 23 2026."
+  },
+  "exit": {
+    "tx": "0xbbfa98afb6663109317086099e2d53deca93c02ebb18a6101b165c178efe805b",
+    "note": "Every share taken out of the vault in one transaction on Dec 22 2026, straight from the contract, with no keeper involved."
   }
- ],
- "verdict": "Passed. On the sealed week the rule made 1.097x per trade on paper, and 1.049x with a keeper that reacts within seconds. A keeper that waits 30 s keeps about 1%, which is noise. Most trades lose a little; a few runners carry the result.",
- "buyCheck": {
-  "bound": "10%",
-  "rows": [
-   {
-    "week": "Week one",
-    "allowed": 71,
-    "total": 79,
-    "meanAllowed": 1.067
-   },
-   {
-    "week": "Week two",
-    "allowed": 102,
-    "total": 110,
-    "meanAllowed": 1.066
-   },
-   {
-    "week": "Week three",
-    "allowed": 83,
-    "total": 88,
-    "meanAllowed": 1.056
-   }
-  ]
- },
- "trial": {
-  "note": "One real round trip through the live desk and vault: a 0.0059 HYPE slot bought into a new composite and sold back 15 s later. The vault went from 0.03 to 0.02989 HYPE, the coin's own trading fees.",
-  "txs": [
-   {
-    "label": "Deposit 0.03 HYPE",
-    "tx": "0xbd6511bc42d76ad8fe58cf55fd36c4e085e36b48a9a75a63e0242334417e6f3a"
-   },
-   {
-    "label": "Buy: open round 2 and roll",
-    "tx": "0x21b8256263fd32ac5cc3c09cf092cc68a11c10769e4f734d9c0f5ffa55ebae92"
-   },
-   {
-    "label": "Sell: open round 3 and roll",
-    "tx": "0x995458b71363666d43b7438cfb1dbb9e02929c08f8d249bb52d864082e8ee1dd"
-   }
-  ]
- },
- "misses": [
-  {
-   "title": "Our first sample held only winners",
-   "body": "The first data pull took 4,333 coins from Montra's rankings, all of them well held. We threw it out and listed every launch from the chain instead."
-  },
-  {
-   "title": "A counting bug made pump and dumps look like runners",
-   "body": "Coins that spiked and died inside their first hour were counted as runners. A plan built on that lost money when run for real (0.864x). We fixed the label and wrote the test that catches it."
-  },
-  {
-   "title": "Late entries lose",
-   "body": "Every entry at 30 or 60 minutes lost money in week one, whatever the exit. Only the two minute entry kept an edge."
-  },
-  {
-   "title": "Most of the paper gain is not reachable",
-   "body": "Paper fills sell on the very trade that triggers the exit. A keeper cannot. That is why Dowser sells within seconds and checks sells against its own minimum instead of a slow average."
-  },
-  {
-   "title": "We assumed the early trading fee was 99%",
-   "body": "We measured it on 600 busy coins instead: about 1% from the first ten seconds on."
-  }
- ],
- "docs": [
-  {
-   "label": "Week three result and the tuning plan",
-   "href": "https://github.com/jenzylove/dowser/blob/main/docs/replay/PREREG-fast-tune.md"
-  },
-  {
-   "label": "The frozen two minute rule and week two",
-   "href": "https://github.com/jenzylove/dowser/blob/main/docs/replay/PREREG-fast-entry.md"
-  },
-  {
-   "label": "The plan the runner bug broke",
-   "href": "https://github.com/jenzylove/dowser/blob/main/docs/replay/PREREG-flat-volume.md"
-  },
-  {
-   "label": "Tuner and test code",
-   "href": "https://github.com/jenzylove/dowser/blob/main/replay/fast/tune.py"
-  },
-  {
-   "label": "Vault, desk and tests",
-   "href": "https://github.com/jenzylove/dowser/blob/main/contracts"
-  }
- ]
 }
