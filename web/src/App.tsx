@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Footer, Nav } from './components/Shell';
-import { Router, useRoute } from './lib/router';
+import { Link, Router, useRoute } from './lib/router';
+import { WalletProvider } from './lib/wallet';
 import Landing from './pages/Landing';
 import Vault from './pages/Vault';
 import Moves from './pages/Moves';
@@ -8,9 +9,9 @@ import Proof from './pages/Proof';
 import Demo from './pages/Demo';
 
 const titles: Record<string, string> = {
-  '/': 'Dowser, buys what is running on Montra two minutes in and sells before it dies',
+  '/': 'Dowser, one token that trades Montra launches for you',
   '/vault': 'The vault, Dowser',
-  '/moves': 'Moves, Dowser',
+  '/moves': 'Trades, Dowser',
   '/proof': 'Proof, Dowser',
   '/demo': 'Check a coin, Dowser',
 };
@@ -39,13 +40,13 @@ function Page() {
 
 function Lost() {
   return (
-    <section className="page page-head">
-      <h1 className="display">No water here.</h1>
+    <section className="wrap page-head lost">
+      <h1 className="h1">Nothing here.</h1>
       <p className="lede">This page does not exist. The vault is one click away.</p>
       <p>
-        <a className="btn" href="/vault">
-          See the vault
-        </a>
+        <Link className="btn" to="/vault">
+          Open the vault
+        </Link>
       </p>
     </section>
   );
@@ -54,7 +55,9 @@ function Lost() {
 export default function App() {
   return (
     <Router>
-      <Page />
+      <WalletProvider>
+        <Page />
+      </WalletProvider>
     </Router>
   );
 }

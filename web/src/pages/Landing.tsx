@@ -1,402 +1,575 @@
-import { useMemo } from 'react';
-import Springs, { type Spring } from '../components/Springs';
-import Reveal from '../components/Reveal';
-import BrandMark from '../components/BrandMark';
-import { Kicker } from '../components/Shell';
-import { FeedNote, modeLine, modeWord, whyWords } from '../components/Live';
-import { FEED_DOWN, useChecks, useFeedState, useNow, useProof } from '../lib/data';
-import { ago, bar as barX, dur, gain, mult, num, pct } from '../lib/format';
-import { RULE } from '../lib/rule';
+import { useEffect, useRef, useState } from 'react';
+import HeroScene from '../components/HeroScene';
+import { whyWords } from '../components/Live';
+import { compositeUrl, useChecks, useFeedState, useNow, useProof, useRounds } from '../lib/data';
+import { ago, bar as barX, dur, hype, mult, num, pct, tokenUrl, txUrl } from '../lib/format';
+import { reveal, useComposites, useLatest, useLineage, useMontraStats } from '../lib/live';
+import * as montra from '../lib/montra';
+import type { ApiComposite, ApiLeg, ApiToken } from '../lib/montra';
+import { checkEntry, RULE, type EntryCheck } from '../lib/rule';
 import { Link } from '../lib/router';
-import type { FeedCheck, FeedState, ProofRow } from '../lib/types';
+import { useWallet } from '../lib/wallet';
+import { short } from '../lib/format';
 
-function springsFrom(s?: FeedState, checks?: FeedCheck[]): Spring[] {
-  if (!s) return [];
-  const total = s.positions.reduce((a, p) => a + p.valueHype, 0) || 1;
-  const out: Spring[] = s.positions.map((p) => ({
-    id: p.token,
-    symbol: p.symbol,
-    weight: Math.max(0.05, p.valueHype / total),
-    kind: 'core',
-    note: `Bought ${ago(p.entryAt)}. Now ${mult(p.mult)} of the buy price.`,
-  }));
-  for (const r of s.recording) out.push({ id: 'r' + r.token, symbol: r.symbol, weight: 0, kind: 'watch', note: `Recording its price. ${r.buyers} buyers at forty seconds.` });
-  const held = new Set(s.positions.map((p) => p.token.toLowerCase()));
-  for (const c of (checks || []).slice(0, 8)) {
-    if (held.has(c.token.toLowerCase())) continue;
-    out.push({ id: 'c' + c.token, symbol: c.symbol, weight: 0, kind: c.pass ? 'watch' : 'dust', note: whyWords(c, s.rule.buyers, s.rule.maxPx, s.mode) });
-  }
-  return out;
-}
-
-/** A two minute dial: the clock every launch is judged on. */
-function Dial() {
-  const ticks = Array.from({ length: 120 }, (_, i) => i);
-  const at = (sec: number, r: number) => {
-    const a = (sec / 120) * Math.PI * 2 - Math.PI / 2;
-    return [Math.cos(a) * r, Math.sin(a) * r] as const;
-  };
-  const [rx, ry] = at(40, 118);
-  const [cx, cy] = at(0, 118);
-  return (
-    <svg className="dial" viewBox="-160 -160 320 320" aria-hidden>
-      <circle r={140} className="dial-ring" />
-      {ticks.map((i) => {
-        const [x1, y1] = at(i, i % 10 === 0 ? 124 : 130);
-        const [x2, y2] = at(i, 138);
-        return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} className={i % 10 === 0 ? 'dial-tick dial-tick-b' : 'dial-tick'} />;
-      })}
-      <path d={`M0 -140 A140 140 0 0 1 ${at(40, 140)[0]} ${at(40, 140)[1]}`} className="dial-arc-rec" />
-      <circle r={140} className="dial-arc-run" pathLength={1} />
-      <circle cx={rx} cy={ry} r={5} className="dial-dot" />
-      <text x={rx - 14} y={ry + 4} textAnchor="end" className="dial-lbl">
-        0:40 record
-      </text>
-      <circle cx={cx} cy={cy} r={6} className="dial-dot dial-dot-check" />
-      <text x={cx} y={cy + 24} textAnchor="middle" className="dial-lbl dial-lbl-check">
-        2:00 check
-      </text>
-      <g className="dial-hand">
-        <line x1={0} y1={-96} x2={0} y2={-136} />
-        <circle r={4} />
-      </g>
-    </svg>
-  );
-}
+const Face = ({ t, size = 36 }: { t: { symbol: string; imageUrl?: string }; size?: number }) => (
+  <span className="face" style={{ width: size, height: size }}>
+    {t.imageUrl ? <img src={t.imageUrl} alt="" loading="lazy" /> : <b>{t.symbol.slice(0, 1)}</b>}
+  </span>
+);
 
 function Hero() {
   const s = useFeedState();
-  const c = useChecks();
-  const now = useNow(5000);
-  const state = s.status === 'ok' ? s.data : undefined;
-  const checks = c.status === 'ok' ? c.data.slice().sort((a, b) => b.at - a.at) : undefined;
-  const springs = useMemo(() => springsFrom(state, checks), [state, checks]);
-  const last = checks?.[0];
+  const r = useRounds();
+  const launches = useLatest(50);
+  const st = s.status === 'ok' ? s.data : undefined;
+  const k = st?.counts;
   return (
     <section className="hero">
-      <Springs springs={springs} className="hero-map" region={{ x0: 0.55, x1: 0.95, y0: 0.14, y1: 0.66 }} mobileRegion={{ x0: 0.1, x1: 0.86, y0: 0.12, y1: 0.32 }} />
-      <div className="hero-dial">
-        <Dial />
-        <BrandMark className="hero-mark" live />
-      </div>
+      <HeroScene launches={launches} state={st} rounds={r.status === 'ok' ? r.data : undefined} />
       <div className="hero-copy">
-        <p className="kicker mono hero-kicker">
-          <span className="dot-live" /> One token on Montra
-        </p>
-        <h1 className="display hero-title">
-          Two minutes in, Dowser buys what is <em>running.</em> It sells before it dies.
-        </h1>
-        <p className="hero-sub">Every Montra launch gets the same tested check at two minutes. The few that pass are bought into a new composite, then sold within seconds of turning.</p>
+        <h1>One token that trades Montra launches for you.</h1>
+        <p>Dowser checks every new launch at two minutes, buys the few with a real crowd and sells them fast. Put in HYPE, leave any time.</p>
         <div className="hero-cta">
-          <Link to="/demo" className="btn btn-water">
-            Check any coin
+          <Link to="/vault" className="btn btn-light btn-lg">
+            Get DOWSER
           </Link>
-          <Link to="/moves" className="btn btn-ghost">
-            Watch it live
+          <Link to="/#how" className="link-light">
+            How it works
           </Link>
         </div>
       </div>
-      <div className="hero-strip mono" aria-live="polite">
-        {state ? (
-          <>
-            <div className={`hs-mode hs-${state.mode}`}>
-              <span className="dot-live" />
-              <b>{modeWord(state)}</b>
-              <span className="hs-sub">{modeLine(state)}</span>
-            </div>
-            <div>
-              <span>Round</span>
-              <b>{state.round}</b>
-            </div>
-            <div>
-              <span>Holding</span>
-              <b>
-                {state.positions.length} of 5
-              </b>
-            </div>
-            <div>
-              <span>Recording</span>
-              <b>{state.recording.length}</b>
-            </div>
-            <div className="hs-last">
-              <span>Last check</span>
-              {last ? (
-                <b>
-                  {last.symbol} <i className={last.pass ? 'water' : 'dust'}>{last.pass ? 'passed' : 'no'}</i>{' '}
-                  <em>
-                    {whyWords(last, state.rule.buyers, state.rule.maxPx, state.mode)} Checked {ago(last.at, now)}.
-                  </em>
-                </b>
-              ) : (
-                <b>
-                  <em>None yet. The keeper started {ago(state.startedAt, now)}.</em>
-                </b>
-              )}
-            </div>
-          </>
-        ) : s.status === 'loading' ? (
-          <div className="hs-wait">Reading the keeper</div>
-        ) : (
-          <div className="hs-wait">{FEED_DOWN}</div>
-        )}
+      <p className="hero-live" aria-live="polite">
+        <i className="dot" />
+        {k ? `Live on Elysium. ${num(k.launches)} launches judged so far, ${num(k.passed)} passed.` : 'Live on Elysium.'}
+      </p>
+    </section>
+  );
+}
+
+/** 01. The problem, with Montra's newest launches arriving live. */
+function Problem() {
+  const list = useLatest(50);
+  const stats = useMontraStats();
+  const now = useNow(1000);
+  const rows = list.slice(0, 6);
+  return (
+    <section className="sec" ref={reveal}>
+      <div className="wrap split">
+        <div>
+          <p className="kicker">01 · The problem</p>
+          <h2>The good launches move in minutes. You find them in hours.</h2>
+          <p className="body">
+            {stats ? `${num(stats.launched24h)} coins launched on Montra in the last day.` : 'Hundreds of coins launch on Montra every day.'} The ones worth owning draw their crowd in the first two minutes, long before they reach
+            anyone's timeline.
+          </p>
+          <p className="body">Nobody can watch every launch. A program can.</p>
+        </div>
+        <div className="feed" aria-label="The newest launches on Montra">
+          <p className="feed-head">
+            <i className="dot dot-blue" />
+            Launching on Montra right now
+          </p>
+          <ul>
+            {rows.map((t) => (
+              <li key={t.address}>
+                <Face t={t} />
+                <a href={tokenUrl(t.address)} target="_blank" rel="noreferrer">
+                  {t.symbol}
+                </a>
+                <span className="dim">{ago(t.launchedAt, now)}</span>
+                <span className="feed-end">{t.swaps ? `${num(t.swaps)} ${t.swaps === 1 ? 'trade' : 'trades'}` : 'no trades yet'}</span>
+              </li>
+            ))}
+            {!rows.length && <li className="dim">Reading Montra's newest launches.</li>}
+          </ul>
+        </div>
       </div>
     </section>
   );
 }
 
-function Ticker() {
+/** 02. How it works: one line drawn down the page, one step lit at a time. */
+function How() {
+  const s = useFeedState();
   const c = useChecks();
-  const s = useFeedState();
-  if (c.status !== 'ok' || !c.data.length) return null;
-  const rule = s.status === 'ok' ? s.data.rule : RULE;
-  const list = c.data.slice().sort((a, b) => b.at - a.at).slice(0, 24);
-  const row = list.map((x, i) => (
-    <span key={i} className={x.pass ? 'tk-pass' : ''}>
-      <b>{x.symbol}</b> {x.buyers} buyers{x.px ? `, ${mult(x.px)}` : ''}, {x.pass ? 'passed' : 'no'}
-    </span>
-  ));
-  return (
-    <div className="ticker mono" aria-label="Latest two minute checks">
-      <div className="ticker-run" style={{ animationDuration: `${Math.max(30, list.length * 4)}s` }}>
-        {row}
-        {row}
-      </div>
-      <span className="sr">The rule needs {rule.buyers} buyers.</span>
-    </div>
-  );
-}
-
-function Steps() {
-  const s = useFeedState();
   const st = s.status === 'ok' ? s.data : undefined;
   const r = st?.rule || RULE;
-  const k = st?.counts;
-  const since = k ? `since the keeper started ${ago(k.since)}` : '';
-  const n = (x: number, one: string, many: string) => `${num(x)} ${x === 1 ? one : many}`;
-  const steps = [
-    {
-      time: '0:00',
-      title: 'Watch every launch.',
-      body: 'The keeper sees each new Montra coin the moment its pool opens. Dead or alive, every one is in the count.',
-      live: k ? `${n(k.launches, 'launch', 'launches')} seen ${since}.` : '',
-      art: 'watch',
-    },
-    {
-      time: '0:40',
-      title: 'Start recording the busy ones.',
-      body: 'At forty seconds, a launch with twelve or more buyers gets its pool price written on chain, every few seconds. That record is what the vault checks a buy against later.',
-      live: k ? `${num(k.recorded)} recorded ${since}. ${st!.recording.length} being recorded right now.` : '',
-      art: 'record',
-    },
-    {
-      time: '2:00',
-      title: 'Check it at exactly two minutes.',
-      body: `It needs at least ${r.buyers} different buyers, and its last price at most ${barX(r.maxPx)} its first trade. Real crowd, not yet pumped. Most launches fail here.`,
-      live: k ? `${num(k.checked)} checked and ${num(k.passed)} passed, ${since}.` : '',
-      art: 'check',
-    },
-    {
-      time: '2:00',
-      title: 'Buy into a new composite.',
-      body: 'A pass spends one equal slot of the cash, up to five coins at once. On chain that opens a new Montra composite holding the cash and every coin, and the vault rolls into it in one transaction. The vault refuses the buy if the price is more than 10% off the recorded sixty second average.',
-      live: st ? `Holding ${st.positions.length} of 5 now, in round ${st.round}. ${num(k!.bought)} bought ${since}.` : '',
-      art: 'buy',
-    },
-    {
-      time: 'then',
-      title: 'Sell fast, before it dies.',
-      body: `Whichever comes first: ${r.tp}x the buy price, half of it, ${pct(r.trail)} below the highest price since the buy, or ${dur(r.holdMs)}. The keeper sells within seconds, and every sale carries its own minimum price or the vault refuses it. That speed is the whole edge.`,
-      live: k ? `${num(k.sold)} sold ${since}.` : '',
-      art: 'sell',
-    },
-  ];
+  const checks = c.status === 'ok' ? c.data.slice(0, 3) : [];
+  const box = useRef<HTMLOListElement>(null);
+  const [on, setOn] = useState(0);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const run = () => {
+      const b = el.getBoundingClientRect();
+      const mid = window.innerHeight * 0.58;
+      el.style.setProperty('--p', String(Math.max(0, Math.min(1, (mid - b.top) / b.height))));
+      let i = -1;
+      el.querySelectorAll<HTMLElement>(':scope > li').forEach((li, n) => li.getBoundingClientRect().top < mid && (i = n));
+      setOn(i);
+    };
+    run();
+    window.addEventListener('scroll', run, { passive: true });
+    window.addEventListener('resize', run);
+    return () => {
+      window.removeEventListener('scroll', run);
+      window.removeEventListener('resize', run);
+    };
+  }, []);
   return (
-    <section className="section steps" id="how">
-      <Kicker n="01">How it works</Kicker>
-      <h2 className="display h2 narrow">One launch, from its first second to the sale.</h2>
-      <FeedNote load={s}>{FEED_DOWN} The steps below still hold; their live counts come back with it.</FeedNote>
-      <ol className="story">
-        {steps.map((x, i) => (
-          <Reveal as="div" key={x.title} className="story-step" threshold={0.35}>
-            <div className="story-time display">{x.time}</div>
-            <div className="story-body">
-              <p className="story-n mono">Step {i + 1}</p>
-              <h3 className="display">{x.title}</h3>
-              <p>{x.body}</p>
-              {x.live && (
-                <p className="story-live mono">
-                  <span className="dot-live" /> {x.live}
+    <section className="sec sec-tint" id="how">
+      <div className="wrap">
+        <p className="kicker">02 · How it works</p>
+        <h2>You hold one token. It does the watching.</h2>
+        <ol className="spine" ref={box}>
+          <li className={on >= 0 ? 'lit' : ''}>
+            <div className="spine-text">
+              <h3>Put in HYPE, get DOWSER.</h3>
+              <p>DOWSER is your share of everything the vault holds. No fee, no lock.</p>
+            </div>
+            <div className="spine-art art-swap" aria-hidden="true">
+              <span className="chip">HYPE</span>
+              <i className="arrow" />
+              <span className="chip chip-blue">DOWSER</span>
+            </div>
+          </li>
+          <li className={on >= 1 ? 'lit' : ''}>
+            <div className="spine-text">
+              <h3>It checks every launch at two minutes.</h3>
+              <p>
+                A launch is bought only with {r.buyers} or more different buyers and a price no higher than {barX(r.maxPx)} its first trade. A real crowd that has not pumped yet.
+              </p>
+            </div>
+            <div className="spine-art art-checks">
+              {checks.length ? (
+                checks.map((x) => (
+                  <p key={x.token + x.at} className={x.pass ? 'ok' : ''}>
+                    <b>{x.symbol}</b>
+                    <span>{whyWords(x, r.buyers, r.maxPx, st?.mode)}</span>
+                  </p>
+                ))
+              ) : (
+                <p>
+                  <span>Its latest verdicts show here.</span>
                 </p>
               )}
             </div>
-            <StepArt kind={x.art} />
-          </Reveal>
-        ))}
-      </ol>
+          </li>
+          <li className={on >= 2 ? 'lit' : ''}>
+            <div className="spine-text">
+              <h3>Every trade makes a new Montra composite.</h3>
+              <p>The vault holds one composite: its cash plus the coins it owns. Each buy or sell opens a fresh one and moves everyone into it in a single transaction.</p>
+            </div>
+            <div className="spine-art art-rings" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </div>
+          </li>
+          <li className={on >= 3 ? 'lit' : ''}>
+            <div className="spine-text">
+              <h3>It sells fast. You leave when you like.</h3>
+              <p>You take your share of the cash and of every coin, exactly as the vault holds them, even if Dowser stops.</p>
+            </div>
+            <div className="spine-art art-exits">
+              <p>
+                <b>{barX(r.tp)}</b> the buy price
+              </p>
+              <p>
+                <b>Half</b> the buy price
+              </p>
+              <p>
+                <b>{pct(r.trail)}</b> below its peak
+              </p>
+              <p>
+                <b>{dur(r.holdMs)}</b> held
+              </p>
+            </div>
+          </li>
+        </ol>
+      </div>
     </section>
   );
 }
 
-function StepArt({ kind }: { kind: string }) {
-  if (kind === 'watch') return <BrandMark className="art art-mark" live />;
-  if (kind === 'record')
-    return (
-      <svg className="art" viewBox="0 0 200 140" aria-hidden>
-        {Array.from({ length: 12 }, (_, i) => (
-          <circle key={i} cx={30 + (i % 6) * 28} cy={i < 6 ? 46 : 74} r={5} className="art-buyer" style={{ animationDelay: `${i * 0.12}s` }} />
-        ))}
-        <circle cx="30" cy="112" r="5" className="art-rec" />
-        <text x="44" y="116" className="art-lbl">
-          recording on chain
-        </text>
-      </svg>
-    );
-  if (kind === 'check')
-    return (
-      <svg className="art" viewBox="0 0 200 140" aria-hidden>
-        {Array.from({ length: 50 }, (_, i) => {
-          const a = (i / 50) * Math.PI * 2 - Math.PI / 2;
-          return <line key={i} x1={70 + Math.cos(a) * 40} y1={70 + Math.sin(a) * 40} x2={70 + Math.cos(a) * 52} y2={70 + Math.sin(a) * 52} className="art-tick" style={{ animationDelay: `${i * 0.03}s` }} />;
-        })}
-        <text x="70" y="76" textAnchor="middle" className="art-big">
-          50
-        </text>
-        <line x1="140" y1="120" x2="140" y2="20" className="art-line" />
-        <line x1="132" y1="50" x2="170" y2="50" className="art-water-line" />
-        <text x="174" y="54" className="art-lbl">
-          1.5x
-        </text>
-        <rect x="134" y="70" width="12" height="50" className="art-bar" />
-      </svg>
-    );
-  if (kind === 'buy')
-    return (
-      <svg className="art" viewBox="0 0 200 140" aria-hidden>
-        {['cash', 'coin', 'coin', 'new'].map((k, i) => (
-          <rect key={i} x="40" y={100 - i * 22} width="120" height="18" rx="2" className={`art-layer art-layer-${k}`} style={{ animationDelay: `${i * 0.25}s` }} />
-        ))}
-        <text x="100" y="113" textAnchor="middle" className="art-lbl art-lbl-in">
-          cash
-        </text>
-        <text x="100" y="47" textAnchor="middle" className="art-lbl art-lbl-in">
-          new coin
-        </text>
-      </svg>
-    );
+/** 03. A basket that moves: the lineage of real Montra composites. */
+const TONES = ['#0a0e1e', '#8ea2ff', '#0a9d5b', '#f2a01f', '#b455e0'];
+
+/** A round drawn as what it holds: cash in blue, each coin its own slice, sized by weight. */
+function Donut({ legs }: { legs: ApiLeg[] }) {
+  const R = 38;
+  const C = 2 * Math.PI * R;
+  const gap = legs.length > 1 ? 3 : 0;
+  let off = 0;
+  let k = 0;
   return (
-    <svg className="art" viewBox="0 0 200 140" aria-hidden>
-      <path d="M10 110 L40 100 L60 80 L80 60 L100 34 L116 44 L128 40 L142 70 L170 104 L190 116" className="art-path" />
-      <path d="M40 116 L60 101 L80 86 L100 68 L116 68 L128 68 L142 68" className="art-trail" />
-      <circle cx="100" cy="34" r="4" className="art-peak" />
-      <circle cx="142" cy="70" r="6" className="art-exit" />
-      <text x="150" y="64" className="art-lbl">
-        sold
-      </text>
+    <svg className="donut" viewBox="0 0 96 96" aria-hidden="true">
+      {legs.map((l) => {
+        const len = (l.weightBps / 10000) * C;
+        const dash = Math.max(1, len - gap);
+        const el = (
+          <circle
+            key={l.address}
+            cx="48"
+            cy="48"
+            r={R}
+            fill="none"
+            strokeWidth="13"
+            stroke={l.kind === 'wrapped' ? 'var(--blue)' : TONES[k++ % TONES.length]}
+            strokeDasharray={`${dash} ${C - dash}`}
+            strokeDashoffset={-off}
+            transform="rotate(-90 48 48)"
+          />
+        );
+        off += len;
+        return el;
+      })}
     </svg>
   );
 }
 
-function bar(m: number, lo: number, hi: number) {
-  // position on a scale from 0.85x to 1.25x
-  const f = (v: number) => Math.min(100, Math.max(0, ((v - 0.85) / 0.4) * 100));
-  return { left: f(Math.min(1, m)), width: Math.abs(f(m) - f(1)), lo: f(lo), hi: f(hi), one: f(1) };
+function holds(c: ApiComposite | undefined) {
+  if (!c) return '';
+  const coins = c.legs.filter((l) => l.kind !== 'wrapped');
+  if (!coins.length) return 'All cash';
+  const cash = c.legs.filter((l) => l.kind === 'wrapped').reduce((n, l) => n + l.weightBps, 0);
+  return `${Math.round(cash / 100)}% cash, ${coins.map((l) => l.symbol).join(', ')}`;
 }
+const madeOn = (t: number) => new Date(t).toLocaleDateString('en', { month: 'short', day: 'numeric' });
 
-function fillName(f: string) {
-  return f.split('(')[0].trim();
-}
-
-function Result() {
-  const p = useProof();
-  if (p.status === 'loading') return null;
-  const wk = p.status === 'ok' ? p.data.weeks.find((w) => w.role === 'sealed test') : undefined;
-  const keeper = wk?.rows.find((r) => /second/i.test(r.fill)) || wk?.rows[1];
+/** 03. The lineage: every composite the vault has lived in, straight from Montra and the chain. */
+function Lineage() {
+  const s = useFeedState();
+  const st = s.status === 'ok' ? s.data : undefined;
+  const list = useLineage(st?.contracts.lineage, st?.round || 0);
+  const info = useComposites(list);
+  const total = st?.round || list?.length || 0;
+  const first = list ? total - list.length + 1 : 1;
   return (
-    <section className="section result" id="result">
-      <Kicker n="02">The honest result</Kicker>
-      {!wk || !keeper ? (
-        <p className="note">The research results are not published yet.</p>
-      ) : (
-        <>
-          <div className="result-head">
-            <h2 className="display h2">
-              On a sealed week it never saw: <em>{gain(keeper.mean)}</em> per trade.
-            </h2>
-            <p className="lede">
-              Tuned on two weeks of real Montra history, then run once on {wk.name.toLowerCase()}, {wk.dates}: {num(wk.launches)} launches, every one of them, dead coins included. That is with a keeper that reacts within
-              seconds, after a 1% fee each way.
-            </p>
-          </div>
-          <Reveal className="bars">
-            <div className="bars-scale mono">
-              <span style={{ left: '0%' }}>0.85x</span>
-              <span style={{ left: `${bar(1, 1, 1).one}%` }}>1x, break even</span>
-              <span style={{ left: '100%' }}>1.25x</span>
-            </div>
-            {wk.rows.map((r: ProofRow) => {
-              const b = bar(r.mean, r.lo, r.hi);
-              const best = r === keeper;
-              return (
-                <div key={r.fill} className={`bar-row${best ? ' is-best' : ''}`}>
-                  <p className="bar-name">{fillName(r.fill)}</p>
-                  <div className="bar-track">
-                    <i className="bar-one" style={{ left: `${b.one}%` }} />
-                    <i className="bar-range" style={{ left: `${b.lo}%`, width: `${b.hi - b.lo}%` }} />
-                    <i className={`bar-fill ${r.mean >= 1 ? 'up' : 'down'}`} style={{ left: `${r.mean >= 1 ? b.one : b.left}%`, width: `${b.width}%` }} />
-                  </div>
-                  <p className="bar-val mono">
-                    {mult(r.mean, 3)} <span>{gain(r.mean)} per trade</span>
-                  </p>
-                </div>
-              );
-            })}
-            <p className="bars-key mono">Bar is the mean per trade. The faint band is the likely range around it.</p>
-          </Reveal>
-          <div className="truths">
-            <p>
-              <b className="mono">{mult(keeper.median, 3)}</b>
-              The middle trade. Most trades lose a little.
-            </p>
-            <p>
-              <b className="mono">{pct(keeper.wins)}</b>
-              of trades won. A few runners carry the rest.
-            </p>
-            <p>
-              <b className="mono">{num(keeper.trades)}</b>
-              trades in the sealed week.
-            </p>
-          </div>
-          <p className="verdict-line serif">{p.status === 'ok' && p.data.verdict}</p>
-        </>
-      )}
+    <section className="sec" ref={reveal}>
+      <div className="wrap">
+        <p className="kicker">03 · Built on Montra composites</p>
+        <h2>A composite is a fixed basket. Dowser makes one that moves.</h2>
+        <p className="body body-wide">
+          Each round below is a real composite, made by Montra's own factory. When the vault trades, it mints the next one and carries every holder across. Open any of them on Montra and redeem it yourself.
+        </p>
+        <div className="chain" role="list">
+          {(list || []).map((a, i) => {
+            const n = first + i;
+            const cur = n === total;
+            const c = info[a.toLowerCase()];
+            return (
+              <a key={a} role="listitem" className={`link ${cur ? 'cur' : 'old'}`} href={compositeUrl(a)} target="_blank" rel="noreferrer" style={{ transitionDelay: `${i * 90}ms` }}>
+                {c ? <Donut legs={c.legs} /> : <i className="ring" />}
+                <b>Round {n}</b>
+                <span className="chain-what">{holds(c) || 'Reading from Montra'}</span>
+                <span>{cur ? 'Holding the vault now' : c ? `Made ${madeOn(c.createdAt)}, retired` : 'Retired'}</span>
+                <span className="chain-go">{c ? `${c.symbol} on Montra` : 'Open on Montra'}</span>
+              </a>
+            );
+          })}
+          {list && (
+            <span className="link next" role="listitem">
+              <i className="ring" />
+              <b>Round {total + 1}</b>
+              <span className="chain-what">Not made yet</span>
+              <span>Opens on the next trade</span>
+            </span>
+          )}
+          {!list && <p className="dim">Reading the rounds from the chain.</p>}
+        </div>
+        <p className="chain-key">
+          <i style={{ background: 'var(--blue)' }} /> Cash
+          <i style={{ background: TONES[0] }} /> Coins it bought, by weight
+        </p>
+      </div>
     </section>
   );
 }
 
-function Doors() {
+/** 04. Try it: judge a real launch the way the keeper does. */
+function Try() {
+  const [coins, setCoins] = useState<ApiToken[]>([]);
+  const [pick, setPick] = useState<ApiToken | null>(null);
+  const [res, setRes] = useState<EntryCheck | null>(null);
+  const [state, setState] = useState<'idle' | 'busy' | 'done' | 'fail'>('idle');
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    montra.busiest().then((x) => setCoins(x.filter((t) => !t.quote || t.quote.native).slice(0, 5))).catch(() => {});
+  }, []);
+  const run = async (t: ApiToken) => {
+    setPick(t);
+    setRes(null);
+    setShown(0);
+    setState('busy');
+    try {
+      const trades = await montra.tradesUntil(t.address, t.launchedAt + RULE.checkMs);
+      setRes(checkEntry(t.launchedAt, trades));
+      setState('done');
+      [1, 2, 3].forEach((n) => setTimeout(() => setShown(n), n * 520));
+    } catch {
+      setState('fail');
+    }
+  };
+  // Nobody should arrive at an empty box: the first coin is judged as the section scrolls in.
+  const box = useRef<HTMLDivElement>(null);
+  const auto = useRef(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || !coins.length || auto.current) return;
+    const io = new IntersectionObserver(
+      (es) => {
+        if (!es.some((e) => e.isIntersecting) || auto.current) return;
+        auto.current = true;
+        io.disconnect();
+        run(coins[0]);
+      },
+      { threshold: 0.35 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [coins]);
+  const px = res && res.firstPrice ? res.lastPrice / res.firstPrice : 0;
+  const okBuyers = !!res && res.buyers >= RULE.buyers;
+  const okPx = !!res && px > 0 && px <= RULE.maxPx;
   return (
-    <section className="section doors">
-      <Kicker n="03">See for yourself</Kicker>
-      <div className="door-list">
-        <Link to="/demo" className="door">
-          <span className="mono">No wallet</span>
-          <b className="display">Check any coin</b>
-          <p>Replay the rule on any Montra coin's real trades, second by second.</p>
+    <section className="sec sec-tint" ref={reveal}>
+      <div className="wrap split split-top">
+        <div>
+          <p className="kicker">04 · Try it</p>
+          <h2>Pick a coin. See if Dowser would have bought it.</h2>
+          <p className="body">This runs the real rule on the coin's real first two minutes. Nothing to connect.</p>
+          <div className="picks">
+            {coins.map((t) => (
+              <button key={t.address} className={pick?.address === t.address ? 'on' : ''} onClick={() => run(t)} disabled={state === 'busy'}>
+                <Face t={t} size={26} />
+                {t.symbol}
+              </button>
+            ))}
+          </div>
+          <p className="small">
+            <Link to="/demo">Check any other coin</Link>
+          </p>
+        </div>
+        <div className="tryout" aria-live="polite" ref={box}>
+          {state === 'idle' && <p className="tryout-wait">Choose one of today's busiest coins on Montra.</p>}
+          {state === 'busy' && <p className="tryout-wait">Reading {pick?.symbol}'s first two minutes from Montra.</p>}
+          {state === 'fail' && <p className="tryout-wait">Montra did not answer just now. Try another coin.</p>}
+          {state === 'done' && res && pick && (
+            <>
+              <p className="tryout-goal">
+                <Face t={pick} size={30} /> {pick.symbol}, two minutes after launch
+              </p>
+              <ul className="ticks">
+                <li className={`${shown >= 1 ? 'show' : ''} ${okBuyers ? 'yes' : 'no'}`}>
+                  <i />
+                  <span>{RULE.buyers} or more different buyers</span>
+                  <b>{num(res.buyers)}</b>
+                </li>
+                <li className={`${shown >= 2 ? 'show' : ''} ${okPx ? 'yes' : 'no'}`}>
+                  <i />
+                  <span>Price no higher than {barX(RULE.maxPx)} its first trade</span>
+                  <b>{px ? mult(px) : 'no trades'}</b>
+                </li>
+              </ul>
+              <p className={`stamp ${shown >= 3 ? 'show' : ''} ${res.pass ? 'yes' : 'no'}`}>{res.pass ? 'Passed. Dowser buys this.' : 'Skipped. Dowser leaves this alone.'}</p>
+              {shown >= 3 && (
+                <p className="small">
+                  <Link to={`/demo?coin=${pick.address}`}>{res.pass ? 'See how the trade would have ended' : 'See the full check'}</Link>
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** 05. The proof, on the brand colour. */
+function Proof() {
+  const p = useProof();
+  const d = p.status === 'ok' ? p.data : undefined;
+  const sealed = d?.weeks.find((w) => w.role === 'sealed test');
+  const fast = sealed?.rows.find((x) => /seconds/i.test(x.fill)) || sealed?.rows[1];
+  const quiet = d?.quiet;
+  const launches = d ? d.weeks.reduce((a, w) => a + w.launches, 0) + (quiet?.launches || 0) : 0;
+  return (
+    <section className="sec sec-blue" ref={reveal}>
+      <div className="wrap">
+        <p className="kicker">05 · Proof</p>
+        <h2>Tested on {launches ? num(launches) : 'every'} real launches before it touched money.</h2>
+        <div className="figs">
+          <div>
+            <b>{fast ? `+${((fast.mean - 1) * 100).toFixed(1)}%` : ''}</b>
+            <span>per trade on a sealed week the rule had never seen, with a keeper that reacts in seconds</span>
+          </div>
+          <div>
+            <b>{quiet ? `${quiet.trades} trades` : ''}</b>
+            <span>in last week's quiet market, each about flat. With no crowd to buy, it stays in cash</span>
+          </div>
+          <div>
+            <b>69 tests</b>
+            <span>on the contracts that hold the money, and a real buy and sell on mainnet</span>
+          </div>
+        </div>
+        <p className="body body-wide on-blue">Most trades lose a little. The gain comes from a few runners, so this is a small edge, not a promise. Every run is published, the misses too.</p>
+        <Link to="/proof" className="btn btn-light">
+          Read every run
         </Link>
-        <Link to="/moves" className="door">
-          <span className="mono">Live</span>
-          <b className="display">Watch it work</b>
-          <p>Every two minute check and every buy and sale, with its transaction.</p>
-        </Link>
-        <Link to="/vault" className="door">
-          <span className="mono">On chain</span>
-          <b className="display">The vault</b>
-          <p>What it holds now, how close each coin is to its exit, and your way out.</p>
-        </Link>
-        <Link to="/proof" className="door">
-          <span className="mono">Research</span>
-          <b className="display">The proof</b>
-          <p>Three weeks of history, the sealed test, and everything that went wrong.</p>
+      </div>
+    </section>
+  );
+}
+
+function Safety() {
+  const p = useProof();
+  const exit = p.status === 'ok' ? p.data.exit : undefined;
+  return (
+    <section className="sec" ref={reveal}>
+      <div className="wrap split split-top">
+        <div>
+          <p className="kicker">06 · Your money</p>
+          <h2>What can and cannot happen to it.</h2>
+        </div>
+        <div className="rows">
+          <details open>
+            <summary>You can leave at any moment</summary>
+            <p>
+              Taking out sends you your share of the cash and of each coin, as they are. It needs no keeper and no permission.{' '}
+              {exit && (
+                <a href={txUrl(exit.tx)} target="_blank" rel="noreferrer">
+                  See a real exit, made with no keeper involved
+                </a>
+              )}
+            </p>
+          </details>
+          <details>
+            <summary>The keeper can trade. It cannot withdraw</summary>
+            <p>Only holders can take money out. Every buy is checked on chain against a price recorded over the last minute, so the keeper cannot overpay, and every sale carries a lowest price it will accept.</p>
+          </details>
+          <details>
+            <summary>There is no fee and no lock</summary>
+            <p>Dowser takes nothing. You pay Montra's normal trading fees inside each trade and the network's gas when you put in or take out.</p>
+          </details>
+          <details>
+            <summary>You can still lose money</summary>
+            <p>These are brand new meme coins and they can go to zero. The rule limits each coin to one slot in five and sells quickly, but it cannot make a bad week good.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Start() {
+  const w = useWallet();
+  return (
+    <section className="sec sec-tint" ref={reveal}>
+      <div className="wrap">
+        <p className="kicker">07 · Start</p>
+        <h2>Three steps, about a minute.</h2>
+        <ol className="start">
+          <li>
+            <b>1</b>
+            <h3>Have HYPE on Elysium</h3>
+            <p>
+              Montra's bridge brings it over.{' '}
+              <a href="https://montramarkets.xyz/bridge" target="_blank" rel="noreferrer">
+                Open the bridge
+              </a>
+            </p>
+          </li>
+          <li>
+            <b>2</b>
+            <h3>Connect your wallet</h3>
+            <p>
+              {w.me ? (
+                <span className="okline">Connected as {short(w.me)}</span>
+              ) : (
+                <button className="btn btn-sm" onClick={w.connect} disabled={w.busy}>
+                  {w.busy ? 'Check your wallet' : 'Connect wallet'}
+                </button>
+              )}
+            </p>
+            {w.error && <p className="small warn">{w.error}</p>}
+          </li>
+          <li>
+            <b>3</b>
+            <h3>Put in any amount</h3>
+            <p>
+              You get DOWSER in the same transaction.{' '}
+              <Link to="/vault">Open the vault</Link>
+            </p>
+          </li>
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+function Faq() {
+  const s = useFeedState();
+  const st = s.status === 'ok' ? s.data : undefined;
+  const qa: [string, string][] = [
+    ['What is DOWSER?', 'One token that is your share of a vault. The vault holds cash and, when a launch passes the check, up to five coins. Its value follows what it holds.'],
+    ['What does it buy?', `New Montra launches that reach ${RULE.buyers} different buyers in their first two minutes while the price is still within ${barX(RULE.maxPx)} of the first trade. Nothing else.`],
+    ['How often does it trade?', 'Only when a launch passes. In a busy week that was more than ten times a day. In a quiet week it can be a handful of trades, and the vault waits in cash.'],
+    ['Who decides?', 'One fixed rule, written in code. No person and no AI picks coins.'],
+    ['Where does my money sit?', `In the vault contract on Elysium, inside a Montra composite${st ? ` (round ${st.round} right now)` : ''}. Only you can take your share out.`],
+    ['What does it cost?', 'Nothing to Dowser. Trades inside the vault pay Montra\'s normal fees.'],
+  ];
+  return (
+    <section className="sec" ref={reveal}>
+      <div className="wrap split split-top">
+        <div>
+          <p className="kicker">Questions</p>
+          <h2>Before you put money in.</h2>
+        </div>
+        <div className="rows">
+          {qa.map(([q, a], i) => (
+            <details key={q} open={i === 0}>
+              <summary>{q}</summary>
+              <p>{a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Now() {
+  const s = useFeedState();
+  const st = s.status === 'ok' ? s.data : undefined;
+  const k = st?.counts;
+  const items: [string, string][] = [
+    ['Launches judged', k ? num(k.launches) : ''],
+    ['Passed the check', k ? num(k.passed) : ''],
+    ['In the vault', st ? hype(st.vault.navHype) : ''],
+    ['Composites made', st ? num(st.round) : ''],
+  ];
+  return (
+    <section className="now" aria-label="Right now">
+      <div className="wrap now-in">
+        {items.map(([l, v]) => (
+          <p key={l}>
+            <b>{v || ' '}</b>
+            <span>{l}</span>
+          </p>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Close() {
+  return (
+    <section className="close">
+      <div className="wrap">
+        <h2>Let it watch the launches.</h2>
+        <Link to="/vault" className="btn btn-light btn-lg">
+          Get DOWSER
         </Link>
       </div>
     </section>
@@ -405,12 +578,18 @@ function Doors() {
 
 export default function Landing() {
   return (
-    <>
+    <div className="home">
       <Hero />
-      <Ticker />
-      <Steps />
-      <Result />
-      <Doors />
-    </>
+      <Now />
+      <Problem />
+      <How />
+      <Lineage />
+      <Try />
+      <Proof />
+      <Safety />
+      <Start />
+      <Faq />
+      <Close />
+    </div>
   );
 }
