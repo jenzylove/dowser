@@ -28,7 +28,7 @@ The keeper and the desk are one key today. The rule it follows is fixed in code 
 
 ## How it was tested
 
-1. 69 contract tests, run on a fork of the real Elysium contracts, including a replay of each attack found in our own review.
+1. 69 contract tests, run on a fork of the real Elysium contracts. They cover reentrancy, price manipulation against the recorded average, share maths and the gas of a full sixteen asset roll.
 
 2. A real buy and sell on mainnet through the desk.
 

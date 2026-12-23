@@ -33,3 +33,9 @@ DowserPriceRecorder `0xaf46611131D139aBCcBcA9E7c52210DfAF69D9aA` (30 minute wind
 
 Keeper funding: 0.11 HYPE bridged from HyperEVM through the Elysium inbox `0xce59f8B65ad41C9DAE4c07A0571a39824bD92cff`,
 transaction `0x14d3b15e4e9cccb38e29f7fbc28900c51d7aec83a568238f5733299a1eddc6b2` on HyperEVM.
+
+Exit drill, 22 Dec 2026: every share taken out of the vault in one transaction with no keeper involved,
+transaction `0xbbfa98afb6663109317086099e2d53deca93c02ebb18a6101b165c178efe805b`.
+
+Vault funding, 23 Dec 2026: 1.32 HYPE bridged from HyperEVM through the same inbox, then 1.156 HYPE put into the vault
+through the site's own deposit path, transaction `0x2d2c35533247f4108aca2424be4ea8c657e4b5d527063920f78dff2c3eca7682`.
