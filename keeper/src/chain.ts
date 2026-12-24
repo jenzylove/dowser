@@ -15,7 +15,7 @@ import {
   type Hex,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { WHYPE, type Coin, type Holding, type PoolKey, type Step } from "./plan.ts";
+import { RESERVE, WHYPE, partRoute, type Coin, type Holding, type PoolKey, type Step } from "./plan.ts";
 
 const KEEPER = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -51,6 +51,17 @@ const ERC20 = [
 const COMPOSITE = [
   { type: "function", name: "assets", stateMutability: "view", inputs: [], outputs: [{ type: "address[]" }] },
   { type: "function", name: "previewRedeem", stateMutability: "view", inputs: [{ type: "uint256" }], outputs: [{ type: "uint256[]" }] },
+] as const;
+const ZAP = "0x8D92c4691A737840C7555Fc00FbbB84df5190490" as Address;
+const ZAP_KEY = { type: "tuple[][]", name: "routes", components: [
+  { type: "address", name: "currency0" }, { type: "address", name: "currency1" }, { type: "uint24", name: "fee" },
+  { type: "int24", name: "tickSpacing" }, { type: "address", name: "hooks" },
+] } as const;
+const ZAP_ABI = [
+  { type: "function", name: "zapIn", stateMutability: "payable", outputs: [{ type: "uint256[]", name: "spent" }], inputs: [{ type: "tuple", name: "b", components: [
+    { type: "address", name: "composite" }, { type: "uint256", name: "shares" }, ZAP_KEY,
+    { type: "uint256[]", name: "maxSpend" }, { type: "address", name: "to" }, { type: "uint256", name: "deadline" },
+  ] }] },
 ] as const;
 const PM = [
   { type: "function", name: "extsload", stateMutability: "view", inputs: [{ type: "bytes32[]" }], outputs: [{ type: "bytes32[]" }] },
@@ -93,6 +104,32 @@ export async function coinOf(key: PoolKey, id: Hex): Promise<Coin> {
   return { key, sqrtPriceX96 };
 }
 
+/**
+ * What Montra's zap charges, right now, to make one whole share of the reserve: the basket's parts and the HYPE
+ * each costs per share, fees and price move included. Asked by simulating a small mint from `from`, which must
+ * hold `probe` HYPE; nothing is sent.
+ */
+export async function quoteReserveMint(from: Address, probe = 30_000_000_000_000_000n): Promise<{ parts: Address[]; partCost: bigint[]; perShare: bigint }> {
+  const E18 = 10n ** 18n;
+  const parts = [...(await pub.readContract({ address: RESERVE.asset, abi: COMPOSITE, functionName: "assets" }))];
+  const routes = parts.map((p) => {
+    const r = partRoute(p);
+    if (!r) throw new Error(`no route for ${p}`);
+    return r;
+  });
+  const shares = E18 / 10n; // a tenth of a share, about 0.015 HYPE
+  const sim = await pub.simulateContract({
+    address: ZAP,
+    abi: ZAP_ABI,
+    functionName: "zapIn",
+    args: [{ composite: RESERVE.asset, shares, routes, maxSpend: parts.map(() => probe), to: from, deadline: BigInt(Math.floor(Date.now() / 1000) + 120) }],
+    value: probe,
+    account: from,
+  });
+  const partCost = (sim.result as readonly bigint[]).map((x) => (x * E18) / shares);
+  return { parts, partCost, perShare: partCost.reduce((a, b) => a + b, 0n) };
+}
+
 export function isCash(a: string) {
   return a.toLowerCase() === WHYPE.toLowerCase();
 }
@@ -108,17 +145,19 @@ export async function poke(w: Wallet, ids: Hex[]): Promise<Hex> {
 /** Simulates the step as the keeper, then sends it. Returns the hash, or throws the revert reason. */
 export async function sendStep(w: Wallet, s: Step): Promise<{ hash: Hex; newShares: bigint }> {
   const deadline = BigInt(Math.floor(Date.now() / 1000) + 120);
-  const args = [s.seed, s.minNewShares, s.swaps, deadline] as const;
+  // a step that makes a basket inside the roll goes through stepNest; every other step through step
+  const functionName = s.nest ? "stepNest" : "step";
+  const args = s.nest ? [s.seed, s.minNewShares, s.swaps, s.nest, deadline] : [s.seed, s.minNewShares, s.swaps, deadline];
   const sim = await pub.simulateContract({
     address: LIVE.desk,
     abi: ABI.desk,
-    functionName: "step",
+    functionName,
     args,
     value: s.seedValue,
     account: w.account!,
   });
   const [, newShares] = sim.result as [Address, bigint];
-  const gas = await pub.estimateContractGas({ address: LIVE.desk, abi: ABI.desk, functionName: "step", args, value: s.seedValue, account: w.account! });
+  const gas = await pub.estimateContractGas({ address: LIVE.desk, abi: ABI.desk, functionName, args, value: s.seedValue, account: w.account! });
   const hash = await w.writeContract({ ...sim.request, gas: (gas * 13n) / 10n });
   return { hash, newShares };
 }

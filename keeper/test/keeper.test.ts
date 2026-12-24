@@ -8,6 +8,11 @@ import {
   launchKey,
   planBuy,
   planRest,
+  planRestMint,
+  poolCostPerShare,
+  partRoute,
+  KNTQ,
+  MONTRA,
   planSell,
   RESERVE,
   poolId,
@@ -183,6 +188,52 @@ describe("plan", () => {
     expect(s.seed.units[r]).toBe((held + s.tokensOut) / K);
     const full = tokensForHype(b, 4n * E18);
     expect(() => planRest({ round: 6, holdings: [{ asset: WHYPE, amount: 6n * E18 }, { asset: RESERVE.asset, amount: full }], coins })).toThrow("at its share");
+  });
+
+  it("rest by making: the vault unwraps the gap and the zap mints exact new shares into it", () => {
+    const b = bedrock();
+    const coins = new Map([[RESERVE.asset.toLowerCase(), b]]);
+    const VAULT = "0x00000000000000000000000000000000000000aa" as const;
+    const parts = [MONTRA, WHYPE, KNTQ];
+    // one share costs 0.16 HYPE to make: 0.03 of MONTRA, 0.09 of cash, 0.04 of KNTQ
+    const partCost = [3n * 10n ** 16n, 9n * 10n ** 16n, 4n * 10n ** 16n];
+    const s = planRestMint({ round: 5, holdings: [{ asset: WHYPE, amount: 10n * E18 }], coins, vault: VAULT, parts, partCost, deadline: 99n });
+    expect(s.spend).toBe(4n * E18);
+    // sized 1% under what the gap makes at the quote
+    expect(s.tokensOut).toBe((((4n * E18 * 9900n) / 10_000n) * E18) / (16n * 10n ** 16n));
+    // the only trade is the unwrap: nothing is bought in the reserve's pool
+    expect(s.swaps).toHaveLength(1);
+    expect(s.swaps[0]).toMatchObject({ tokenIn: WHYPE, path: [], amount: 4n * E18 });
+    expect(s.nest.value).toBe(4n * E18);
+    expect(s.nest.pool).toEqual(RESERVE.key);
+    expect(s.nest.buy).toMatchObject({ composite: RESERVE.asset, shares: s.tokensOut, to: VAULT, deadline: 99n });
+    expect(s.nest.buy.routes).toEqual(parts.map((p) => partRoute(p)));
+    expect(s.nest.buy.routes[1]).toEqual([]);
+    expect(s.nest.buy.routes[0]).toHaveLength(2);
+    // each part may cost 3% over the quote, and no more
+    s.nest.buy.maxSpend.forEach((m, i) => expect(m).toBe((partCost[i] * s.tokensOut * 103n) / 100n / E18 + 1n));
+    // the round holds the cash left and the shares made
+    const i = s.seed.assets.indexOf(WHYPE);
+    expect(s.seed.units[i]).toBe((6n * E18) / K);
+    expect(s.seed.units[1 - i]).toBe(s.tokensOut / K);
+  });
+
+  it("rest by making: tops up Bedrock already held, and refuses a part it has no route for", () => {
+    const b = bedrock();
+    const coins = new Map([[RESERVE.asset.toLowerCase(), b]]);
+    const VAULT = "0x00000000000000000000000000000000000000aa" as const;
+    const held = tokensForHype(b, 2n * E18);
+    const partCost = [3n * 10n ** 16n, 9n * 10n ** 16n, 4n * 10n ** 16n];
+    const s = planRestMint({ round: 6, holdings: [{ asset: WHYPE, amount: 8n * E18 }, { asset: RESERVE.asset, amount: held }], coins, vault: VAULT, parts: [MONTRA, WHYPE, KNTQ], partCost, deadline: 1n });
+    const r = s.seed.assets.findIndex((a) => a === RESERVE.asset);
+    expect(s.seed.units[r]).toBe((held + s.tokensOut) / K);
+    expect(() => planRestMint({ round: 6, holdings: [{ asset: WHYPE, amount: 8n * E18 }], coins, vault: VAULT, parts: [COIN, WHYPE], partCost: [1n, 1n], deadline: 1n })).toThrow("no route");
+    expect(() => planRestMint({ round: 6, holdings: [{ asset: WHYPE, amount: 6n * E18 }, { asset: RESERVE.asset, amount: tokensForHype(b, 4n * E18) }], coins, vault: VAULT, parts: [MONTRA, WHYPE, KNTQ], partCost, deadline: 1n })).toThrow("at its share");
+  });
+
+  it("the pool's price for a share is spot plus its 0.3% fee", () => {
+    const b = bedrock();
+    expect(poolCostPerShare(b)).toBe((hypeForTokens(b, E18) * 1_003_000n) / 1_000_000n);
   });
 
   it("a launch buy carries the reserve whole and spends cash only", () => {

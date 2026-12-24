@@ -40,11 +40,29 @@ export interface Seed {
   paths: PoolKey[][];
 }
 
+/** Montra's zap order for a composite: exact shares, one route and one HYPE cap per part. */
+export interface ZapBuy {
+  composite: Address;
+  shares: bigint;
+  routes: PoolKey[][];
+  maxSpend: bigint[];
+  to: Address;
+  deadline: bigint;
+}
+
+/** A basket the vault makes inside the roll through Montra's zap, capped by the basket's own pool price. */
+export interface Nest {
+  buy: ZapBuy;
+  value: bigint; // HYPE handed to the zap; what it does not spend comes back
+  pool: PoolKey;
+}
+
 export interface Step {
   seed: Seed;
   seedValue: bigint; // HYPE the keeper sends for the seed; the desk refunds what is unspent
   swaps: Swap[];
   minNewShares: bigint;
+  nest?: Nest;
 }
 
 export interface Holding {
@@ -73,6 +91,21 @@ export const RESERVE = {
   name: "Bedrock",
   key: { currency0: NATIVE, currency1: BEDROCK, fee: 3000, tickSpacing: 60, hooks: NATIVE } as PoolKey,
 };
+/** What Bedrock holds besides cash, each with its route from HYPE. Montra quotes MONTRA in KNTQ. */
+export const KNTQ = "0xe45a355d9e9cAd2aD85F2d03E3eE3102A036acF0" as Address;
+export const MONTRA = "0x063F7Cc5339f92a5FD7BaF3D22233044FdA1F327" as Address;
+const KNTQ_KEY: PoolKey = { currency0: NATIVE, currency1: KNTQ, fee: 3000, tickSpacing: 60, hooks: NATIVE };
+const MONTRA_KEY: PoolKey = { currency0: MONTRA, currency1: KNTQ, fee: DYNAMIC_FEE, tickSpacing: 200, hooks: LAUNCH_HOOK };
+/** The zap route for one part of the reserve, or undefined when the part is one this bot has no route for. */
+export function partRoute(part: string): PoolKey[] | undefined {
+  const a = part.toLowerCase();
+  if (a === WHYPE.toLowerCase()) return [];
+  if (a === KNTQ.toLowerCase()) return [KNTQ_KEY];
+  if (a === MONTRA.toLowerCase()) return [KNTQ_KEY, MONTRA_KEY];
+  return undefined;
+}
+/** The reserve pool's fee, in hundredths of a bip: a pool buy pays spot plus this. */
+export const RESERVE_FEE = 3000n;
 /** The share of resting money (cash plus reserve) the reserve is topped up to. */
 export const REST_BPS = 4000n;
 export const isReserve = (a: string) => a.toLowerCase() === BEDROCK.toLowerCase();
@@ -215,6 +248,72 @@ export function planRest(args: {
     { tokenIn: NATIVE, tokenOut: RESERVE.asset, path: [c.key], exactOut: true, amount: tokensOut, limit: spend },
   ];
   return { seed, seedValue, swaps, minNewShares: (K * E18 * 999n) / 1000n, spend, tokensOut };
+}
+
+/** HYPE one whole reserve share costs in its pool right now: spot plus the pool's fee. */
+export function poolCostPerShare(c: Coin): bigint {
+  return (hypeForTokens(c, E18) * (1_000_000n + RESERVE_FEE)) / 1_000_000n;
+}
+
+/**
+ * Rest by making the reserve, not buying it: the vault unwraps the same gap planRest would spend and hands it to
+ * Montra's zap, which buys the basket's parts and mints exact new shares straight into the vault. `partCost` is
+ * the HYPE one whole share costs part by part, as the zap just quoted it; the shares are sized `marginBps` under
+ * what the gap makes at that quote, and each part may cost 3% more than quoted before the zap refuses.
+ */
+export function planRestMint(args: {
+  round: number;
+  holdings: Holding[];
+  coins: Map<string, Coin>;
+  vault: Address;
+  parts: Address[];
+  partCost: bigint[];
+  deadline: bigint;
+  targetBps?: bigint;
+  marginBps?: number;
+}): Step & { spend: bigint; tokensOut: bigint; nest: Nest } {
+  const { round, holdings, coins, parts, partCost } = args;
+  const target = args.targetBps ?? REST_BPS;
+  const margin = BigInt(args.marginBps ?? 100);
+  const c = coins.get(lc(RESERVE.asset));
+  if (!c) throw new Error("no pool for the reserve");
+  if (parts.length === 0 || parts.length !== partCost.length) throw new Error("no quote for the reserve's parts");
+  const routes = parts.map((p) => {
+    const r = partRoute(p);
+    if (!r) throw new Error(`no route for ${p}`);
+    return r;
+  });
+  const perShare = partCost.reduce((a, b) => a + b, 0n);
+  if (perShare === 0n) throw new Error("no quote for the reserve's parts");
+  const cash = cashOf(holdings);
+  const held = holdings.find((h) => isReserve(h.asset))?.amount ?? 0n;
+  const heldValue = hypeForTokens(c, held);
+  const want = ((cash + heldValue) * target) / 10_000n;
+  if (want <= heldValue) throw new Error("the reserve is at its share");
+  const spend = want - heldValue;
+  if (spend >= cash) throw new Error("not enough cash");
+  const shares = (((spend * (10_000n - margin)) / 10_000n) * E18) / perShare;
+  if (shares === 0n) throw new Error("top up too small");
+
+  const needs: Holding[] = holdings.map((h) =>
+    lc(h.asset) === lc(WHYPE) ? { asset: WHYPE, amount: cash - spend } : isReserve(h.asset) ? { asset: h.asset, amount: held + shares } : h,
+  );
+  if (!needs.some((h) => isReserve(h.asset))) needs.push({ asset: RESERVE.asset, amount: shares });
+  const { seed, seedValue } = seedOf(round, needs, coins);
+  const nest: Nest = {
+    buy: {
+      composite: RESERVE.asset,
+      shares,
+      routes,
+      maxSpend: partCost.map((x) => (x * shares * 103n) / 100n / E18 + 1n),
+      to: args.vault,
+      deadline: args.deadline,
+    },
+    value: spend,
+    pool: RESERVE.key,
+  };
+  const swaps: Swap[] = [{ tokenIn: WHYPE, tokenOut: NATIVE, path: [], exactOut: false, amount: spend, limit: 0n }];
+  return { seed, seedValue, swaps, minNewShares: (K * E18 * 999n) / 1000n, spend, tokensOut: shares, nest };
 }
 
 /**

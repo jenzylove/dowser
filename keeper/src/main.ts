@@ -8,9 +8,9 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { formatEther, getAddress, type Address, type Hex } from "viem";
-import { coinOf, isCash, poke, pub, sendStep, spots, vaultHoldings, waitTx, wallet, LIVE, roundCount, type Wallet } from "./chain.ts";
+import { coinOf, isCash, poke, pub, quoteReserveMint, sendStep, spots, vaultHoldings, waitTx, wallet, LIVE, roundCount, type Wallet } from "./chain.ts";
 import { launchedAt, newLaunches, tradesUntil, type Launch } from "./montra.ts";
-import { hypeForTokens, isReserve, keyFor, launchKey, planBuy, planRest, planSell, poolId, priceOf, RESERVE, REST_BPS, WHYPE, type Coin, type Holding, type PoolKey } from "./plan.ts";
+import { hypeForTokens, isReserve, keyFor, launchKey, planBuy, planRest, planRestMint, planSell, poolCostPerShare, poolId, priceOf, RESERVE, REST_BPS, WHYPE, type Coin, type Holding, type PoolKey } from "./plan.ts";
 import { checkEntry, checkExit, RULE, type ExitReason, type Position } from "./rule.ts";
 import { serve, type FeedCheck, type FeedRound, type FeedState } from "./feed.ts";
 
@@ -216,15 +216,31 @@ async function runJob(j: Job) {
 
   if (j.kind === "rest") {
     const coins = await coinsFor(v.holdings, { token: lc(RESERVE.asset), key: RESERVE.key, id: REST_ID });
-    const plan = planRest({ round, holdings: v.holdings, coins });
-    if (DRY) return log("would rest", { spend: formatEther(plan.spend) });
+    let plan: ReturnType<typeof planRest> = planRest({ round, holdings: v.holdings, coins });
+    // Two ways into the reserve: buy it in its pool, or make new shares through Montra's zap. Take the cheaper.
+    const poolPer = poolCostPerShare(coins.get(lc(RESERVE.asset))!);
+    let how: "made" | "bought" = "bought";
+    let mintPer: bigint | undefined;
+    if (w) {
+      try {
+        const q = await quoteReserveMint(w.account.address);
+        mintPer = q.perShare;
+        if (q.perShare <= poolPer) {
+          plan = planRestMint({ round, holdings: v.holdings, coins, vault: LIVE.vault, parts: q.parts, partCost: q.partCost, deadline: BigInt(Math.floor(Date.now() / 1000) + 120) });
+          how = "made";
+        }
+      } catch (e) {
+        log("error", { during: "rest quote", message: short(e) });
+      }
+    }
+    if (DRY) return log("would rest", { spend: formatEther(plan.spend), how });
     const { hash } = await sendStep(w!, plan);
     await waitTx(hash);
     const nativeAfter = await pub.getBalance({ address: LIVE.vault });
     const paid = plan.spend - (nativeAfter - v.native);
-    state.rounds.unshift({ round, at: Date.now(), kind: "rest", token: lc(RESERVE.asset), symbol: RESERVE.symbol, hype: Number(formatEther(paid)), tx: hash });
+    state.rounds.unshift({ round, at: Date.now(), kind: "rest", token: lc(RESERVE.asset), symbol: RESERVE.symbol, hype: Number(formatEther(paid)), how, tx: hash });
     save();
-    return log("rest", { into: RESERVE.symbol, hype: Number(formatEther(paid)), shares: formatEther(plan.tokensOut), round, tx: hash });
+    return log("rest", { into: RESERVE.symbol, how, hype: Number(formatEther(paid)), shares: formatEther(plan.tokensOut), poolPerShare: formatEther(poolPer), mintPerShare: mintPer ? formatEther(mintPer) : null, round, tx: hash });
   }
 
   const x = watching.get(j.token)!;

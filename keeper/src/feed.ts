@@ -52,6 +52,7 @@ export interface FeedRound {
   hype: number; // spent on a buy, raised on a sell
   mult?: number; // sell only: raised / spent
   reason?: string; // sell only: target, floor, trail, time
+  how?: "made" | "bought"; // rest only: made through Montra's zap as new shares, or bought in the basket's pool
   tx: string;
 }
 
