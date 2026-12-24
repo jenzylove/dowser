@@ -1680,6 +1680,79 @@ main:has(.home) {
 .get-steps > li:nth-child(3) .spine-text {
   transition-delay: 0.24s;
 }
+/* a holder's view: the bot at work */
+.work h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.work-dot {
+  flex: none;
+  display: inline-block;
+}
+.work-list {
+  margin-top: 16px;
+  max-width: 620px;
+  list-style: none;
+  padding: 0;
+}
+.work-list li {
+  display: grid;
+  grid-template-columns: minmax(84px, 0.34fr) minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: baseline;
+  padding: 11px 0;
+  font-size: 15.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.work-list li + li {
+  border-top: 1px solid rgba(10, 14, 30, 0.09);
+}
+.work-list b {
+  font-weight: 640;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.work-list em {
+  font-style: normal;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.work-list li.on span {
+  color: var(--blue);
+  font-weight: 560;
+}
+.work-share em {
+  font-size: 15.5px;
+  font-weight: 620;
+  color: var(--ink);
+}
+@media (max-width: 600px) {
+  .work-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 14px;
+  }
+  .work-list span {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .work-share span {
+    display: none;
+  }
+}
+.work-more {
+  margin-top: 14px;
+  font-size: 14.5px;
+}
+.work-more a {
+  color: var(--blue);
+  font-weight: 560;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .get-head,
 .get-side {
   opacity: 0;

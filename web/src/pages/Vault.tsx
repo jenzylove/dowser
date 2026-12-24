@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { formatEther, formatUnits, parseEther, type Address } from 'viem';
-import { CONTRACTS, FEED_DOWN, compositeUrl, isLive, useFeedState } from '../lib/data';
-import { addrUrl, hype, mult, restWords, short, txUrl } from '../lib/format';
+import { CONTRACTS, FEED_DOWN, compositeUrl, isLive, useChecks, useFeedState, useNow } from '../lib/data';
+import { addrUrl, ago, bar, hype, mult, num, restWords, short, txUrl } from '../lib/format';
+import { whyWords } from '../components/Live';
 import { plainError, publicClient, walletClient } from '../lib/chain';
 import { Link } from '../lib/router';
 import { useWallet } from '../lib/wallet';
 import { compositeAbi, vaultAbi } from '../lib/vault';
 import { buyWithHype, takeOutAsHype, waitingShares } from '../lib/buy';
-import type { FeedState } from '../lib/types';
+import type { FeedCheck, FeedState } from '../lib/types';
 
 type Bal = { raw: bigint; dec: number } | null;
 const whole = (x: number) => x.toLocaleString('en-US', { maximumFractionDigits: x < 100 ? 2 : 0 });
@@ -270,8 +271,101 @@ function Holds({ s, vault }: { s: FeedState; vault: string }) {
   );
 }
 
+const people = (n: number) => (n === 0 ? 'No buyers' : n === 1 ? 'Only 1 buyer' : `Only ${n} buyers`);
+
+/** For a holder: the bot at work this minute, what their share sits in, and what happens next. */
+function Working({ s, checks, frac, up }: { s: FeedState; checks: FeedCheck[]; frac: number; up: boolean }) {
+  const now = useNow(1000);
+  const looked = Math.max(0, Math.round((now - s.generatedAt) / 1000));
+  const first = s.firstLook || { atMs: 40_000, buyers: 12 };
+  const seen = (s.seen || []).slice(0, 5);
+  const rests = s.reserves?.length ? s.reserves : s.reserve ? [s.reserve] : [];
+  const since = new Date(s.counts.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+  const words = (x: NonNullable<FeedState['seen']>[number]) => {
+    const age = now - x.launchedAt;
+    if (x.stage === 'queued') return 'Passed the check. Dowser is buying it.';
+    if (x.stage === 'recording') {
+      const left = Math.max(0, Math.round((s.rule.checkMs - age) / 1000));
+      return `${x.buyers ?? 0} buyers already. ${left > 0 ? `Decision in ${left} s.` : 'Deciding now.'}`;
+    }
+    if (x.stage === 'new') {
+      const left = Math.max(0, Math.round((first.atMs - age) / 1000));
+      return left > 0 ? `Just launched. First look in ${left} s.` : 'Counting its buyers now.';
+    }
+    const c = checks.find((k) => k.token.toLowerCase() === x.token);
+    if (c) return whyWords(c, s.rule.buyers, s.rule.maxPx);
+    if (x.buyers === undefined) return 'Not a standard HYPE launch. Skipped.';
+    return `${people(x.buyers)} after ${Math.round(first.atMs / 1000)} seconds. Skipped.`;
+  };
+
+  return (
+    <ol className="spine spine-solo get-steps work" style={{ '--p': up ? 1 : 0 } as React.CSSProperties}>
+      <li className="lit">
+        <div className="spine-text">
+          <h3>
+            Dowser is watching for you. <i className="dot-blue work-dot" aria-hidden="true" />
+          </h3>
+          <p>
+            It looked at Montra {looked < 2 ? 'a second ago' : `${looked} seconds ago`}. {num(s.counts.launches)} launches watched since {since}.
+          </p>
+          {seen.length > 0 && (
+            <ul className="work-list">
+              {seen.map((x) => (
+                <li key={x.token} className={x.stage === 'done' ? '' : 'on'}>
+                  <b>{x.symbol}</b>
+                  <span>{words(x)}</span>
+                  <em>{ago(x.launchedAt, now)}</em>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="work-more">
+            <Link to="/moves">Every check and every trade</Link>
+          </p>
+        </div>
+      </li>
+      <li className="lit">
+        <div className="spine-text">
+          <h3>Your share right now.</h3>
+          <ul className="work-list work-share">
+            {s.positions.map((p) => (
+              <li key={p.token}>
+                <b>{p.symbol}</b>
+                <span>A launch Dowser bought, now {mult(p.mult)}</span>
+                <em>{hype(p.valueHype * frac)}</em>
+              </li>
+            ))}
+            {rests.map((r) => (
+              <li key={r.token}>
+                <b>{r.name}</b>
+                <span>Montra basket</span>
+                <em>{hype(r.valueHype * frac)}</em>
+              </li>
+            ))}
+            <li>
+              <b>Cash</b>
+              <span>Ready for the next launch that passes</span>
+              <em>{hype((s.vault.cashHype + s.vault.idleHype) * frac)}</em>
+            </li>
+          </ul>
+        </div>
+      </li>
+      <li className="lit">
+        <div className="spine-text">
+          <h3>What happens next.</h3>
+          <p>
+            When a launch draws {s.rule.buyers} buyers in its first two minutes and is still under {bar(s.rule.maxPx)} its first trade, Dowser buys it and your DOWSER moves into the new composite with it. You do nothing. It sells at {bar(s.rule.tp)}, at half, on a 30% drop from the peak, or after six hours.
+          </p>
+        </div>
+      </li>
+    </ol>
+  );
+}
+
 export default function Vault() {
   const s = useFeedState();
+  const ck = useChecks();
   const st = s.status === 'ok' ? s.data : undefined;
   const vault = (st?.contracts.vault && isLive(st.contracts.vault) ? st.contracts.vault : CONTRACTS.vault) as Address;
   const w = useWallet();
@@ -342,6 +436,9 @@ export default function Vault() {
         {s.status === 'down' && <p className="holds-line holds-down">{FEED_DOWN} You can still put in and take out.</p>}
       </aside>
 
+      {holding && st && supply > 0 ? (
+        <Working s={st} checks={ck.status === 'ok' ? ck.data : []} frac={mine / supply} up={up} />
+      ) : (
       <ol className="spine spine-solo get-steps" style={{ '--p': up ? step / 2 : 0 } as React.CSSProperties}>
         <li className={step >= 0 ? 'lit' : ''}>
           <div className="spine-text">
@@ -367,6 +464,7 @@ export default function Vault() {
           </div>
         </li>
       </ol>
+      )}
     </section>
   );
 }
