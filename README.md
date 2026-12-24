@@ -34,10 +34,6 @@ A Montra composite is a fixed basket. Dowser makes one that moves. It is one tok
 
 A Montra composite is a fixed basket. Dowser makes one that moves.
 
-<img src="docs/media/roll.gif" alt="One real roll on Elysium mainnet: the rule fires, Montra's factory makes Dowser 4, it holds 60% cash and 40% Bedrock, created and filled in one transaction" width="100%" />
-
-The same clip as video: [roll.mp4](docs/media/roll.mp4).
-
 The vault never keeps a loose list of coins. It holds exactly one composite at a time, made by Montra's own factory. When Dowser buys or sells, the desk creates the next composite, moves the whole vault into it and records it in an on chain lineage, all in one transaction.
 
 - Every state the vault has ever been in is a real composite you can open on Montra, hold or redeem on its own.
