@@ -126,7 +126,7 @@ Who can do what, and what the contracts enforce, is in [SECURITY.md](SECURITY.md
 | Full exit | Done on mainnet in one transaction |
 | Take out as HYPE | On the site. Run end to end on a fork of mainnet ([record](docs/spikes/reserve.md)) |
 | Coin checker | Runs in your browser on Montra's public API |
-| Tests | 69 on the contracts, 109 on the bot and the research code |
+| Tests | 69 on the contracts, 126 on the bot and the research code |
 
 ## Try it in five minutes
 
