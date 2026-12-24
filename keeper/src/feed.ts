@@ -34,6 +34,8 @@ export interface FeedState {
   round: number;
   composite: string;
   vault: { supply: string; navHype: number; cashHype: number; idleHype: number };
+  /** The Montra basket resting money sits in, valued at its pool price. Absent while the vault holds none. */
+  reserve?: { token: string; symbol: string; name: string; tokens: number; price: number; valueHype: number };
   positions: FeedPosition[];
   recording: FeedRecording[];
   rule: { checkMs: number; buyers: number; maxPx: number; tp: number; sl: number; trail: number; holdMs: number };
@@ -44,7 +46,7 @@ export interface FeedState {
 export interface FeedRound {
   round: number;
   at: number;
-  kind: "buy" | "sell" | "trial buy" | "trial sell";
+  kind: "buy" | "sell" | "rest" | "trial buy" | "trial sell";
   token: string;
   symbol: string;
   hype: number; // spent on a buy, raised on a sell

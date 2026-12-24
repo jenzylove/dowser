@@ -31,7 +31,7 @@ export const elysium = defineChain({
   id: 99901,
   name: "Elysium",
   nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 },
-  rpcUrls: { default: { http: ["https://rpc.montramarkets.xyz"] } },
+  rpcUrls: { default: { http: [process.env.RPC_URL || "https://rpc.montramarkets.xyz"] } },
 });
 
 function abiOf(name: string): Abi {
@@ -100,7 +100,9 @@ export function isCash(a: string) {
 export type Wallet = ReturnType<typeof wallet>;
 
 export async function poke(w: Wallet, ids: Hex[]): Promise<Hex> {
-  return w.writeContract({ address: LIVE.recorder, abi: ABI.recorder, functionName: "pokeIds", args: [ids], chain: elysium, account: w.account! });
+  // a fixed, roomy gas limit: a pool's first record writes fresh storage, and unused gas is not charged
+  const gas = 80_000n + 70_000n * BigInt(ids.length);
+  return w.writeContract({ address: LIVE.recorder, abi: ABI.recorder, functionName: "pokeIds", args: [ids], chain: elysium, account: w.account!, gas });
 }
 
 /** Simulates the step as the keeper, then sends it. Returns the hash, or throws the revert reason. */

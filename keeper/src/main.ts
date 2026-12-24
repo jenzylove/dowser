@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { formatEther, getAddress, type Address, type Hex } from "viem";
 import { coinOf, isCash, poke, pub, sendStep, spots, vaultHoldings, waitTx, wallet, LIVE, roundCount, type Wallet } from "./chain.ts";
 import { newLaunches, tradesUntil, type Launch } from "./montra.ts";
-import { launchKey, planBuy, planSell, poolId, priceOf, WHYPE, type Coin, type Holding, type PoolKey } from "./plan.ts";
+import { hypeForTokens, isReserve, keyFor, launchKey, planBuy, planRest, planSell, poolId, priceOf, RESERVE, REST_BPS, WHYPE, type Coin, type Holding, type PoolKey } from "./plan.ts";
 import { checkEntry, checkExit, RULE, type ExitReason, type Position } from "./rule.ts";
 import { serve, type FeedCheck, type FeedRound, type FeedState } from "./feed.ts";
 
@@ -25,6 +25,12 @@ const SCREEN_BUYERS = 12; // buyers by then to start recording the pool
 const POKE_EVERY = 10_000;
 const API_LAG = 2_000; // wait past the check for the API to catch up
 const GIVE_UP = 150_000; // a buy not done by then is skipped
+// Between launches, resting money sits in the reserve (RESERVE=1 turns it on).
+const REST = process.env.RESERVE === "1";
+const REST_LOW = 3500n; // top the reserve up once it is under this share of resting money, in bps
+const REST_WARM = 75_000; // record the reserve's pool this long before buying it
+const REST_LOOK = 10 * 60_000; // how often a full reserve is looked at again
+const REST_ID = poolId(RESERVE.key);
 
 interface Held extends Position {
   symbol: string;
@@ -112,6 +118,8 @@ async function screen(x: Watch) {
 let lastPoke = 0;
 async function pokeAll() {
   const ids = [...watching.values()].filter((x) => x.stage === "recording" || x.stage === "queued").map((x) => x.id);
+  // the reserve's pool is recorded while it warms up, and alongside any launch being recorded
+  if (REST && (restWarm || ids.length)) ids.push(REST_ID);
   if (ids.length === 0 || Date.now() - lastPoke < POKE_EVERY) return;
   lastPoke = Date.now();
   if (DRY) return;
@@ -142,7 +150,7 @@ async function judge(x: Watch) {
 
 // ---------------------------------------------------------------- the desk queue: sells first, one at a time
 
-type Job = { kind: "buy"; token: string } | { kind: "sell"; token: string; reason: ExitReason; price: number };
+type Job = { kind: "buy"; token: string } | { kind: "sell"; token: string; reason: ExitReason; price: number } | { kind: "rest"; token: string };
 const queue: Job[] = [];
 let busy = false;
 
@@ -151,7 +159,7 @@ async function coinsFor(holdings: Holding[], extra?: { token: string; key: PoolK
   for (const h of holdings) {
     if (isCash(h.asset)) continue;
     const p = state.positions[lc(h.asset)];
-    const key = p ? p.key : launchKey(getAddress(h.asset));
+    const key = p ? p.key : keyFor(getAddress(h.asset));
     m.set(lc(h.asset), await coinOf(key, p ? p.id : poolId(key)));
   }
   if (extra) m.set(extra.token, await coinOf(extra.key, extra.id));
@@ -182,6 +190,19 @@ async function runJob(j: Job) {
     state.rounds.unshift({ round, at: Date.now(), kind: "sell", token: j.token, symbol: p.symbol, hype: got, mult, reason: j.reason, tx: hash });
     save();
     return;
+  }
+
+  if (j.kind === "rest") {
+    const coins = await coinsFor(v.holdings, { token: lc(RESERVE.asset), key: RESERVE.key, id: REST_ID });
+    const plan = planRest({ round, holdings: v.holdings, coins });
+    if (DRY) return log("would rest", { spend: formatEther(plan.spend) });
+    const { hash } = await sendStep(w!, plan);
+    await waitTx(hash);
+    const nativeAfter = await pub.getBalance({ address: LIVE.vault });
+    const paid = plan.spend - (nativeAfter - v.native);
+    state.rounds.unshift({ round, at: Date.now(), kind: "rest", token: lc(RESERVE.asset), symbol: RESERVE.symbol, hype: Number(formatEther(paid)), tx: hash });
+    save();
+    return log("rest", { into: RESERVE.symbol, hype: Number(formatEther(paid)), shares: formatEther(plan.tokensOut), round, tx: hash });
   }
 
   const x = watching.get(j.token)!;
@@ -226,7 +247,9 @@ async function runJob(j: Job) {
 async function drain() {
   if (busy || queue.length === 0) return;
   busy = true;
-  queue.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "sell" ? -1 : 1));
+  // sells first, then launch buys (they have a window), the reserve last
+  const rank = { sell: 0, buy: 1, rest: 2 } as const;
+  queue.sort((a, b) => rank[a.kind] - rank[b.kind]);
   const j = queue.shift()!;
   try {
     await runJob(j);
@@ -236,6 +259,40 @@ async function drain() {
     if (j.kind === "buy" && watching.get(j.token)?.stage === "queued") queue.push(j);
   } finally {
     busy = false;
+  }
+}
+
+// ---------------------------------------------------------------- the reserve
+
+let restWarm = 0; // when recording of the reserve's pool began; 0 while not warming up
+let restNext = 0; // not before this
+/** When nothing is held and nothing is being recorded, top the reserve back up to its share. */
+async function rest() {
+  if (!REST || DRY || busy || queue.length) return;
+  const active = Object.keys(state.positions).length > 0 || [...watching.values()].some((x) => x.stage === "recording" || x.stage === "queued");
+  if (active) {
+    restWarm = 0;
+    return;
+  }
+  const now = Date.now();
+  if (now < restNext) return;
+  if (!restWarm) {
+    const v = await vaultHoldings();
+    const cash = v.holdings.find((h) => isCash(h.asset))?.amount ?? 0n;
+    const held = v.holdings.find((h) => isReserve(h.asset))?.amount ?? 0n;
+    const value = hypeForTokens(await coinOf(RESERVE.key, REST_ID), held);
+    if (v.shares === 0n || cash === 0n || (value * 10_000n) / (cash + value) >= REST_LOW) {
+      restNext = now + REST_LOOK;
+      return;
+    }
+    restWarm = now;
+    return log("rest warm up", { cash: formatEther(cash), reserve: formatEther(value), target: Number(REST_BPS) / 100 });
+  }
+  if (now - restWarm >= REST_WARM) {
+    restNext = now + REST_LOOK / 2;
+    queue.push({ kind: "rest", token: lc(RESERVE.asset) });
+    // recording goes on until the step lands
+    setTimeout(() => (restWarm = 0), 30_000);
   }
 }
 
@@ -310,6 +367,14 @@ async function buildFeed() {
   });
   const cash = Number(formatEther(v.holdings.find((h) => isCash(h.asset))?.amount ?? 0n));
   const idle = Number(formatEther(v.native));
+  const rh = v.holdings.find((h) => isReserve(h.asset));
+  let reserve: FeedState["reserve"];
+  if (rh && rh.amount > 0n) {
+    const [sp] = await spots([REST_ID]);
+    const price = sp ? priceOf({ key: RESERVE.key, sqrtPriceX96: sp }) : 0;
+    const tokens = Number(formatEther(rh.amount));
+    reserve = { token: lc(RESERVE.asset), symbol: RESERVE.symbol, name: RESERVE.name, tokens, price, valueHype: tokens * price };
+  }
   feed = {
     generatedAt: now,
     mode: DRY ? "watch" : "live",
@@ -318,7 +383,8 @@ async function buildFeed() {
     contracts: { vault: LIVE.vault, desk: LIVE.desk, lineage: LIVE.lineage, recorder: LIVE.recorder },
     round: await roundCount(),
     composite: v.round,
-    vault: { supply: formatEther(v.supply), navHype: cash + idle + positions.reduce((a, p) => a + p.valueHype, 0), cashHype: cash, idleHype: idle },
+    vault: { supply: formatEther(v.supply), navHype: cash + idle + (reserve?.valueHype ?? 0) + positions.reduce((a, p) => a + p.valueHype, 0), cashHype: cash, idleHype: idle },
+    reserve,
     positions,
     recording: [...watching.values()]
       .filter((x) => x.stage === "recording" || x.stage === "queued")
@@ -332,9 +398,10 @@ serve(Number(process.env.PORT || 8787), (name) =>
   name === "state" ? feed : name === "rounds" ? state.rounds : name === "checks" ? state.checks : undefined,
 );
 
-log("start", { dry: DRY, vault: LIVE.vault, rule: RULE, positions: Object.keys(state.positions).length });
+log("start", { dry: DRY, reserve: REST ? RESERVE.symbol : "off", vault: LIVE.vault, rule: RULE, positions: Object.keys(state.positions).length });
 every(3000, async function discoverLoop() { await discover(); });
 every(1000, async function tickLoop() { await tick(); });
 every(1000, async function exitLoop() { await exits(); });
+every(5000, async function restLoop() { await rest(); });
 every(250, async function deskLoop() { await drain(); });
 every(5000, async function feedLoop() { await buildFeed(); });
