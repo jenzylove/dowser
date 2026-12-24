@@ -119,3 +119,33 @@ Each alone ended at: Bedrock 0.898, Megacap 0.921, Elon 0.973, Compute 1.016.
 **What this decides.** The 1.230 was made by the data. It is not something the live bot can earn: the live bot reads Montra's own gap, where the four sit a fraction of a point apart, so a one point band would almost never move. The one composite rotation stays switched off.
 
 **All four in equal parts passes both marks.** It ended above Bedrock alone at pool prices (0.946 after paying to enter, against 0.898) and its worst drop was about a third of Bedrock's (5.8% against 16.7%). It never drifted 5 points from equal, so it paid only its entry. This needs no signal: it is four baskets where there was one. It is built as the way to rest.
+
+## Addendum four: lean the four baskets toward the strongest
+
+Date: 24 Dec 2026, about 11:20 UTC, written before the run. The vault moved into all four baskets in equal parts today. The owner's question: equal parts is four baskets bought and held, so should the stronger basket carry more weight, with the reason on show?
+
+**Data.** The same pull as addendum three (Montra's hourly pool candles for the four composites, pulled 24 Dec). Pool prices in HYPE only: no daily dollar value is used anywhere, since that is what broke the one composite rule.
+
+**The rule (primary).**
+
+- Strength of a basket is its pool price now over its pool price 3 days earlier.
+- Once a day at 00:00 UTC the four are ranked by strength. The money resting in baskets is aimed at 40%, 30%, 20% and 10%, strongest first. A basket with no price 3 days back is ranked as flat.
+- Nothing moves unless some basket is more than 5 points from its aim. Then all four are set to their aims, and 0.8% is paid on the money that changes hands.
+- It starts from Bedrock alone on 7 Dec and pays 0.8% on what it sells to enter, the same as the equal parts test.
+
+**Compared, on the same daily grid and at the same costs.** All four in equal parts, kept equal with the same 5 point rule; Bedrock alone.
+
+**Checks.**
+
+1. A day late: each day's ranking is the one from the day before.
+2. Other lookbacks: 2 days and 5 days in place of 3.
+3. The opposite lean: 40% to the weakest, 10% to the strongest. If this does as well, strength is not what is paying.
+
+**What the result decides.** The lean replaces equal parts as the way to rest only if all of these hold:
+
+- the primary ends above equal parts, on time and a day late;
+- at least one of the other two lookbacks also ends above equal parts;
+- the opposite lean ends below equal parts;
+- its worst drop is smaller than Bedrock alone's.
+
+If any one fails, resting stays in equal parts and the result is published here as it fell. Eighteen days is a short window, so a pass means "not worse, with a reason on show", not a promise of return.
