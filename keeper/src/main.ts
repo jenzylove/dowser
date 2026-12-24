@@ -133,14 +133,16 @@ async function pokeAll() {
 // Checks saved before trades were read in chain order are judged again from the coin's real trades, once.
 async function recheck() {
   for (const c of state.checks) {
-    if (c.v === 2) continue;
+    if (c.v === 3) continue;
     try {
       const L = await launchedAt(c.token);
       if (!L) continue;
-      const { trades } = await tradesUntil(c.token as Address, L + RULE.checkMs);
+      // an old launch can have thousands of trades since: page all the way back to its first two minutes
+      const { trades } = await tradesUntil(c.token as Address, L + RULE.checkMs, 400);
       const r = checkEntry(L, trades);
+      if (!r.firstPrice) continue; // nothing read: leave the record as it is and try again next start
       const was = c.pass;
-      Object.assign(c, { buyers: r.buyers, px: r.firstPrice ? r.lastPrice / r.firstPrice : null, pass: r.pass, why: r.reason, v: 2 });
+      Object.assign(c, { buyers: r.buyers, px: r.lastPrice / r.firstPrice, pass: r.pass, why: r.reason, v: 3 });
       if (was !== r.pass) state.counts.passed += r.pass ? 1 : -1;
       log("recheck", { coin: c.symbol, token: c.token, pass: r.pass, buyers: r.buyers, px: c.px, was });
     } catch (e) {
@@ -156,7 +158,7 @@ async function judge(x: Watch) {
   const r = checkEntry(x.l.launchedAt, trades);
   log("check", { coin: x.l.symbol, token: lc(x.l.address), pass: r.pass, buyers: r.buyers, px: r.firstPrice ? r.lastPrice / r.firstPrice : null, why: r.reason, apiLagMs: Date.now() - newest });
   state.counts.checked++;
-  state.checks.unshift({ at: Date.now(), token: lc(x.l.address), symbol: x.l.symbol, buyers: r.buyers, px: r.firstPrice ? r.lastPrice / r.firstPrice : null, pass: r.pass, why: r.reason, v: 2 });
+  state.checks.unshift({ at: Date.now(), token: lc(x.l.address), symbol: x.l.symbol, buyers: r.buyers, px: r.firstPrice ? r.lastPrice / r.firstPrice : null, pass: r.pass, why: r.reason, v: 3 });
   state.checks.length = Math.min(state.checks.length, 500);
   if (r.pass) {
     state.counts.passed++;

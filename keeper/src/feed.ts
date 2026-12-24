@@ -64,7 +64,7 @@ export interface FeedCheck {
   px: number | null; // last price over first trade at two minutes
   pass: boolean;
   why: string;
-  v?: number; // 2: judged with trades in chain order
+  v?: number; // 3: judged with trades in chain order, read back to the launch
 }
 
 export function serve(port: number, get: (name: string) => unknown | undefined) {
