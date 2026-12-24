@@ -63,6 +63,32 @@ describe("resting in all four baskets", () => {
     expect(s.minNewShares).toBeGreaterThan((K * E18 * 990n) / 1000n);
   });
 
+  it("loose HYPE pays for the buys first: less is unwrapped, by exactly that much", () => {
+    const h = [cash(6n * E18), worth(0, 4n * E18)];
+    const plain = planSpread({ round: 5, holdings: h, coins });
+    const s = planSpread({ round: 5, holdings: h, coins, idle: E18 / 100n });
+    const u0 = plain.swaps.find((x) => x.tokenIn === WHYPE)!.amount;
+    const u1 = s.swaps.find((x) => x.tokenIn === WHYPE)!.amount;
+    expect(u1).toBe(u0 - E18 / 100n);
+    expect(s.swaps.some((x) => x.tokenOut === WHYPE)).toBe(false);
+    // the round keeps the WHYPE that was not unwrapped
+    const i = s.seed.assets.indexOf(WHYPE);
+    expect(s.seed.units[i]).toBe((6n * E18 - u1) / K);
+  });
+
+  it("when the sales and the loose HYPE together cover the buys, nothing is unwrapped and all of it is wrapped", () => {
+    const h = [cash(6n * E18), worth(0, 4n * E18)];
+    // the sale's least proceeds fall 0.06 short of the buys; a tenth of loose HYPE covers that
+    const s = planSpread({ round: 5, holdings: h, coins, idle: tenth });
+    expect(s.swaps.some((x) => x.tokenIn === WHYPE)).toBe(false);
+    expect(s.swaps[s.swaps.length - 1]).toMatchObject({ tokenIn: "0x0000000000000000000000000000000000000000", tokenOut: WHYPE, path: [] });
+    const spend = s.buys.reduce((a, b) => a + b.spend, 0n);
+    const need = 6n * E18 + tenth + (3n * E18 * 9950n) / 10_000n - spend;
+    expect(s.seed.units[s.seed.assets.indexOf(WHYPE)]).toBe(need / K);
+    expect(s.minNewShares).toBeLessThan((K * E18 * 999n) / 1000n);
+    expect(s.minNewShares).toBeGreaterThan((K * E18 * 990n) / 1000n);
+  });
+
   it("refuses when every basket is at its share, and when cash cannot cover the buys", () => {
     const even = [cash(6n * E18), worth(0, E18), worth(1, E18), worth(2, E18), worth(3, E18)];
     expect(() => planSpread({ round: 6, holdings: even, coins })).toThrow("at their share");

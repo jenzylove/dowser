@@ -103,6 +103,40 @@ describe("plan", () => {
     expect(s.seed.name).toBe("Dowser");
   });
 
+  it("buy: loose HYPE in the vault is spent first, and only the rest of the slot is unwrapped", () => {
+    const coins = new Map([[COIN.toLowerCase(), coin(COIN)]]);
+    const idle = E18 / 4n;
+    const s = planBuy({ round: 2, holdings: [{ asset: WHYPE, amount: 10n * E18 }], token: COIN, coins, openPositions: 0, idle });
+    // the slot is sized on all the cash, loose HYPE included
+    expect(s.spend).toBe(((10n * E18 + idle) * 98n) / 100n / 5n);
+    expect(s.unwrap).toBe(s.spend - idle);
+    expect(s.swaps[0]).toMatchObject({ tokenIn: WHYPE, path: [], amount: s.spend - idle });
+    expect(s.swaps[1]).toMatchObject({ tokenOut: COIN, exactOut: true, amount: s.tokensOut, limit: s.spend });
+    // the round's cash is the WHYPE that is left: nothing is unwrapped that the loose HYPE could pay
+    expect(s.seed.units[s.seed.assets.indexOf(WHYPE)]).toBe((10n * E18 - (s.spend - idle)) / K);
+    // cash is only unwrapped, never wrapped, in a buy: the vault refuses a round trip
+    expect(s.swaps.some((x) => x.tokenOut === WHYPE)).toBe(false);
+  });
+
+  it("buy: with more loose HYPE than the slot, nothing is unwrapped at all", () => {
+    const coins = new Map([[COIN.toLowerCase(), coin(COIN)]]);
+    const s = planBuy({ round: 2, holdings: [{ asset: WHYPE, amount: E18 }], token: COIN, coins, openPositions: 0, idle: 9n * E18 });
+    expect(s.spend).toBe((10n * E18 * 98n) / 100n / 5n);
+    expect(s.unwrap).toBe(0n);
+    expect(s.swaps).toHaveLength(1);
+    expect(s.swaps[0]).toMatchObject({ tokenOut: COIN, exactOut: true, limit: s.spend });
+    expect(s.seed.units[s.seed.assets.indexOf(WHYPE)]).toBe(E18 / K);
+  });
+
+  it("buy: with no loose HYPE the plan is the same as before", () => {
+    const coins = new Map([[COIN.toLowerCase(), coin(COIN)]]);
+    const h = [{ asset: WHYPE, amount: 10n * E18 }];
+    const a = planBuy({ round: 2, holdings: h, token: COIN, coins, openPositions: 0 });
+    const b = planBuy({ round: 2, holdings: h, token: COIN, coins, openPositions: 0, idle: 0n });
+    expect(b).toEqual(a);
+    expect(a.unwrap).toBe(a.spend);
+  });
+
   it("buy: refuses a sixth position and a coin already held", () => {
     const coins = new Map([[COIN.toLowerCase(), coin(COIN)]]);
     const h = [{ asset: WHYPE, amount: E18 }];
@@ -170,6 +204,17 @@ describe("plan", () => {
     expect(s.seed.paths[1 - i]).toEqual([RESERVE.key]);
     expect(s.swaps[0]).toMatchObject({ tokenIn: WHYPE, amount: 4n * E18, exactOut: false });
     expect(s.swaps[1]).toMatchObject({ tokenOut: RESERVE.asset, path: [RESERVE.key], exactOut: true, amount: s.tokensOut, limit: 4n * E18 });
+  });
+
+  it("rest: loose HYPE counts as cash and is spent before any WHYPE is unwrapped", () => {
+    const bd = bedrock();
+    const coins = new Map([[RESERVE.asset.toLowerCase(), bd]]);
+    const s = planRest({ round: 4, holdings: [{ asset: WHYPE, amount: 9n * E18 }], coins, idle: E18 });
+    expect(s.spend).toBe(4n * E18);
+    expect(s.unwrap).toBe(3n * E18);
+    expect(s.swaps[0]).toMatchObject({ tokenIn: WHYPE, amount: 3n * E18, exactOut: false });
+    expect(s.swaps[1]).toMatchObject({ tokenOut: RESERVE.asset, exactOut: true, limit: 4n * E18 });
+    expect(s.seed.units[s.seed.assets.indexOf(WHYPE)]).toBe((6n * E18) / K);
   });
 
   it("rest: tops up only the gap, and refuses when the reserve is at its share", () => {

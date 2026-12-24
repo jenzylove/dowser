@@ -255,12 +255,12 @@ async function runJob(j: Job) {
   if (j.kind === "rest") {
     const R = target();
     const coins = await coinsFor(v.holdings, { token: lc(R.asset), key: R.key, id: poolId(R.key) });
-    const plan = planRest({ round, holdings: v.holdings, coins, reserve: R });
+    const plan = planRest({ round, holdings: v.holdings, coins, reserve: R, idle: v.native });
     if (DRY) return log("would rest", { spend: formatEther(plan.spend) });
     const { hash } = await sendStep(w!, plan);
     await waitTx(hash);
     const nativeAfter = await pub.getBalance({ address: LIVE.vault });
-    const paid = plan.spend - (nativeAfter - v.native);
+    const paid = v.native + plan.unwrap - nativeAfter;
     const why = state.moveWhy;
     state.moveWhy = undefined;
     state.rounds.unshift({ round, at: Date.now(), kind: "rest", token: lc(R.asset), symbol: R.symbol, hype: Number(formatEther(paid)), reason: why, tx: hash });
@@ -291,13 +291,13 @@ async function runJob(j: Job) {
     x.stage = "done";
     return log("skip", { coin: x.l.symbol, token: j.token, why: "buy window passed" });
   }
-  const cash = v.holdings.find((h) => isCash(h.asset))?.amount ?? 0n;
+  const cash = (v.holdings.find((h) => isCash(h.asset))?.amount ?? 0n) + v.native;
   if (v.shares === 0n || cash === 0n) {
     x.stage = "done";
     return log("skip", { coin: x.l.symbol, token: j.token, why: "vault has no cash" });
   }
   const coins = await coinsFor(v.holdings, { token: j.token, key: x.key, id: x.id });
-  const plan = planBuy({ round, holdings: v.holdings, token: getAddress(j.token), coins, openPositions: Object.keys(state.positions).length });
+  const plan = planBuy({ round, holdings: v.holdings, token: getAddress(j.token), coins, openPositions: Object.keys(state.positions).length, idle: v.native });
   if (DRY) {
     x.stage = "done";
     return log("would buy", { coin: x.l.symbol, spend: formatEther(plan.spend) });
@@ -305,7 +305,7 @@ async function runJob(j: Job) {
   const { hash } = await sendStep(w!, plan);
   await waitTx(hash);
   const nativeAfter = await pub.getBalance({ address: LIVE.vault });
-  const paid = plan.spend - (nativeAfter - v.native);
+  const paid = v.native + plan.unwrap - nativeAfter;
   const entryPrice = Number(formatEther(paid)) / Number(formatEther(plan.tokensOut));
   state.positions[j.token] = {
     token: j.token,

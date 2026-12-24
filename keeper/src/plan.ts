@@ -159,8 +159,10 @@ function cashOf(h: Holding[]): bigint {
 }
 
 /**
- * Buy: spend an equal slot of cash on `token`. The vault unwraps exactly that much WHYPE and buys an exact
- * amount of the coin, `marginBps` under what spot says the slot buys, so fees and a small move still fit.
+ * Buy: spend an equal slot of cash on `token`. The vault buys an exact amount of the coin, `marginBps` under
+ * what spot says the slot buys, so fees and a small move still fit. `idle` is loose HYPE already in the vault:
+ * the buy spends it first and unwraps only the rest of the slot, so loose HYPE never piles up from step to step.
+ * (A step that unwraps cannot also wrap, so what a buy does not spend stays loose until the next step.)
  */
 export function planBuy(args: {
   round: number;
@@ -169,33 +171,36 @@ export function planBuy(args: {
   coins: Map<string, Coin>;
   openPositions: number;
   marginBps?: number;
-}): Step & { spend: bigint; tokensOut: bigint } {
+  idle?: bigint;
+}): Step & { spend: bigint; tokensOut: bigint; unwrap: bigint } {
   const { round, holdings, token, coins, openPositions } = args;
   const margin = BigInt(args.marginBps ?? 400);
+  const idle = args.idle ?? 0n;
   const free = MAX_POSITIONS - openPositions;
   if (free <= 0) throw new Error("all slots taken");
   if (holdings.some((h) => lc(h.asset) === lc(token))) throw new Error("already held");
   const cash = cashOf(holdings);
-  const spend = (cash * 98n) / 100n / BigInt(free);
+  const spend = ((cash + idle) * 98n) / 100n / BigInt(free);
   const c = coins.get(lc(token));
   if (!c) throw new Error("no pool for the coin");
   const tokensOut = (tokensForHype(c, spend) * (10_000n - margin)) / 10_000n;
   if (tokensOut === 0n) throw new Error("slot too small");
+  const unwrap = spend > idle ? spend - idle : 0n;
 
-  const needs: Holding[] = holdings.map((h) => (lc(h.asset) === lc(WHYPE) ? { asset: WHYPE, amount: cash - spend } : h));
+  const needs: Holding[] = holdings.map((h) => (lc(h.asset) === lc(WHYPE) ? { asset: WHYPE, amount: cash - unwrap } : h));
   needs.push({ asset: token, amount: tokensOut });
   const { seed, seedValue } = seedOf(round, needs, coins);
-  const swaps: Swap[] = [
-    { tokenIn: WHYPE, tokenOut: NATIVE, path: [], exactOut: false, amount: spend, limit: 0n },
-    { tokenIn: NATIVE, tokenOut: token, path: [c.key], exactOut: true, amount: tokensOut, limit: spend },
-  ];
-  return { seed, seedValue, swaps, minNewShares: (K * E18 * 999n) / 1000n, spend, tokensOut };
+  const swaps: Swap[] = [];
+  if (unwrap > 0n) swaps.push({ tokenIn: WHYPE, tokenOut: NATIVE, path: [], exactOut: false, amount: unwrap, limit: 0n });
+  swaps.push({ tokenIn: NATIVE, tokenOut: token, path: [c.key], exactOut: true, amount: tokensOut, limit: spend });
+  return { seed, seedValue, swaps, minNewShares: (K * E18 * 999n) / 1000n, spend, tokensOut, unwrap };
 }
 
 /**
  * Rest: top the reserve up to `targetBps` of the resting money (cash plus reserve at spot). The vault unwraps
  * the difference and buys an exact amount of the reserve, `marginBps` under what spot says it buys. Coins held
- * are carried whole. Throws when the reserve is already at its share.
+ * are carried whole. Loose HYPE in the vault (`idle`) counts as cash and is spent before any WHYPE is unwrapped.
+ * Throws when the reserve is already at its share.
  */
 export function planRest(args: {
   round: number;
@@ -204,7 +209,8 @@ export function planRest(args: {
   targetBps?: bigint;
   marginBps?: number;
   reserve?: Reserve;
-}): Step & { spend: bigint; tokensOut: bigint } {
+  idle?: bigint;
+}): Step & { spend: bigint; tokensOut: bigint; unwrap: bigint } {
   const { round, holdings, coins } = args;
   const R = args.reserve ?? RESERVE;
   const target = args.targetBps ?? REST_BPS;
@@ -215,23 +221,24 @@ export function planRest(args: {
   const cash = cashOf(holdings);
   const held = holdings.find((h) => lc(h.asset) === lc(R.asset))?.amount ?? 0n;
   const heldValue = hypeForTokens(c, held);
-  const want = ((cash + heldValue) * target) / 10_000n;
+  const idle = args.idle ?? 0n;
+  const want = ((cash + idle + heldValue) * target) / 10_000n;
   if (want <= heldValue) throw new Error("the reserve is at its share");
   const spend = want - heldValue;
-  if (spend >= cash) throw new Error("not enough cash");
+  if (spend >= cash + idle) throw new Error("not enough cash");
   const tokensOut = (tokensForHype(c, spend) * (10_000n - margin)) / 10_000n;
   if (tokensOut === 0n) throw new Error("top up too small");
+  const unwrap = spend > idle ? spend - idle : 0n;
 
   const needs: Holding[] = holdings.map((h) =>
-    lc(h.asset) === lc(WHYPE) ? { asset: WHYPE, amount: cash - spend } : lc(h.asset) === lc(R.asset) ? { asset: h.asset, amount: held + tokensOut } : h,
+    lc(h.asset) === lc(WHYPE) ? { asset: WHYPE, amount: cash - unwrap } : lc(h.asset) === lc(R.asset) ? { asset: h.asset, amount: held + tokensOut } : h,
   );
   if (!needs.some((h) => lc(h.asset) === lc(R.asset))) needs.push({ asset: R.asset, amount: tokensOut });
   const { seed, seedValue } = seedOf(round, needs, coins);
-  const swaps: Swap[] = [
-    { tokenIn: WHYPE, tokenOut: NATIVE, path: [], exactOut: false, amount: spend, limit: 0n },
-    { tokenIn: NATIVE, tokenOut: R.asset, path: [c.key], exactOut: true, amount: tokensOut, limit: spend },
-  ];
-  return { seed, seedValue, swaps, minNewShares: (K * E18 * 999n) / 1000n, spend, tokensOut };
+  const swaps: Swap[] = [];
+  if (unwrap > 0n) swaps.push({ tokenIn: WHYPE, tokenOut: NATIVE, path: [], exactOut: false, amount: unwrap, limit: 0n });
+  swaps.push({ tokenIn: NATIVE, tokenOut: R.asset, path: [c.key], exactOut: true, amount: tokensOut, limit: spend });
+  return { seed, seedValue, swaps, minNewShares: (K * E18 * 999n) / 1000n, spend, tokensOut, unwrap };
 }
 
 /** With the spread on, the reserves are set back to equal once one of them is this far from its equal share of them. */
@@ -274,9 +281,10 @@ export function spreadDue(holdings: Holding[], coins: Map<string, Coin>, list: R
 /**
  * Spread: bring every reserve to an equal share of `targetBps` of resting money, in one step. A reserve over its
  * share is sold down for HYPE, held to `floorBps` of its pool price; a reserve under it is bought as an exact
- * amount, `marginBps` under what spot says its gap buys. When the sales' least proceeds do not cover the buys the
- * vault unwraps the difference from cash; when they do, what is left is wrapped back into cash. `idle` is loose
- * HYPE already in the vault, which the wrap picks up.
+ * amount, `marginBps` under what spot says its gap buys. `idle` is loose HYPE already in the vault: it pays for
+ * the buys before any WHYPE is unwrapped. When the sales' least proceeds plus the loose
+ * HYPE do not cover the buys the vault unwraps the difference from cash; when they do, everything left is wrapped
+ * back into cash.
  */
 export function planSpread(args: {
   round: number;
@@ -324,20 +332,21 @@ export function planSpread(args: {
   const swaps: Swap[] = sells.map((x) => ({ tokenIn: x.asset, tokenOut: NATIVE, path: [coins.get(lc(x.asset))!.key], exactOut: false, amount: x.tokens, limit: x.leastOut }));
   let cashNeed: bigint;
   let minNewShares = (K * E18 * 999n) / 1000n;
-  if (spend > least) {
-    // the sales may not cover the buys: unwrap the difference, and leave what is not spent as loose HYPE
-    const unwrap = spend - least;
+  const covered = spend <= least + idle;
+  if (!covered) {
+    // the sales and the loose HYPE may not cover the buys: unwrap the difference; what is not spent stays loose
+    const unwrap = spend - least - idle;
     if (unwrap >= m.cash) throw new Error("not enough cash");
     swaps.push({ tokenIn: WHYPE, tokenOut: NATIVE, path: [], exactOut: false, amount: unwrap, limit: 0n });
     cashNeed = m.cash - unwrap;
   } else {
-    // the sales cover the buys even at their least: wrap what is left back into cash
+    // the sales and the loose HYPE cover the buys even at their least: wrap what is left back into cash
     cashNeed = m.cash + idle + (spot * expect) / 10_000n - spend;
     const worst = (K * E18 * (m.cash + idle + least - spend)) / cashNeed;
     minNewShares = ((worst < K * E18 ? worst : K * E18) * 999n) / 1000n;
   }
   for (const b of buys) swaps.push({ tokenIn: NATIVE, tokenOut: b.asset, path: [coins.get(lc(b.asset))!.key], exactOut: true, amount: b.tokensOut, limit: b.spend });
-  if (spend <= least) swaps.push({ tokenIn: NATIVE, tokenOut: WHYPE, path: [], exactOut: false, amount: MAX, limit: 0n });
+  if (covered) swaps.push({ tokenIn: NATIVE, tokenOut: WHYPE, path: [], exactOut: false, amount: MAX, limit: 0n });
 
   const after = new Map<string, bigint>();
   for (const b of buys) after.set(lc(b.asset), b.tokensOut);
