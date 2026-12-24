@@ -6,7 +6,7 @@ import { plainError, publicClient, walletClient } from '../lib/chain';
 import { Link } from '../lib/router';
 import { useWallet } from '../lib/wallet';
 import { compositeAbi, vaultAbi } from '../lib/vault';
-import { buyWithHype } from '../lib/buy';
+import { buyWithHype, takeOutAsHype, waitingShares } from '../lib/buy';
 import type { FeedState } from '../lib/types';
 
 type Bal = { raw: bigint; dec: number } | null;
@@ -16,7 +16,20 @@ function Panel({ s, vault, bal, mine, worth, refresh }: { s?: FeedState; vault: 
   const w = useWallet();
   const me = w.me;
   const [amt, setAmt] = useState('0.01');
-  const [busy, setBusy] = useState<'' | 'in' | 'out'>('');
+  const [busy, setBusy] = useState<'' | 'in' | 'out' | 'hype'>('');
+  const [stepN, setStepN] = useState(0);
+  // shares of the vault's composite left in the wallet by a take out that stopped half way
+  const [left, setLeft] = useState(0n);
+  useEffect(() => {
+    if (!me) return setLeft(0n);
+    let on = true;
+    waitingShares(publicClient, me)
+      .then((x) => on && setLeft(x.shares))
+      .catch(() => {});
+    return () => {
+      on = false;
+    };
+  }, [me, busy]);
   const [tab, setTab] = useState<'in' | 'out'>('in');
   const [msg, setMsg] = useState<{ tone: 'ok' | 'warn'; text: string; tx?: string } | null>(null);
 
@@ -45,6 +58,25 @@ function Panel({ s, vault, bal, mine, worth, refresh }: { s?: FeedState; vault: 
       setMsg({ tone: 'warn', text: plainError(e) });
     } finally {
       setBusy('');
+    }
+  };
+
+  const toHype = async () => {
+    if (!me) return;
+    const mineRaw = bal?.raw ?? 0n;
+    if (mineRaw === 0n && left === 0n) return;
+    setMsg(null);
+    setBusy('hype');
+    try {
+      const tx = await takeOutAsHype(walletClient(me), publicClient, me, mineRaw, setStepN);
+      setMsg({ tone: 'ok', text: 'Done. Your HYPE is in your wallet.', tx });
+      refresh();
+    } catch (e) {
+      setMsg({ tone: 'warn', text: plainError(e) });
+      refresh();
+    } finally {
+      setBusy('');
+      setStepN(0);
     }
   };
 
@@ -130,13 +162,18 @@ function Panel({ s, vault, bal, mine, worth, refresh }: { s?: FeedState; vault: 
             <b>{me && bal ? hype(worth) : 'HYPE'}</b>
           </p>
           {me ? (
-            <button className="btn wide" onClick={withdraw} disabled={!!busy || !bal || bal.raw === 0n}>
-              {busy === 'out' ? 'Waiting for the chain' : 'Take all out'}
-            </button>
+            <>
+              <button className="btn wide" onClick={toHype} disabled={!!busy || ((!bal || bal.raw === 0n) && left === 0n)}>
+                {busy === 'hype' ? (stepN ? `Confirm ${stepN} of 3 in your wallet` : 'Waiting for the chain') : bal && bal.raw === 0n && left > 0n ? 'Finish taking out' : 'Take all out as HYPE'}
+              </button>
+              <button className="wallet-alt" onClick={withdraw} disabled={!!busy || !bal || bal.raw === 0n}>
+                {busy === 'out' ? 'Waiting for the chain' : 'Take the tokens themselves instead'}
+              </button>
+            </>
           ) : (
             connectBtn
           )}
-          <p className="wallet-fine">Your share of everything in the vault goes straight to your wallet. Nobody has to approve it.</p>
+          <p className="wallet-fine">Your share is sold through Montra and the HYPE lands in your wallet, in three confirmations. Nobody has to approve it.</p>
         </>
       )}
       {me && <p className="wallet-who">Connected as {short(me)}</p>}

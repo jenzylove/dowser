@@ -20,7 +20,16 @@ const abi = parseAbi([
   'function assets() view returns (address[])',
   'function previewMint(uint256 shares) view returns (uint256[])',
   'function extsload(bytes32[] slots) view returns (bytes32[])',
+  'struct Sell { address composite; uint256 shares; uint256 skipMask; uint256[] minAssets; ZapKey[][] routes; uint256[] minOut; address to; uint256 deadline; }',
+  'function zapOut(Sell s) returns (uint256[] amounts, uint256[] out)',
+  'function withdraw(uint256 vaultShares, address to) returns (address round, uint256 sharesOut)',
+  'function previewRedeem(uint256 shares) view returns (uint256[])',
+  'function approve(address spender, uint256 amount) returns (bool)',
+  'function allowance(address owner, address spender) view returns (uint256)',
+  'function balanceOf(address owner) view returns (uint256)',
 ]);
+/** Montra's composite zap: buys a composite with HYPE, or sells one back into HYPE. */
+export const ZAP = '0x8D92c4691A737840C7555Fc00FbbB84df5190490' as Address;
 
 const BEDROCK = '0x78688be7F30A2c57614eA3ac62ad48bCc8C69806';
 // Bedrock, Montra's own basket, trades in a plain 0.3% HYPE pool. Launch coins trade in their launch pool.
@@ -78,4 +87,62 @@ export async function buyWithHype(w: WalletClient, pub: PublicClient, to: Addres
     chain: w.chain,
   });
   return w.writeContract(request);
+}
+
+// Take out as HYPE: the vault hands over the holder's shares of its composite, and Montra's zap redeems them
+// and sells every part for HYPE in one call. Three confirmations: take the shares, allow the zap, sell.
+
+/** Shares of the vault's composite already sitting in a wallet, from a take out that stopped half way. */
+export async function waitingShares(pub: PublicClient, me: Address): Promise<{ composite: Address; shares: bigint }> {
+  const composite = await pub.readContract({ address: VAULT, abi, functionName: 'current' });
+  const shares = await pub.readContract({ address: composite, abi, functionName: 'balanceOf', args: [me] });
+  return { composite, shares };
+}
+
+export async function planExit(pub: PublicClient, composite: Address, shares: bigint, to: Address) {
+  const assets = await pub.readContract({ address: composite, abi, functionName: 'assets' });
+  const amounts = await pub.readContract({ address: composite, abi, functionName: 'previewRedeem', args: [shares] });
+  const coins = assets.filter((a) => a.toLowerCase() !== WHYPE.toLowerCase());
+  const words = coins.length ? await pub.readContract({ address: POOL_MANAGER, abi, functionName: 'extsload', args: [coins.map(slotOf)] }) : [];
+  const sqrt = new Map(coins.map((c, i) => [c.toLowerCase(), BigInt(words[i]) & ((1n << 160n) - 1n)]));
+  const cash = (a: Address) => a.toLowerCase() === WHYPE.toLowerCase();
+  return {
+    composite,
+    shares,
+    skipMask: 0n,
+    minAssets: assets.map(() => 0n),
+    routes: assets.map((a) => (cash(a) ? [] : [keyOf(a)])),
+    // cash unwraps one for one; every other part must fetch at least 90% of what spot says
+    minOut: assets.map((a, i) => (cash(a) ? amounts[i] : (hypeFor(amounts[i], sqrt.get(a.toLowerCase())!) * 90n) / 100n)),
+    to,
+    deadline: BigInt(Math.floor(Date.now() / 1000) + 300),
+  };
+}
+
+/**
+ * Burns `vaultShares` of DOWSER for shares of the vault's composite, then sells those through Montra's zap.
+ * With zero `vaultShares` it only finishes a sale that stopped half way. `step` reports which confirmation is up.
+ */
+export async function takeOutAsHype(w: WalletClient, pub: PublicClient, me: Address, vaultShares: bigint, step: (n: 1 | 2 | 3) => void): Promise<`0x${string}`> {
+  const account = w.account ?? me;
+  let composite = await pub.readContract({ address: VAULT, abi, functionName: 'current' });
+  if (vaultShares > 0n) {
+    step(1);
+    const sim = await pub.simulateContract({ address: VAULT, abi, functionName: 'withdraw', args: [vaultShares, me], account, chain: w.chain });
+    composite = sim.result[0];
+    await pub.waitForTransactionReceipt({ hash: await w.writeContract(sim.request) });
+  }
+  const shares = await pub.readContract({ address: composite, abi, functionName: 'balanceOf', args: [me] });
+  if (shares === 0n) throw new Error('nothing to take out');
+  if ((await pub.readContract({ address: composite, abi, functionName: 'allowance', args: [me, ZAP] })) < shares) {
+    step(2);
+    const ok = await pub.simulateContract({ address: composite, abi, functionName: 'approve', args: [ZAP, shares], account, chain: w.chain });
+    await pub.waitForTransactionReceipt({ hash: await w.writeContract(ok.request) });
+  }
+  step(3);
+  const sell = await planExit(pub, composite, shares, me);
+  const out = await pub.simulateContract({ address: ZAP, abi, functionName: 'zapOut', args: [sell], account, chain: w.chain });
+  const hash = await w.writeContract(out.request);
+  await pub.waitForTransactionReceipt({ hash });
+  return hash;
 }

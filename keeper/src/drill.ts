@@ -1,12 +1,12 @@
 // Fork drill for the reserve lane: the keeper's own planner and sender, and the site's own deposit builder,
 // against a local copy of Elysium. Rests 40% of cash in Bedrock, buys and sells a launch coin with the
-// reserve carried, then a stranger deposits HYPE and leaves in kind. Nothing here touches the real chain.
+// reserve carried, then a stranger deposits HYPE, leaves in kind, comes back and leaves as HYPE. Nothing here touches the real chain.
 //   anvil --fork-url https://rpc.montramarkets.xyz --auto-impersonate --port 8546 --chain-id 99901
 //   RPC_URL=http://127.0.0.1:8546 npx tsx keeper/src/drill.ts [coin]
 import { createPublicClient, createTestClient, createWalletClient, formatEther, getAddress, http, parseAbi, parseEther, type Address, type Hex } from "viem";
 import { coinOf, elysium, isCash, LIVE, poke, pub, roundCount, sendStep, vaultHoldings, waitTx } from "./chain.ts";
 import { hypeForTokens, isReserve, keyFor, launchKey, planBuy, planRest, planSell, poolId, RESERVE, WHYPE, type Coin, type Holding } from "./plan.ts";
-import { planDeposit } from "../../web/src/lib/buy.ts";
+import { planDeposit, takeOutAsHype } from "../../web/src/lib/buy.ts";
 
 const KEEPER = "0x430923ad009a26d08366Fd9880c615C18e2D8bc8" as Address;
 const COIN = getAddress(process.argv[2] ?? "0x6d1523348ad84210eE51d08676618fF5DD2B2819"); // UNSEEN
@@ -120,4 +120,16 @@ console.log("E exit in kind:", v.holdings.map((h, i) => `${isCash(h.asset) ? "WH
 let back = 0n;
 for (let i = 0; i < got.length; i++) back += isCash(v.holdings[i].asset) ? got[i] : hypeForTokens(await coinOf(keyFor(v.holdings[i].asset), poolId(keyFor(v.holdings[i].asset))), got[i]);
 console.log("  stranger put in", f(parseEther("2") - hypeLeft), "and left with", f(back), "HYPE of value");
+
+// F. the stranger comes back in, then takes out as HYPE through Montra's zap (the site's own code)
+const p2 = await planDeposit(fork as any, BOB, parseEther("0.5"));
+const sim2 = await fork.simulateContract({ address: LIVE.vault, abi: VA, functionName: "depositHype", args: [p2.buy as any, p2.minOut, BOB], value: parseEther("0.5"), account: BOB });
+const h0 = await fork.getBalance({ address: BOB });
+await waitTx(await bob.writeContract(sim2.request));
+const bal2 = await fork.readContract({ address: LIVE.vault, abi: VA, functionName: "balanceOf", args: [BOB] });
+const h1 = await fork.getBalance({ address: BOB });
+await takeOutAsHype(bob, fork as any, BOB, bal2, (n) => console.log("  confirmation", n, "of 3"));
+const h2 = await fork.getBalance({ address: BOB });
+const left = await fork.readContract({ address: LIVE.vault, abi: VA, functionName: "balanceOf", args: [BOB] });
+console.log("F take out as HYPE: put in", f(h0 - h1), "| HYPE back", f(h2 - h1), "| DOWSER left", f(left));
 await nav("end");

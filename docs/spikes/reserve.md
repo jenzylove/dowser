@@ -4,7 +4,7 @@ Date: 24 Dec 2026. Run on a local fork of Elysium mainnet at block 30,410,709, a
 
 ## Question
 
-Can the live vault hold part of its resting money in Bedrock, Montra's own basket, so that every state is a composite of a composite, with no contract change? And does everything else still work with Bedrock in the basket: a launch buy, a sale, a stranger's deposit and an exit in kind?
+Can the live vault hold part of its resting money in Bedrock, Montra's own basket, so that every state is a composite of a composite, with no contract change? And does everything else still work with Bedrock in the basket: a launch buy, a sale, a stranger's deposit, an exit in kind and an exit as plain HYPE?
 
 ## What was run
 
@@ -27,6 +27,7 @@ The drill refuses to run unless `RPC_URL` points at a local fork.
 | C. Sale | The coin is sold back to cash. Bedrock is carried whole into DWSR6 | Bedrock before and after: 3.140963 |
 | D. Deposit | A stranger sends 0.5 HYPE through the site's builder. The zap buys the Bedrock leg in its pool | 0.471 HYPE used, the rest came back, 474,067 DOWSER minted |
 | E. Exit | The stranger takes out in kind | 0.2831 WHYPE and 1.283 Bedrock shares, worth 0.4701 HYPE against 0.4710 put in |
+| F. Exit as HYPE | The stranger comes back in, then takes out as HYPE with the site's own code: shares out of the vault, then Montra's `zapOut` | 0.4709 HYPE in, 0.4691 HYPE back, no DOWSER left |
 
 Gas: 0.96M for the rest step, 1.21M for the buy, 1.03M for the sale.
 
@@ -34,7 +35,7 @@ The whole bot loop was also run against a fresh fork with the reserve switched o
 
 ## Verdict
 
-It works with no contract change. A launch buy needs no fresh price record for Bedrock, only for the coin being bought. A stranger's full trip in and out costs about 0.18%, which is Bedrock's 0.3% pool fee on the 40% that rests there.
+It works with no contract change. A launch buy needs no fresh price record for Bedrock, only for the coin being bought. A stranger's full trip in and out in kind costs about 0.18%, which is Bedrock's 0.3% pool fee on the 40% that rests there. Out as HYPE costs about 0.38%, the same fee paid both ways. The same exit on today's all cash vault returned 0.4697 HYPE for 0.4703 put in.
 
 ## How it runs
 
