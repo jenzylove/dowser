@@ -1,0 +1,382 @@
+{
+ "cache-all|50|up to 1.5x": {
+  "trades": 84,
+  "mean": 1.0534,
+  "won": 0.143,
+  "reached2x": 0.25
+ },
+ "cache-all|50|1.5x to 2x": {
+  "trades": 7,
+  "mean": 0.7184,
+  "won": 0.0,
+  "reached2x": 0.143
+ },
+ "cache-all|50|2x to 3x": {
+  "trades": 25,
+  "mean": 0.9612,
+  "won": 0.36,
+  "reached2x": 0.24
+ },
+ "cache-all|50|3x to 5x": {
+  "trades": 42,
+  "mean": 0.6814,
+  "won": 0.19,
+  "reached2x": 0.167
+ },
+ "cache-all|50|above 5x": {
+  "trades": 62,
+  "mean": 0.7206,
+  "won": 0.177,
+  "reached2x": 0.21
+ },
+ "cache-wk2|50|up to 1.5x": {
+  "trades": 127,
+  "mean": 1.025,
+  "won": 0.094,
+  "reached2x": 0.22
+ },
+ "cache-wk2|50|1.5x to 2x": {
+  "trades": 19,
+  "mean": 0.8633,
+  "won": 0.211,
+  "reached2x": 0.211
+ },
+ "cache-wk2|50|2x to 3x": {
+  "trades": 104,
+  "mean": 1.0344,
+  "won": 0.269,
+  "reached2x": 0.26
+ },
+ "cache-wk2|50|3x to 5x": {
+  "trades": 150,
+  "mean": 1.0394,
+  "won": 0.327,
+  "reached2x": 0.3
+ },
+ "cache-wk2|50|above 5x": {
+  "trades": 81,
+  "mean": 0.9246,
+  "won": 0.296,
+  "reached2x": 0.383
+ },
+ "cache-wk3|50|up to 1.5x": {
+  "trades": 116,
+  "mean": 1.0321,
+  "won": 0.103,
+  "reached2x": 0.095
+ },
+ "cache-wk3|50|1.5x to 2x": {
+  "trades": 29,
+  "mean": 1.0644,
+  "won": 0.207,
+  "reached2x": 0.207
+ },
+ "cache-wk3|50|2x to 3x": {
+  "trades": 104,
+  "mean": 0.8131,
+  "won": 0.269,
+  "reached2x": 0.202
+ },
+ "cache-wk3|50|3x to 5x": {
+  "trades": 124,
+  "mean": 0.862,
+  "won": 0.258,
+  "reached2x": 0.21
+ },
+ "cache-wk3|50|above 5x": {
+  "trades": 91,
+  "mean": 0.9663,
+  "won": 0.286,
+  "reached2x": 0.286
+ },
+ "cache-wk4|50|up to 1.5x": {
+  "trades": 6,
+  "mean": 0.9826,
+  "won": 0.167,
+  "reached2x": 0.0
+ },
+ "cache-wk4|50|1.5x to 2x": {
+  "trades": 1,
+  "mean": 0.5579,
+  "won": 0.0,
+  "reached2x": 0.0
+ },
+ "cache-wk4|50|2x to 3x": {
+  "trades": 1,
+  "mean": 0.5946,
+  "won": 0.0,
+  "reached2x": 0.0
+ },
+ "cache-wk4|50|3x to 5x": {
+  "trades": 3,
+  "mean": 0.7346,
+  "won": 0.333,
+  "reached2x": 0.333
+ },
+ "cache-wk4|50|above 5x": {
+  "trades": 5,
+  "mean": 1.0428,
+  "won": 0.2,
+  "reached2x": 0.2
+ },
+ "weeks one to three|50|up to 1.5x": {
+  "trades": 327,
+  "mean": 1.0348,
+  "won": 0.11,
+  "reached2x": 0.183
+ },
+ "weeks one to three|50|1.5x to 2x": {
+  "trades": 55,
+  "mean": 0.9509,
+  "won": 0.182,
+  "reached2x": 0.2
+ },
+ "weeks one to three|50|2x to 3x": {
+  "trades": 233,
+  "mean": 0.9278,
+  "won": 0.279,
+  "reached2x": 0.232
+ },
+ "weeks one to three|50|3x to 5x": {
+  "trades": 316,
+  "mean": 0.9222,
+  "won": 0.282,
+  "reached2x": 0.247
+ },
+ "weeks one to three|50|above 5x": {
+  "trades": 234,
+  "mean": 0.8867,
+  "won": 0.261,
+  "reached2x": 0.299
+ },
+ "cache-all|80|up to 1.5x": {
+  "trades": 41,
+  "mean": 0.9818,
+  "won": 0.171,
+  "reached2x": 0.268
+ },
+ "cache-all|80|1.5x to 2x": {
+  "trades": 1,
+  "mean": 0.5246,
+  "won": 0.0,
+  "reached2x": 0.0
+ },
+ "cache-all|80|2x to 3x": {
+  "trades": 8,
+  "mean": 0.7097,
+  "won": 0.25,
+  "reached2x": 0.125
+ },
+ "cache-all|80|3x to 5x": {
+  "trades": 8,
+  "mean": 0.5106,
+  "won": 0.125,
+  "reached2x": 0.125
+ },
+ "cache-all|80|above 5x": {
+  "trades": 43,
+  "mean": 0.8136,
+  "won": 0.233,
+  "reached2x": 0.233
+ },
+ "cache-wk2|80|up to 1.5x": {
+  "trades": 33,
+  "mean": 1.1891,
+  "won": 0.061,
+  "reached2x": 0.061
+ },
+ "cache-wk2|80|1.5x to 2x": {
+  "trades": 3,
+  "mean": 0.5098,
+  "won": 0.0,
+  "reached2x": 0.0
+ },
+ "cache-wk2|80|2x to 3x": {
+  "trades": 9,
+  "mean": 0.8653,
+  "won": 0.333,
+  "reached2x": 0.222
+ },
+ "cache-wk2|80|3x to 5x": {
+  "trades": 43,
+  "mean": 1.0763,
+  "won": 0.302,
+  "reached2x": 0.209
+ },
+ "cache-wk2|80|above 5x": {
+  "trades": 58,
+  "mean": 0.8833,
+  "won": 0.241,
+  "reached2x": 0.345
+ },
+ "cache-wk3|80|up to 1.5x": {
+  "trades": 38,
+  "mean": 0.9466,
+  "won": 0.026,
+  "reached2x": 0.0
+ },
+ "cache-wk3|80|1.5x to 2x": {
+  "trades": 3,
+  "mean": 1.9335,
+  "won": 0.333,
+  "reached2x": 0.333
+ },
+ "cache-wk3|80|2x to 3x": {
+  "trades": 23,
+  "mean": 1.0019,
+  "won": 0.391,
+  "reached2x": 0.174
+ },
+ "cache-wk3|80|3x to 5x": {
+  "trades": 48,
+  "mean": 0.7223,
+  "won": 0.208,
+  "reached2x": 0.146
+ },
+ "cache-wk3|80|above 5x": {
+  "trades": 66,
+  "mean": 0.8685,
+  "won": 0.273,
+  "reached2x": 0.227
+ },
+ "cache-wk4|80|up to 1.5x": {
+  "trades": 4,
+  "mean": 0.9847,
+  "won": 0.25,
+  "reached2x": 0.0
+ },
+ "cache-wk4|80|1.5x to 2x": {
+  "trades": 0,
+  "mean": null,
+  "won": null,
+  "reached2x": null
+ },
+ "cache-wk4|80|2x to 3x": {
+  "trades": 1,
+  "mean": 0.5946,
+  "won": 0.0,
+  "reached2x": 0.0
+ },
+ "cache-wk4|80|3x to 5x": {
+  "trades": 0,
+  "mean": null,
+  "won": null,
+  "reached2x": null
+ },
+ "cache-wk4|80|above 5x": {
+  "trades": 3,
+  "mean": 1.1812,
+  "won": 0.333,
+  "reached2x": 0.333
+ },
+ "weeks one to three|80|up to 1.5x": {
+  "trades": 112,
+  "mean": 1.031,
+  "won": 0.089,
+  "reached2x": 0.116
+ },
+ "weeks one to three|80|1.5x to 2x": {
+  "trades": 7,
+  "mean": 1.1221,
+  "won": 0.143,
+  "reached2x": 0.143
+ },
+ "weeks one to three|80|2x to 3x": {
+  "trades": 40,
+  "mean": 0.9128,
+  "won": 0.35,
+  "reached2x": 0.175
+ },
+ "weeks one to three|80|3x to 5x": {
+  "trades": 99,
+  "mean": 0.859,
+  "won": 0.242,
+  "reached2x": 0.172
+ },
+ "weeks one to three|80|above 5x": {
+  "trades": 167,
+  "mean": 0.8595,
+  "won": 0.251,
+  "reached2x": 0.269
+ },
+ "setting|live rule alone|cache-all": {
+  "trades": 84,
+  "mean": 1.0534
+ },
+ "setting|live rule alone|cache-wk2": {
+  "trades": 127,
+  "mean": 1.025
+ },
+ "setting|live rule alone|cache-wk3": {
+  "trades": 116,
+  "mean": 1.0321
+ },
+ "setting|live rule alone|cache-wk4": {
+  "trades": 6,
+  "mean": 0.9826
+ },
+ "setting|plus 80+ buyers up to 2x|cache-all": {
+  "trades": 85,
+  "mean": 1.0472
+ },
+ "setting|plus 80+ buyers up to 2x|cache-wk2": {
+  "trades": 130,
+  "mean": 1.0131
+ },
+ "setting|plus 80+ buyers up to 2x|cache-wk3": {
+  "trades": 119,
+  "mean": 1.0548
+ },
+ "setting|plus 80+ buyers up to 2x|cache-wk4": {
+  "trades": 6,
+  "mean": 0.9826
+ },
+ "setting|plus 80+ buyers up to 3x|cache-all": {
+  "trades": 93,
+  "mean": 1.0182
+ },
+ "setting|plus 80+ buyers up to 3x|cache-wk2": {
+  "trades": 139,
+  "mean": 1.0036
+ },
+ "setting|plus 80+ buyers up to 3x|cache-wk3": {
+  "trades": 142,
+  "mean": 1.0463
+ },
+ "setting|plus 80+ buyers up to 3x|cache-wk4": {
+  "trades": 7,
+  "mean": 0.9272
+ },
+ "setting|plus 120+ buyers up to 3x|cache-all": {
+  "trades": 85,
+  "mean": 1.0538
+ },
+ "setting|plus 120+ buyers up to 3x|cache-wk2": {
+  "trades": 129,
+  "mean": 1.0271
+ },
+ "setting|plus 120+ buyers up to 3x|cache-wk3": {
+  "trades": 120,
+  "mean": 1.0475
+ },
+ "setting|plus 120+ buyers up to 3x|cache-wk4": {
+  "trades": 6,
+  "mean": 0.9826
+ },
+ "setting|plus 120+ buyers up to 5x|cache-all": {
+  "trades": 85,
+  "mean": 1.0538
+ },
+ "setting|plus 120+ buyers up to 5x|cache-wk2": {
+  "trades": 133,
+  "mean": 1.058
+ },
+ "setting|plus 120+ buyers up to 5x|cache-wk3": {
+  "trades": 125,
+  "mean": 1.0354
+ },
+ "setting|plus 120+ buyers up to 5x|cache-wk4": {
+  "trades": 6,
+  "mean": 0.9826
+ }
+}

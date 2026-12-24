@@ -1,0 +1,66 @@
+--- cache-all, 50+ buyers at the check
+  up to 1.5x   trades   84  mean 1.053x  median 0.920x  won  14%  reached 2x after the buy  25%  typical peak 1.08x
+  1.5x to 2x   trades    7  mean 0.718x  median 0.659x  won   0%  reached 2x after the buy  14%  typical peak 1.42x
+  2x to 3x     trades   25  mean 0.961x  median 0.757x  won  36%  reached 2x after the buy  24%  typical peak 1.45x
+  3x to 5x     trades   42  mean 0.681x  median 0.678x  won  19%  reached 2x after the buy  17%  typical peak 1.25x
+  above 5x     trades   62  mean 0.721x  median 0.645x  won  18%  reached 2x after the buy  21%  typical peak 1.31x
+--- cache-wk2, 50+ buyers at the check
+  up to 1.5x   trades  127  mean 1.025x  median 0.967x  won   9%  reached 2x after the buy  22%  typical peak 1.01x
+  1.5x to 2x   trades   19  mean 0.863x  median 0.622x  won  21%  reached 2x after the buy  21%  typical peak 1.04x
+  2x to 3x     trades  104  mean 1.034x  median 0.695x  won  27%  reached 2x after the buy  26%  typical peak 1.30x
+  3x to 5x     trades  150  mean 1.039x  median 0.796x  won  33%  reached 2x after the buy  30%  typical peak 1.42x
+  above 5x     trades   81  mean 0.925x  median 0.743x  won  30%  reached 2x after the buy  38%  typical peak 1.48x
+--- cache-wk3, 50+ buyers at the check
+  up to 1.5x   trades  116  mean 1.032x  median 0.980x  won  10%  reached 2x after the buy   9%  typical peak 1.00x
+  1.5x to 2x   trades   29  mean 1.064x  median 0.657x  won  21%  reached 2x after the buy  21%  typical peak 1.20x
+  2x to 3x     trades  104  mean 0.813x  median 0.646x  won  27%  reached 2x after the buy  20%  typical peak 1.31x
+  3x to 5x     trades  124  mean 0.862x  median 0.743x  won  26%  reached 2x after the buy  21%  typical peak 1.45x
+  above 5x     trades   91  mean 0.966x  median 0.794x  won  29%  reached 2x after the buy  29%  typical peak 1.47x
+--- cache-wk4, 50+ buyers at the check
+  up to 1.5x   trades    6  mean 0.983x  median 0.980x  won  17%  reached 2x after the buy   0%  typical peak 1.00x
+  1.5x to 2x   trades    1  mean 0.558x  median 0.558x  won   0%  reached 2x after the buy   0%  typical peak 1.42x
+  2x to 3x     trades    1  mean 0.595x  median 0.595x  won   0%  reached 2x after the buy   0%  typical peak 1.03x
+  3x to 5x     trades    3  mean 0.735x  median 0.825x  won  33%  reached 2x after the buy  33%  typical peak 1.92x
+  above 5x     trades    5  mean 1.043x  median 0.816x  won  20%  reached 2x after the buy  20%  typical peak 1.01x
+--- weeks one to three, 50+ buyers at the check
+  up to 1.5x   trades  327  mean 1.035x  median 0.979x  won  11%  reached 2x after the buy  18%  typical peak 1.00x
+  1.5x to 2x   trades   55  mean 0.951x  median 0.656x  won  18%  reached 2x after the buy  20%  typical peak 1.14x
+  2x to 3x     trades  233  mean 0.928x  median 0.674x  won  28%  reached 2x after the buy  23%  typical peak 1.33x
+  3x to 5x     trades  316  mean 0.922x  median 0.762x  won  28%  reached 2x after the buy  25%  typical peak 1.40x
+  above 5x     trades  234  mean 0.887x  median 0.746x  won  26%  reached 2x after the buy  30%  typical peak 1.42x
+--- cache-all, 80+ buyers at the check
+  up to 1.5x   trades   41  mean 0.982x  median 0.768x  won  17%  reached 2x after the buy  27%  typical peak 1.32x
+  1.5x to 2x   trades    1  mean 0.525x  median 0.525x  won   0%  reached 2x after the buy   0%  typical peak 1.09x
+  2x to 3x     trades    8  mean 0.710x  median 0.685x  won  25%  reached 2x after the buy  12%  typical peak 1.06x
+  3x to 5x     trades    8  mean 0.511x  median 0.471x  won  12%  reached 2x after the buy  12%  typical peak 1.12x
+  above 5x     trades   43  mean 0.814x  median 0.681x  won  23%  reached 2x after the buy  23%  typical peak 1.32x
+--- cache-wk2, 80+ buyers at the check
+  up to 1.5x   trades   33  mean 1.189x  median 0.980x  won   6%  reached 2x after the buy   6%  typical peak 1.00x
+  1.5x to 2x   trades    3  mean 0.510x  median 0.558x  won   0%  reached 2x after the buy   0%  typical peak 1.16x
+  2x to 3x     trades    9  mean 0.865x  median 0.738x  won  33%  reached 2x after the buy  22%  typical peak 1.33x
+  3x to 5x     trades   43  mean 1.076x  median 0.766x  won  30%  reached 2x after the buy  21%  typical peak 1.36x
+  above 5x     trades   58  mean 0.883x  median 0.720x  won  24%  reached 2x after the buy  34%  typical peak 1.37x
+--- cache-wk3, 80+ buyers at the check
+  up to 1.5x   trades   38  mean 0.947x  median 0.980x  won   3%  reached 2x after the buy   0%  typical peak 1.00x
+  1.5x to 2x   trades    3  mean 1.933x  median 0.657x  won  33%  reached 2x after the buy  33%  typical peak 1.20x
+  2x to 3x     trades   23  mean 1.002x  median 0.853x  won  39%  reached 2x after the buy  17%  typical peak 1.67x
+  3x to 5x     trades   48  mean 0.722x  median 0.765x  won  21%  reached 2x after the buy  15%  typical peak 1.42x
+  above 5x     trades   66  mean 0.868x  median 0.768x  won  27%  reached 2x after the buy  23%  typical peak 1.47x
+--- cache-wk4, 80+ buyers at the check
+  up to 1.5x   trades    4  mean 0.985x  median 0.980x  won  25%  reached 2x after the buy   0%  typical peak 1.00x
+  1.5x to 2x   trades    0
+  2x to 3x     trades    1  mean 0.595x  median 0.595x  won   0%  reached 2x after the buy   0%  typical peak 1.03x
+  3x to 5x     trades    0
+  above 5x     trades    3  mean 1.181x  median 0.816x  won  33%  reached 2x after the buy  33%  typical peak 1.77x
+--- weeks one to three, 80+ buyers at the check
+  up to 1.5x   trades  112  mean 1.031x  median 0.980x  won   9%  reached 2x after the buy  12%  typical peak 1.00x
+  1.5x to 2x   trades    7  mean 1.122x  median 0.558x  won  14%  reached 2x after the buy  14%  typical peak 1.16x
+  2x to 3x     trades   40  mean 0.913x  median 0.724x  won  35%  reached 2x after the buy  18%  typical peak 1.50x
+  3x to 5x     trades   99  mean 0.859x  median 0.746x  won  24%  reached 2x after the buy  17%  typical peak 1.37x
+  above 5x     trades  167  mean 0.859x  median 0.742x  won  25%  reached 2x after the buy  27%  typical peak 1.40x
+--- settings that add a band for big crowds (live rule, plus the band)
+  live rule alone              1.053x (84)   1.025x (127)   1.032x (116)   0.983x (6)
+  plus 80+ buyers up to 2x     1.047x (85)   1.013x (130)   1.055x (119)   0.983x (6)
+  plus 80+ buyers up to 3x     1.018x (93)   1.004x (139)   1.046x (142)   0.927x (7)
+  plus 120+ buyers up to 3x    1.054x (85)   1.027x (129)   1.048x (120)   0.983x (6)
+  plus 120+ buyers up to 5x    1.054x (85)   1.058x (133)   1.035x (125)   0.983x (6)

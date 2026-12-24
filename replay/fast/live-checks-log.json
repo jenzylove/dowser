@@ -1,0 +1,74 @@
+[
+ {
+  "symbol": "AECO",
+  "token": "0x94b72343818f1e7d8dd1c49b3655471d5e4aa1c7",
+  "buyers": 88,
+  "px": 1.14,
+  "passed": true,
+  "mult": 0.829,
+  "peak": 1.14,
+  "peak_min": 20.9,
+  "now": 0.85,
+  "trades": 161
+ },
+ {
+  "symbol": "TIDE",
+  "token": "0x5946e6c5c981b5f73fc15c2ea470c028725e6c4b",
+  "buyers": 195,
+  "px": 26.065,
+  "passed": false,
+  "mult": 0.821,
+  "peak": 2.24,
+  "peak_min": 190.1,
+  "now": 1.15,
+  "trades": 5845
+ },
+ {
+  "symbol": "ELYDEX",
+  "token": "0xa2e3eddd3431914094a26b915e50dbc9f54da99d",
+  "buyers": 18,
+  "px": 1.302,
+  "passed": false,
+  "mult": 0.742,
+  "peak": 1.074,
+  "peak_min": 7.3,
+  "now": 0.769,
+  "trades": 56
+ },
+ {
+  "symbol": "PAIR",
+  "token": "0x5789e21a632787ac0accad06634ab24175fa1744",
+  "buyers": 86,
+  "px": 6.171,
+  "passed": false,
+  "mult": 1.184,
+  "peak": 1.982,
+  "peak_min": 13.6,
+  "now": 0.158,
+  "trades": 1087
+ },
+ {
+  "symbol": "QUEB",
+  "token": "0x01b59cd01ce710d34da9eba845d2db3222fa0557",
+  "buyers": 58,
+  "px": 4.028,
+  "passed": false,
+  "mult": 0.659,
+  "peak": 1.034,
+  "peak_min": 3.3,
+  "now": 0.243,
+  "trades": 265
+ },
+ {
+  "symbol": "SPHINCS",
+  "token": "0x4d4ff2d5323fc4e8f3a549b2b0ae4efafa712e78",
+  "buyers": 42,
+  "px": 2.561,
+  "passed": false,
+  "mult": 1.311,
+  "peak": 1.917,
+  "peak_min": 8.4,
+  "now": 0.586,
+  "trades": 384
+ }
+]

@@ -1,0 +1,24 @@
+--- cache-all
+  live rule          trades   84  mean 1.053x  dead bought   5 of   5  filled kept   79 of   79
+  buy in last 15 s   trades   59  mean 1.100x  dead bought   0 of   5  filled kept   59 of   79
+  buy in last 30 s   trades   69  mean 1.074x  dead bought   0 of   5  filled kept   69 of   79
+  buy in last 60 s   trades   77  mean 1.062x  dead bought   2 of   5  filled kept   75 of   79
+  seconds from the last buy to the check, dead launches: [44, 50, 68, 69, 111]
+--- cache-wk2
+  live rule          trades  127  mean 1.025x  dead bought  17 of  17  filled kept  110 of  110
+  buy in last 15 s   trades   66  mean 1.022x  dead bought   0 of  17  filled kept   66 of  110
+  buy in last 30 s   trades   75  mean 1.063x  dead bought   0 of  17  filled kept   75 of  110
+  buy in last 60 s   trades   99  mean 1.040x  dead bought   5 of  17  filled kept   94 of  110
+  seconds from the last buy to the check, dead launches: [33, 34, 43, 43, 49, 66, 69, 74, 76, 77, 78, 79, 82, 83, 84, 84, 91]
+--- cache-wk3
+  live rule          trades  116  mean 1.032x  dead bought  28 of  28  filled kept   88 of   88
+  buy in last 15 s   trades   38  mean 1.154x  dead bought   1 of  28  filled kept   37 of   88
+  buy in last 30 s   trades   49  mean 1.107x  dead bought   3 of  28  filled kept   46 of   88
+  buy in last 60 s   trades   78  mean 1.058x  dead bought  10 of  28  filled kept   68 of   88
+  seconds from the last buy to the check, dead launches: [13, 21, 24, 34, 43, 46, 50, 50, 55, 55, 63, 68, 69, 72, 73, 74, 74, 75, 83, 86, 92, 96, 99, 100, 103, 109, 113, 114]
+--- cache-wk4
+  live rule          trades    6  mean 0.983x  dead bought   1 of   1  filled kept    5 of    5
+  buy in last 15 s   trades    2  mean 0.989x  dead bought   0 of   1  filled kept    2 of    5
+  buy in last 30 s   trades    2  mean 0.989x  dead bought   0 of   1  filled kept    2 of    5
+  buy in last 60 s   trades    3  mean 0.986x  dead bought   0 of   1  filled kept    3 of    5
+  seconds from the last buy to the check, dead launches: [82]

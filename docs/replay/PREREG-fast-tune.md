@@ -292,3 +292,65 @@ is not. So add one condition to the entry: at least one buy in the last W second
 The widest W is preferred because Montra's API can run some seconds behind at the check. If no W meets all
 three, nothing changes. This is tuning on weeks already seen: the sealed week three figure stays the figure for
 the rule as it was locked, and any figure with the new condition is labelled as a later refinement.
+
+## Addendum six result (run Dec 24 2026)
+
+Commands: `python -I replay/fast/bands.py` and `python -I replay/fast/bands.py --live`. Full output in
+`replay/fast/bands-log.txt`, `bands-log.json`, `live-checks-log.txt` and `live-checks-log.json`.
+
+**Bands, weeks one to three together, 50 or more buyers at the check.**
+
+| Price at the check | Trades | Mean | Median | Won | Reached 2x after the buy | Typical peak |
+|---|---|---|---|---|---|---|
+| **up to 1.5x (live rule)** | 327 | **1.035x** | 0.979x | 11% | 18% | 1.00x |
+| 1.5x to 2x | 55 | 0.951x | 0.656x | 18% | 20% | 1.14x |
+| 2x to 3x | 233 | 0.928x | 0.674x | 28% | 23% | 1.33x |
+| 3x to 5x | 316 | 0.922x | 0.762x | 28% | 25% | 1.40x |
+| above 5x | 234 | 0.887x | 0.746x | 26% | 30% | 1.42x |
+
+Launches above the cap do keep rising for a while: more of them win, and the typical one peaks 30% to 40%
+above the buy. But the ones that fall, fall hard (the median trade loses a quarter to a third), and the average
+is a loss in every band above 1.5x. The same holds with 80 or more buyers. Week four agrees on its few trades.
+
+Adding a band only for very big crowds (120 or more buyers, up to 5x) reads 1.054x, 1.058x, 1.035x, 0.983x: no
+worse than the live rule, but it adds 1, 6 and 9 trades in the busy weeks and none in week four, so it fails the
+fourth condition of addendum four. **The cap stays at 1.5x.**
+
+**The six live checks, replayed on their real trades.**
+
+| Launch | Buyers | Price at the check | Rule | Exit rule from the check | Peak after the buy |
+|---|---|---|---|---|---|
+| AECO | 88 | 1.14x | passed | 0.83x | 1.14x at 21 min |
+| TIDE | 195 | 26.06x | refused | 0.82x | 2.24x at 190 min |
+| ELYDEX | 18 | 1.30x | refused | 0.74x | 1.07x at 7 min |
+| PAIR | 86 | 6.17x | refused | 1.18x | 1.98x at 14 min |
+| QUEB | 58 | 4.03x | refused | 0.66x | 1.03x at 3 min |
+| SPHINCS | 42 | 2.56x | refused | 1.31x | 1.92x at 8 min |
+
+Of the four refused on price or crowd above the cap, two would have been small wins and two were losses, which
+is what the band table says to expect.
+
+**A keeper bug found by this run.** The replay's price at the check did not match what the live keeper had
+logged (QUEB: 4.03x here, 1.45x live, and a pass). Montra's API returns trades newest first and several can
+share one second; the keeper sorted by time only, so in a launch sniped in its launch second the "first trade"
+was the last trade of that second. The keeper and the site's check now order trades by time and then Montra's
+id, the order the replay has always used, with a test built from the QUEB case. On the fixed code all six
+launches give the same buyers and price as the replay. The keeper was not live when QUEB was checked; no money
+was put at risk by it.
+
+## Addendum seven result (run Dec 24 2026)
+
+Command: `python -I replay/fast/fakecrowd.py`. Full output in `replay/fast/fakecrowd-log.txt` and `fakecrowd-log.json`.
+
+| | Week one | Week two | Week three | Week four |
+|---|---|---|---|---|
+| live rule | 1.053x (84), 5 dead | 1.025x (127), 17 dead | 1.032x (116), 28 dead | 0.983x (6), 1 dead |
+| buy in the last 15 s | 1.100x (59), 0 dead | 1.022x (66), 0 dead | 1.154x (38), 1 dead | 0.989x (2), 0 dead |
+| buy in the last 30 s | 1.074x (69), 0 dead | 1.063x (75), 0 dead | 1.107x (49), 3 dead | 0.989x (2), 0 dead |
+| buy in the last 60 s | 1.062x (77), 2 dead | 1.040x (99), 5 dead | 1.058x (78), 10 dead | 0.986x (3), 0 dead |
+
+**Verdict: not adopted.** The condition does refuse dead launches (47 of 50 at 30 seconds) and the mean is
+higher in every week, but it fails the second condition at every W: at 30 seconds it also refuses 13%, 32% and
+48% of the trades that did fill. It is a general tightening, not a fake crowd filter, and it would cut the
+number of trades by up to half. The live rule is unchanged. Dead launches cost the fees on one slot each and
+stay counted in the published means.

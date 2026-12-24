@@ -1,0 +1,6 @@
+AECO     buyers  88  price at the check  1.14x  PASSED   exit rule from the check: 0.83x  peak after the buy 1.14x at 21 min  last price vs the check 0.85x  trades 161
+TIDE     buyers 195  price at the check 26.06x  refused  exit rule from the check: 0.82x  peak after the buy 2.24x at 190 min  last price vs the check 1.15x  trades 5845
+ELYDEX   buyers  18  price at the check  1.30x  refused  exit rule from the check: 0.74x  peak after the buy 1.07x at 7 min  last price vs the check 0.77x  trades 56
+PAIR     buyers  86  price at the check  6.17x  refused  exit rule from the check: 1.18x  peak after the buy 1.98x at 14 min  last price vs the check 0.16x  trades 1087
+QUEB     buyers  58  price at the check  4.03x  refused  exit rule from the check: 0.66x  peak after the buy 1.03x at 3 min  last price vs the check 0.24x  trades 265
+SPHINCS  buyers  42  price at the check  2.56x  refused  exit rule from the check: 1.31x  peak after the buy 1.92x at 8 min  last price vs the check 0.59x  trades 384

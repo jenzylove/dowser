@@ -1,0 +1,138 @@
+{
+ "cache-all": {
+  "live rule": {
+   "trades": 84,
+   "mean": 1.0534,
+   "dead": 5,
+   "dead_all": 5,
+   "filled": 79,
+   "filled_all": 79
+  },
+  "buy in last 15 s": {
+   "trades": 59,
+   "mean": 1.0999,
+   "dead": 0,
+   "dead_all": 5,
+   "filled": 59,
+   "filled_all": 79
+  },
+  "buy in last 30 s": {
+   "trades": 69,
+   "mean": 1.074,
+   "dead": 0,
+   "dead_all": 5,
+   "filled": 69,
+   "filled_all": 79
+  },
+  "buy in last 60 s": {
+   "trades": 77,
+   "mean": 1.0622,
+   "dead": 2,
+   "dead_all": 5,
+   "filled": 75,
+   "filled_all": 79
+  }
+ },
+ "cache-wk2": {
+  "live rule": {
+   "trades": 127,
+   "mean": 1.025,
+   "dead": 17,
+   "dead_all": 17,
+   "filled": 110,
+   "filled_all": 110
+  },
+  "buy in last 15 s": {
+   "trades": 66,
+   "mean": 1.0222,
+   "dead": 0,
+   "dead_all": 17,
+   "filled": 66,
+   "filled_all": 110
+  },
+  "buy in last 30 s": {
+   "trades": 75,
+   "mean": 1.0627,
+   "dead": 0,
+   "dead_all": 17,
+   "filled": 75,
+   "filled_all": 110
+  },
+  "buy in last 60 s": {
+   "trades": 99,
+   "mean": 1.0397,
+   "dead": 5,
+   "dead_all": 17,
+   "filled": 94,
+   "filled_all": 110
+  }
+ },
+ "cache-wk3": {
+  "live rule": {
+   "trades": 116,
+   "mean": 1.0321,
+   "dead": 28,
+   "dead_all": 28,
+   "filled": 88,
+   "filled_all": 88
+  },
+  "buy in last 15 s": {
+   "trades": 38,
+   "mean": 1.1543,
+   "dead": 1,
+   "dead_all": 28,
+   "filled": 37,
+   "filled_all": 88
+  },
+  "buy in last 30 s": {
+   "trades": 49,
+   "mean": 1.1071,
+   "dead": 3,
+   "dead_all": 28,
+   "filled": 46,
+   "filled_all": 88
+  },
+  "buy in last 60 s": {
+   "trades": 78,
+   "mean": 1.0576,
+   "dead": 10,
+   "dead_all": 28,
+   "filled": 68,
+   "filled_all": 88
+  }
+ },
+ "cache-wk4": {
+  "live rule": {
+   "trades": 6,
+   "mean": 0.9826,
+   "dead": 1,
+   "dead_all": 1,
+   "filled": 5,
+   "filled_all": 5
+  },
+  "buy in last 15 s": {
+   "trades": 2,
+   "mean": 0.9895,
+   "dead": 0,
+   "dead_all": 1,
+   "filled": 2,
+   "filled_all": 5
+  },
+  "buy in last 30 s": {
+   "trades": 2,
+   "mean": 0.9895,
+   "dead": 0,
+   "dead_all": 1,
+   "filled": 2,
+   "filled_all": 5
+  },
+  "buy in last 60 s": {
+   "trades": 3,
+   "mean": 0.9863,
+   "dead": 0,
+   "dead_all": 1,
+   "filled": 3,
+   "filled_all": 5
+  }
+ }
+}
