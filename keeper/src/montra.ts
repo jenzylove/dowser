@@ -57,3 +57,16 @@ export async function tradesUntil(token: Address, until: number, maxPages = 20):
   out.sort(byTime);
   return { trades: out, newest };
 }
+
+/** Every composite Montra lists, with its pool, premium and basket value. */
+export async function composites(): Promise<any[]> {
+  const out: any[] = [];
+  let next: string | null = null;
+  for (let i = 0; i < 5; i++) {
+    const d: any = await get<any>(`/api/composites?limit=100${next ? `&cursor=${encodeURIComponent(next)}` : ""}`);
+    out.push(...(d.composites || []));
+    next = d.next || null;
+    if (!next) break;
+  }
+  return out;
+}

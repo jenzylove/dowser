@@ -6,6 +6,7 @@ import { ago, bar as barX, dur, hype, mult, num, pct, tokenUrl, txUrl } from '..
 import { reveal, useComposites, useLatest, useLineage, useMontraStats } from '../lib/live';
 import * as montra from '../lib/montra';
 import type { ApiComposite, ApiLeg, ApiToken } from '../lib/montra';
+import type { FeedState } from '../lib/types';
 import { checkEntry, RULE, type EntryCheck } from '../lib/rule';
 import { Link, useRoute } from '../lib/router';
 import { useWallet } from '../lib/wallet';
@@ -236,13 +237,15 @@ function Donut({ legs }: { legs: ApiLeg[] }) {
   );
 }
 
-const isBedrock = (l: ApiLeg) => l.symbol === 'BEDROCK';
+// Montra's own composites the vault can rest in
+const RESTS: Record<string, string> = { BEDROCK: 'Bedrock', ELON: 'Elon', MEGACAP: 'Megacap', COMPUTE: 'Compute' };
+const isBedrock = (l: ApiLeg) => l.symbol in RESTS;
 function holds(c: ApiComposite | undefined) {
   if (!c) return '';
   const coins = c.legs.filter((l) => l.kind !== 'wrapped');
   if (!coins.length) return 'All cash';
   const cash = c.legs.filter((l) => l.kind === 'wrapped').reduce((n, l) => n + l.weightBps, 0);
-  return `${Math.round(cash / 100)}% cash, ${coins.map((l) => (isBedrock(l) ? `${Math.round(l.weightBps / 100)}% Bedrock` : l.symbol)).join(', ')}`;
+  return `${Math.round(cash / 100)}% cash, ${coins.map((l) => (isBedrock(l) ? `${Math.round(l.weightBps / 100)}% ${RESTS[l.symbol]}` : l.symbol)).join(', ')}`;
 }
 /** What the trade behind a composite was, read from what it holds against the one before. */
 function stepName(c?: ApiComposite, before?: ApiComposite, first = false, test = false): string {
@@ -259,7 +262,8 @@ function stepName(c?: ApiComposite, before?: ApiComposite, first = false, test =
   const bought = now.filter((x) => !was.includes(x));
   const sold = was.filter((x) => !now.includes(x));
   // moving resting money into Montra's own basket is not a coin buy
-  if (bought.length === 1 && bought[0] === 'BEDROCK' && !sold.length) return 'Rested in Bedrock';
+  if (bought.length === 1 && bought[0] in RESTS && !sold.length) return `Rested in ${RESTS[bought[0]]}`;
+  if (sold.length === 1 && sold[0] in RESTS && !bought.length) return `Left ${RESTS[sold[0]]}`;
   if (bought.length && sold.length) return `Sold ${sold.join(', ')}, bought ${bought.join(', ')}`;
   if (bought.length) return `Bought ${bought.join(', ')}`;
   if (sold.length) return `Sold ${sold.join(', ')}`;
@@ -304,6 +308,7 @@ function Lineage() {
             Between launches, part of the vault rests in {st.reserve.name}, Montra's own basket. So the composite Dowser holds is a basket of baskets, and it changes itself by rule.
           </p>
         )}
+        {st?.rotation && <Rotation r={st.rotation} held={st.reserve?.token} />}
         <ol className="spine spine-rounds" ref={box}>
           {(list || []).map((a, i) => {
             const n = first + i;
@@ -349,6 +354,34 @@ function Lineage() {
         </p>
       </div>
     </section>
+  );
+}
+
+/** Where resting money sits among Montra's own composites, and why. */
+export function Rotation({ r, held }: { r: NonNullable<FeedState['rotation']>; held?: string }) {
+  const now = useNow(60_000);
+  return (
+    <div className="rot">
+      <p className="rot-head">
+        <b>Which basket, and why.</b> Once a day Dowser compares Montra's own composites. A composite's pool can trade above or below what its basket really holds, and Montra publishes both. Resting money sits in the healthy one whose pool is cheapest against its basket, and moves only when another is at least one point cheaper, so the move pays for its cost.
+      </p>
+      <ul className="rot-list">
+        {r.candidates.map((c) => (
+          <li key={c.asset} className={`${c.asset === (held || r.target) ? 'on' : ''} ${c.healthy ? '' : 'out'}`}>
+            <a href={compositeUrl(c.asset)} target="_blank" rel="noreferrer">
+              {c.name}
+            </a>
+            <b>{c.premiumBps === null ? 'n/a' : `${c.premiumBps >= 0 ? '+' : ''}${(c.premiumBps / 100).toFixed(2)}%`}</b>
+            <span>{c.asset === (held || r.target) ? 'Held now' : c.healthy ? c.why.replace(/^pool/, 'Pool') : `Left out: ${c.why}`}</span>
+          </li>
+        ))}
+      </ul>
+      {r.lastWhy && (
+        <p className="small dim">
+          Last look {r.lastLook ? ago(r.lastLook, now) : ''}: {r.lastWhy} Next look in {dur(Math.max(0, r.nextLook - now))}.
+        </p>
+      )}
+    </div>
   );
 }
 

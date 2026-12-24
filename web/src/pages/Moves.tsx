@@ -9,7 +9,8 @@ import { Link } from '../lib/router';
 
 const day = (t: number) => new Date(t).toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const reasonWord: Record<string, string> = { target: 'hit the target', floor: 'hit the floor', trail: 'fell from its peak', time: 'six hours up' };
-const kindWord: Record<string, string> = { buy: 'Bought', sell: 'Sold', rest: 'Rested in', 'trial buy': 'Trial buy', 'trial sell': 'Trial sale' };
+const kindWord: Record<string, string> = { buy: 'Bought', sell: 'Sold', rest: 'Rested in', leave: 'Left', 'trial buy': 'Trial buy', 'trial sell': 'Trial sale' };
+const restName = (s: string) => ({ BEDROCK: 'Bedrock', ELON: 'Elon', MEGACAP: 'Megacap', COMPUTE: 'Compute' } as Record<string, string>)[s] || s;
 
 export default function Moves() {
   const s = useFeedState();
@@ -58,23 +59,24 @@ export default function Moves() {
         {rounds.length > 0 && (
           <ol className="trades">
             {rounds.map((x) => {
-              const sell = x.kind.includes('sell');
-              const rest = x.kind === 'rest';
+              const leave = x.kind === 'leave';
+              const sell = x.kind.includes('sell') || leave;
+              const rest = x.kind === 'rest' || leave;
               return (
                 <li key={`${x.round}${x.tx}`} className="trade">
                   <span className="tr-round">DWSR{x.round}</span>
                   <span className={`pill ${sell ? '' : 'pill-pass'}`}>{kindWord[x.kind] || x.kind}</span>
                   <a className="tr-sym" href={rest ? compositeUrl(x.token) : tokenUrl(x.token)} target="_blank" rel="noreferrer">
-                    {rest ? 'Bedrock' : x.symbol}
+                    {rest ? restName(x.symbol) : x.symbol}
                   </a>
                   <span className="tr-hype">
-                    {sell ? 'got ' : rest ? 'moved ' : 'spent '}
+                    {leave ? 'got ' : sell ? 'got ' : rest ? 'moved ' : 'spent '}
                     {hype(x.hype)}
                   </span>
                   <span className={`tr-mult ${sell ? ((x.mult ?? 1) >= 1 ? 'up' : 'down') : ''}`}>
-                    {sell && x.mult !== undefined ? `${mult(x.mult)}, ${gain(x.mult, 0)}` : ''}
-                    {sell && x.reason ? <em>{reasonWord[x.reason] || x.reason}</em> : null}
-                    {rest ? <em>Montra's own basket</em> : null}
+                    {sell && !leave && x.mult !== undefined ? `${mult(x.mult)}, ${gain(x.mult, 0)}` : ''}
+                    {sell && !leave && x.reason ? <em>{reasonWord[x.reason] || x.reason}</em> : null}
+                    {rest ? <em>{x.reason || "Montra's own basket"}</em> : null}
                   </span>
                   <span className="tr-when dim">{ago(x.at, now)}</span>
                   <a className="tr-tx" href={txUrl(x.tx)} target="_blank" rel="noreferrer">

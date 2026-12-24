@@ -44,22 +44,32 @@ export interface FeedState {
   vault: { supply: string; navHype: number; cashHype: number; idleHype: number };
   /** The Montra basket resting money sits in. Absent while the vault holds none. */
   reserve?: { token: string; symbol: string; name: string; tokens: number; price: number; valueHype: number };
+  /** Rotation of resting money between Montra's own composites. Absent while it is off. */
+  rotation?: FeedRotation;
   positions: FeedPosition[];
   recording: FeedRecording[];
   rule: FeedRule;
   counts: { launches: number; recorded: number; checked: number; passed: number; bought: number; sold: number; since: number };
 }
 
+export interface FeedRotation {
+  target: string; // the composite resting money goes to
+  lastLook: number; // ms, 0 before the first
+  nextLook: number;
+  lastWhy: string; // the last decision, in words
+  candidates: { asset: string; symbol: string; name: string; premiumBps: number | null; depthHype: number; healthy: boolean; why: string }[];
+}
+
 /** One desk step on chain. */
 export interface FeedRound {
   round: number;
   at: number;
-  kind: 'buy' | 'sell' | 'rest' | 'trial buy' | 'trial sell';
+  kind: 'buy' | 'sell' | 'rest' | 'leave' | 'trial buy' | 'trial sell';
   token: string;
   symbol: string;
   hype: number; // spent on a buy, raised on a sell
   mult?: number; // sell only: raised / spent
-  reason?: string; // sell only: target, floor, trail, time
+  reason?: string; // sell: target, floor, trail, time; rest and leave: why the vault moved, in words
   tx: string;
 }
 

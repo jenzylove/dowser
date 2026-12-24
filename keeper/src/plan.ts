@@ -1,7 +1,7 @@
 // Pure planning of one desk step: the next round's seed, the vault's swaps and the least new shares.
 // A round is cash (WHYPE) plus the coins held. A buy turns a slice of cash into one new coin; a sell turns one
 // coin back into cash. Every other coin is kept whole and never traded.
-import { encodeAbiParameters, keccak256, type Address } from "viem";
+import { encodeAbiParameters, getAddress, keccak256, type Address } from "viem";
 
 export const NATIVE = "0x0000000000000000000000000000000000000000" as Address;
 export const WHYPE = "0xbA876237B0F021A6c6D852d6c26E107997cC5E81" as Address;
@@ -67,17 +67,31 @@ export function launchKey(token: Address): PoolKey {
  * Holding it makes every round a composite of a composite.
  */
 export const BEDROCK = "0x78688be7F30A2c57614eA3ac62ad48bCc8C69806" as Address;
-export const RESERVE = {
-  asset: BEDROCK,
-  symbol: "BEDROCK",
-  name: "Bedrock",
-  key: { currency0: NATIVE, currency1: BEDROCK, fee: 3000, tickSpacing: 60, hooks: NATIVE } as PoolKey,
-};
+const restKey = (asset: Address): PoolKey => ({ currency0: NATIVE, currency1: asset, fee: 3000, tickSpacing: 60, hooks: NATIVE });
+export interface Reserve {
+  asset: Address;
+  symbol: string;
+  name: string;
+  key: PoolKey;
+}
+/**
+ * Montra's own composites with pools deep enough to rest in (24 Dec 2026: 36 to 125 HYPE in each pool).
+ * Every other composite on Montra had under 2 HYPE in its pool. Each pool's id was checked against Montra's API.
+ */
+export const RESERVES: Reserve[] = [
+  { asset: BEDROCK, symbol: "BEDROCK", name: "Bedrock", key: restKey(BEDROCK) },
+  { asset: getAddress("0x6b248cc3b33f9ca98bfe64fa2f46e18379c0caa4"), symbol: "ELON", name: "Elon", key: restKey(getAddress("0x6b248cc3b33f9ca98bfe64fa2f46e18379c0caa4")) },
+  { asset: getAddress("0xc76051ec06d24f434d8cca2929c90af32fee3a66"), symbol: "MEGACAP", name: "Megacap", key: restKey(getAddress("0xc76051ec06d24f434d8cca2929c90af32fee3a66")) },
+  { asset: getAddress("0x78dcc3cd151357faf207bdc126bef46ef5d01df1"), symbol: "COMPUTE", name: "Compute", key: restKey(getAddress("0x78dcc3cd151357faf207bdc126bef46ef5d01df1")) },
+];
+/** Bedrock is where resting money starts. */
+export const RESERVE = RESERVES[0];
 /** The share of resting money (cash plus reserve) the reserve is topped up to. */
 export const REST_BPS = 4000n;
-export const isReserve = (a: string) => a.toLowerCase() === BEDROCK.toLowerCase();
-/** The pool an asset trades in: the reserve's own pool, else the coin's launch pool. */
-export const keyFor = (asset: Address): PoolKey => (isReserve(asset) ? RESERVE.key : launchKey(asset));
+export const reserveOf = (a: string) => RESERVES.find((r) => r.asset.toLowerCase() === a.toLowerCase());
+export const isReserve = (a: string) => !!reserveOf(a);
+/** The pool an asset trades in: a reserve's own pool, else the coin's launch pool. */
+export const keyFor = (asset: Address): PoolKey => reserveOf(asset)?.key ?? launchKey(asset);
 
 export function poolId(k: PoolKey): `0x${string}` {
   return keccak256(
@@ -189,14 +203,17 @@ export function planRest(args: {
   coins: Map<string, Coin>;
   targetBps?: bigint;
   marginBps?: number;
+  reserve?: Reserve;
 }): Step & { spend: bigint; tokensOut: bigint } {
   const { round, holdings, coins } = args;
+  const R = args.reserve ?? RESERVE;
   const target = args.targetBps ?? REST_BPS;
   const margin = BigInt(args.marginBps ?? 150);
-  const c = coins.get(lc(RESERVE.asset));
+  const c = coins.get(lc(R.asset));
   if (!c) throw new Error("no pool for the reserve");
+  if (holdings.some((h) => isReserve(h.asset) && lc(h.asset) !== lc(R.asset))) throw new Error("another reserve is held: leave it first");
   const cash = cashOf(holdings);
-  const held = holdings.find((h) => isReserve(h.asset))?.amount ?? 0n;
+  const held = holdings.find((h) => lc(h.asset) === lc(R.asset))?.amount ?? 0n;
   const heldValue = hypeForTokens(c, held);
   const want = ((cash + heldValue) * target) / 10_000n;
   if (want <= heldValue) throw new Error("the reserve is at its share");
@@ -206,13 +223,13 @@ export function planRest(args: {
   if (tokensOut === 0n) throw new Error("top up too small");
 
   const needs: Holding[] = holdings.map((h) =>
-    lc(h.asset) === lc(WHYPE) ? { asset: WHYPE, amount: cash - spend } : isReserve(h.asset) ? { asset: h.asset, amount: held + tokensOut } : h,
+    lc(h.asset) === lc(WHYPE) ? { asset: WHYPE, amount: cash - spend } : lc(h.asset) === lc(R.asset) ? { asset: h.asset, amount: held + tokensOut } : h,
   );
-  if (!needs.some((h) => isReserve(h.asset))) needs.push({ asset: RESERVE.asset, amount: tokensOut });
+  if (!needs.some((h) => lc(h.asset) === lc(R.asset))) needs.push({ asset: R.asset, amount: tokensOut });
   const { seed, seedValue } = seedOf(round, needs, coins);
   const swaps: Swap[] = [
     { tokenIn: WHYPE, tokenOut: NATIVE, path: [], exactOut: false, amount: spend, limit: 0n },
-    { tokenIn: NATIVE, tokenOut: RESERVE.asset, path: [c.key], exactOut: true, amount: tokensOut, limit: spend },
+    { tokenIn: NATIVE, tokenOut: R.asset, path: [c.key], exactOut: true, amount: tokensOut, limit: spend },
   ];
   return { seed, seedValue, swaps, minNewShares: (K * E18 * 999n) / 1000n, spend, tokensOut };
 }

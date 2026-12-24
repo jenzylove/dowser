@@ -1919,3 +1919,48 @@ main:has(.home) {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- rotation between Montra's own composites ---------- */
+.rot {
+  margin: 26px 0 8px;
+  padding: 22px 24px;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  max-width: 900px;
+}
+.rot-head {
+  color: var(--muted);
+  line-height: 1.5;
+}
+.rot-head b {
+  color: var(--ink);
+}
+.rot-list {
+  list-style: none;
+  margin: 16px 0 12px;
+  padding: 0;
+}
+.rot-list li {
+  display: grid;
+  grid-template-columns: 130px 80px minmax(0, 1fr);
+  gap: 14px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  align-items: baseline;
+}
+.rot-list li.on a,
+.rot-list li.on span {
+  color: var(--blue);
+  font-weight: 600;
+}
+.rot-list li.out {
+  opacity: 0.55;
+}
+.rot-list a {
+  text-decoration: none;
+  font-weight: 560;
+}
+.rot-list span {
+  color: var(--muted);
+  font-size: 15px;
+}
