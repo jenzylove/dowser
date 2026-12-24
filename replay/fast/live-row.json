@@ -1,0 +1,38 @@
+{
+ "cache-all": {
+  "trades": 84,
+  "mean": 1.053,
+  "median": 0.92,
+  "wins": 0.14,
+  "lo": 0.863,
+  "hi": 1.269,
+  "under1": 0.35
+ },
+ "cache-wk2": {
+  "trades": 127,
+  "mean": 1.025,
+  "median": 0.967,
+  "wins": 0.09,
+  "lo": 0.875,
+  "hi": 1.193,
+  "under1": 0.41
+ },
+ "cache-wk3": {
+  "trades": 116,
+  "mean": 1.032,
+  "median": 0.98,
+  "wins": 0.1,
+  "lo": 0.951,
+  "hi": 1.132,
+  "under1": 0.3
+ },
+ "cache-wk4": {
+  "trades": 6,
+  "mean": 0.983,
+  "median": 0.98,
+  "wins": 0.17,
+  "lo": 0.976,
+  "hi": 0.992,
+  "under1": 1.0
+ }
+}

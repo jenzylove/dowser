@@ -186,3 +186,64 @@ the tuned rule made on the fast keeper fill in weeks one to four:
    does CoinGecko show any trade in the six hours after? If it does, the replay dropped a real trade.
 
 Nothing is tuned from this. The counts are published as they come, mismatches listed by address.
+
+## Addendum four result (run Dec 24 2026)
+
+Command: `python -I replay/fast/crowd.py`. Full output in `replay/fast/crowd-log.txt` and `crowd-log.json`.
+Week four was re-pulled with a 30 swap floor first: 33 more coins, 135 in all. The live row (50 buyers, cap
+1.5) reproduces the fast keeper numbers above in every week (1.058, 1.032, 1.049, 0.983).
+
+Fast keeper mean per trade, trades in brackets. The live rule is the bottom row of the first block.
+
+| Price cap 1.5x | Week one | Week two | Week three | Week four |
+|---|---|---|---|---|
+| 30 buyers | 1.099x (140) | 0.988x (308) | 0.997x (273) | 0.944x (9) |
+| 40 buyers | 1.059x (105) | 1.016x (186) | 1.017x (152) | 0.983x (6) |
+| **50 buyers, live** | **1.058x (79)** | **1.032x (110)** | **1.049x (88)** | **0.983x (5)** |
+
+| Price cap 2x | Week one | Week two | Week three | Week four |
+|---|---|---|---|---|
+| 30 buyers | 1.007x (190) | 0.977x (417) | 0.941x (427) | 0.834x (16) |
+| 40 buyers | 1.014x (126) | 0.998x (230) | 0.994x (222) | 0.857x (10) |
+| 50 buyers | 1.030x (86) | 1.007x (129) | 1.053x (117) | 0.912x (6) |
+
+| Price cap 3x | Week one | Week two | Week three | Week four |
+|---|---|---|---|---|
+| 30 buyers | 0.958x (274) | 0.940x (725) | 0.912x (720) | 0.814x (21) |
+| 40 buyers | 0.976x (171) | 0.975x (416) | 0.948x (396) | 0.843x (12) |
+| 50 buyers | 1.015x (111) | 1.019x (233) | 0.940x (220) | 0.867x (7) |
+
+**Verdict: the live rule stays.** No setting meets the four conditions.
+
+- 30 buyers trades two to three times as often and loses money in weeks two, three and four.
+- 40 buyers stays above 1.0x in the busy weeks but gives up 0.032 in week three, and adds one trade in week four.
+- A wider price cap brings more trades and a lower mean in every week but one, and is clearly worse in week four.
+
+More trades are there to be had, and they are the losing ones. The crowd bar and the price cap are what the edge is made of.
+
+**Dead launches.** Under the live rule 5, 17, 28 and 1 launches passed the bar in weeks one to four and never
+traded again, so the model could not fill them and the means above leave them out. Booked at 0.98x each
+(fees paid, nothing gained), the live rule's means are 1.053x, 1.025x, 1.032x and 0.983x.
+
+**The six live checks, Dec 22 to 24.** Only one launch had 30 to 49 buyers at the check, and it was already at
+2.38x. A 30 buyer bar would have added no live trade.
+
+## Addendum five result (run Dec 24 2026)
+
+Command: `python -I replay/fast/crosscheck.py --env <file with the key>`. Full output in `replay/fast/crosscheck-log.json`.
+
+| Week | Trades | Entry inside CoinGecko's candle | Outside | No candle | Dead launches | Confirmed dead |
+|---|---|---|---|---|---|---|
+| one | 79 | 74 | 5 | 0 | 5 | 5 |
+| two | 110 | 99 | 10 | 1 | 17 | 17 |
+| three | 88 | 80 | 8 | 0 | 28 | 28 |
+| four | 5 | 4 | 1 | 0 | 1 | 1 |
+| **all** | **282** | **257** | **24** | **1** | **51** | **51** |
+
+- 257 of 282 entry prices sit inside CoinGecko's own one minute candle. 23 of the 24 outside are off by 1% to
+  6%, 21 of them on the cheap side. One (`0xa5ad…7446`) is a pool CoinGecko quotes the other way round; turned
+  over, it matches.
+- If every cheap side miss were moved up to the candle low, the mean over all 282 trades would drop by about
+  0.002x. The headline numbers do not depend on them.
+- All 51 launches that Montra's data shows dying after the check are dead on CoinGecko too. The replay dropped
+  no real trade.

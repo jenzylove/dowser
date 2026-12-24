@@ -1,0 +1,458 @@
+{
+ "cache-all": {
+  "coins": 1133,
+  "under50": 365,
+  "rows": [
+   {
+    "buyers": 30,
+    "max_px": 1.5,
+    "trades": 140,
+    "mean": 1.0991,
+    "median": 0.9532,
+    "wins": 0.129,
+    "big": 14,
+    "dead": 24,
+    "mean_with_dead": 1.0817,
+    "thin_pass": 2
+   },
+   {
+    "buyers": 30,
+    "max_px": 2,
+    "trades": 190,
+    "mean": 1.0069,
+    "median": 0.9002,
+    "wins": 0.137,
+    "big": 16,
+    "dead": 24,
+    "mean_with_dead": 1.0039,
+    "thin_pass": 2
+   },
+   {
+    "buyers": 30,
+    "max_px": 3,
+    "trades": 274,
+    "mean": 0.9578,
+    "median": 0.8378,
+    "wins": 0.168,
+    "big": 19,
+    "dead": 24,
+    "mean_with_dead": 0.9596,
+    "thin_pass": 2
+   },
+   {
+    "buyers": 40,
+    "max_px": 1.5,
+    "trades": 105,
+    "mean": 1.0588,
+    "median": 0.9282,
+    "wins": 0.124,
+    "big": 10,
+    "dead": 9,
+    "mean_with_dead": 1.0526,
+    "thin_pass": 1
+   },
+   {
+    "buyers": 40,
+    "max_px": 2,
+    "trades": 126,
+    "mean": 1.014,
+    "median": 0.8972,
+    "wins": 0.127,
+    "big": 12,
+    "dead": 9,
+    "mean_with_dead": 1.0117,
+    "thin_pass": 1
+   },
+   {
+    "buyers": 40,
+    "max_px": 3,
+    "trades": 171,
+    "mean": 0.9755,
+    "median": 0.8751,
+    "wins": 0.175,
+    "big": 14,
+    "dead": 9,
+    "mean_with_dead": 0.9758,
+    "thin_pass": 1
+   },
+   {
+    "buyers": 50,
+    "max_px": 1.5,
+    "trades": 79,
+    "mean": 1.058,
+    "median": 0.8907,
+    "wins": 0.152,
+    "big": 9,
+    "dead": 5,
+    "mean_with_dead": 1.0534,
+    "thin_pass": 0
+   },
+   {
+    "buyers": 50,
+    "max_px": 2,
+    "trades": 86,
+    "mean": 1.0304,
+    "median": 0.8884,
+    "wins": 0.14,
+    "big": 9,
+    "dead": 5,
+    "mean_with_dead": 1.0276,
+    "thin_pass": 0
+   },
+   {
+    "buyers": 50,
+    "max_px": 3,
+    "trades": 111,
+    "mean": 1.0148,
+    "median": 0.8805,
+    "wins": 0.189,
+    "big": 10,
+    "dead": 5,
+    "mean_with_dead": 1.0133,
+    "thin_pass": 0
+   }
+  ]
+ },
+ "cache-wk2": {
+  "coins": 1951,
+  "under50": 26,
+  "rows": [
+   {
+    "buyers": 30,
+    "max_px": 1.5,
+    "trades": 308,
+    "mean": 0.9882,
+    "median": 0.928,
+    "wins": 0.107,
+    "big": 15,
+    "dead": 58,
+    "mean_with_dead": 0.9869,
+    "thin_pass": 0
+   },
+   {
+    "buyers": 30,
+    "max_px": 2,
+    "trades": 417,
+    "mean": 0.977,
+    "median": 0.9062,
+    "wins": 0.151,
+    "big": 25,
+    "dead": 58,
+    "mean_with_dead": 0.9774,
+    "thin_pass": 0
+   },
+   {
+    "buyers": 30,
+    "max_px": 3,
+    "trades": 725,
+    "mean": 0.9396,
+    "median": 0.8015,
+    "wins": 0.181,
+    "big": 39,
+    "dead": 58,
+    "mean_with_dead": 0.9426,
+    "thin_pass": 0
+   },
+   {
+    "buyers": 40,
+    "max_px": 1.5,
+    "trades": 186,
+    "mean": 1.0156,
+    "median": 0.9119,
+    "wins": 0.134,
+    "big": 13,
+    "dead": 28,
+    "mean_with_dead": 1.0109,
+    "thin_pass": 0
+   },
+   {
+    "buyers": 40,
+    "max_px": 2,
+    "trades": 230,
+    "mean": 0.998,
+    "median": 0.882,
+    "wins": 0.161,
+    "big": 18,
+    "dead": 28,
+    "mean_with_dead": 0.9961,
+    "thin_pass": 0
+   },
+   {
+    "buyers": 40,
+    "max_px": 3,
+    "trades": 416,
+    "mean": 0.9748,
+    "median": 0.7965,
+    "wins": 0.197,
+    "big": 29,
+    "dead": 28,
+    "mean_with_dead": 0.9752,
+    "thin_pass": 0
+   },
+   {
+    "buyers": 50,
+    "max_px": 1.5,
+    "trades": 110,
+    "mean": 1.032,
+    "median": 0.9256,
+    "wins": 0.109,
+    "big": 9,
+    "dead": 17,
+    "mean_with_dead": 1.025,
+    "thin_pass": 0
+   },
+   {
+    "buyers": 50,
+    "max_px": 2,
+    "trades": 129,
+    "mean": 1.0071,
+    "median": 0.9041,
+    "wins": 0.124,
+    "big": 11,
+    "dead": 17,
+    "mean_with_dead": 1.004,
+    "thin_pass": 0
+   },
+   {
+    "buyers": 50,
+    "max_px": 3,
+    "trades": 233,
+    "mean": 1.0193,
+    "median": 0.8169,
+    "wins": 0.189,
+    "big": 20,
+    "dead": 17,
+    "mean_with_dead": 1.0166,
+    "thin_pass": 0
+   }
+  ]
+ },
+ "cache-wk3": {
+  "coins": 2279,
+  "under50": 0,
+  "rows": [
+   {
+    "buyers": 30,
+    "max_px": 1.5,
+    "trades": 273,
+    "mean": 0.9975,
+    "median": 0.9788,
+    "wins": 0.114,
+    "big": 6,
+    "dead": 93,
+    "mean_with_dead": 0.993,
+    "thin_pass": 0
+   },
+   {
+    "buyers": 30,
+    "max_px": 2,
+    "trades": 427,
+    "mean": 0.9409,
+    "median": 0.9544,
+    "wins": 0.133,
+    "big": 13,
+    "dead": 93,
+    "mean_with_dead": 0.9479,
+    "thin_pass": 0
+   },
+   {
+    "buyers": 30,
+    "max_px": 3,
+    "trades": 720,
+    "mean": 0.912,
+    "median": 0.8374,
+    "wins": 0.181,
+    "big": 29,
+    "dead": 94,
+    "mean_with_dead": 0.9199,
+    "thin_pass": 0
+   },
+   {
+    "buyers": 40,
+    "max_px": 1.5,
+    "trades": 152,
+    "mean": 1.0173,
+    "median": 0.9792,
+    "wins": 0.132,
+    "big": 4,
+    "dead": 45,
+    "mean_with_dead": 1.0088,
+    "thin_pass": 0
+   },
+   {
+    "buyers": 40,
+    "max_px": 2,
+    "trades": 222,
+    "mean": 0.994,
+    "median": 0.9724,
+    "wins": 0.153,
+    "big": 9,
+    "dead": 45,
+    "mean_with_dead": 0.9916,
+    "thin_pass": 0
+   },
+   {
+    "buyers": 40,
+    "max_px": 3,
+    "trades": 396,
+    "mean": 0.9479,
+    "median": 0.8558,
+    "wins": 0.199,
+    "big": 20,
+    "dead": 46,
+    "mean_with_dead": 0.9513,
+    "thin_pass": 0
+   },
+   {
+    "buyers": 50,
+    "max_px": 1.5,
+    "trades": 88,
+    "mean": 1.0487,
+    "median": 0.98,
+    "wins": 0.136,
+    "big": 3,
+    "dead": 28,
+    "mean_with_dead": 1.0321,
+    "thin_pass": 0
+   },
+   {
+    "buyers": 50,
+    "max_px": 2,
+    "trades": 117,
+    "mean": 1.0526,
+    "median": 0.9786,
+    "wins": 0.154,
+    "big": 6,
+    "dead": 28,
+    "mean_with_dead": 1.0386,
+    "thin_pass": 0
+   },
+   {
+    "buyers": 50,
+    "max_px": 3,
+    "trades": 220,
+    "mean": 0.9397,
+    "median": 0.9116,
+    "wins": 0.209,
+    "big": 10,
+    "dead": 29,
+    "mean_with_dead": 0.9444,
+    "thin_pass": 0
+   }
+  ]
+ },
+ "cache-wk4": {
+  "coins": 135,
+  "under50": 33,
+  "rows": [
+   {
+    "buyers": 30,
+    "max_px": 1.5,
+    "trades": 9,
+    "mean": 0.9443,
+    "median": 0.979,
+    "wins": 0.111,
+    "big": 0,
+    "dead": 1,
+    "mean_with_dead": 0.9478,
+    "thin_pass": 0
+   },
+   {
+    "buyers": 30,
+    "max_px": 2,
+    "trades": 16,
+    "mean": 0.8336,
+    "median": 0.9607,
+    "wins": 0.062,
+    "big": 0,
+    "dead": 2,
+    "mean_with_dead": 0.8499,
+    "thin_pass": 0
+   },
+   {
+    "buyers": 30,
+    "max_px": 3,
+    "trades": 21,
+    "mean": 0.8144,
+    "median": 0.9422,
+    "wins": 0.048,
+    "big": 0,
+    "dead": 2,
+    "mean_with_dead": 0.8288,
+    "thin_pass": 0
+   },
+   {
+    "buyers": 40,
+    "max_px": 1.5,
+    "trades": 6,
+    "mean": 0.9826,
+    "median": 0.9801,
+    "wins": 0.167,
+    "big": 0,
+    "dead": 1,
+    "mean_with_dead": 0.9823,
+    "thin_pass": 0
+   },
+   {
+    "buyers": 40,
+    "max_px": 2,
+    "trades": 10,
+    "mean": 0.8568,
+    "median": 0.9742,
+    "wins": 0.1,
+    "big": 0,
+    "dead": 1,
+    "mean_with_dead": 0.868,
+    "thin_pass": 0
+   },
+   {
+    "buyers": 40,
+    "max_px": 3,
+    "trades": 12,
+    "mean": 0.8428,
+    "median": 0.9612,
+    "wins": 0.083,
+    "big": 0,
+    "dead": 1,
+    "mean_with_dead": 0.8533,
+    "thin_pass": 0
+   },
+   {
+    "buyers": 50,
+    "max_px": 1.5,
+    "trades": 5,
+    "mean": 0.9832,
+    "median": 0.9801,
+    "wins": 0.2,
+    "big": 0,
+    "dead": 1,
+    "mean_with_dead": 0.9826,
+    "thin_pass": 0
+   },
+   {
+    "buyers": 50,
+    "max_px": 2,
+    "trades": 6,
+    "mean": 0.9123,
+    "median": 0.9784,
+    "wins": 0.167,
+    "big": 0,
+    "dead": 1,
+    "mean_with_dead": 0.922,
+    "thin_pass": 0
+   },
+   {
+    "buyers": 50,
+    "max_px": 3,
+    "trades": 7,
+    "mean": 0.8669,
+    "median": 0.9767,
+    "wins": 0.143,
+    "big": 0,
+    "dead": 1,
+    "mean_with_dead": 0.881,
+    "thin_pass": 0
+   }
+  ]
+ }
+}

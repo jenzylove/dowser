@@ -1,0 +1,40 @@
+--- cache-all: 1133 coins with 30+ trades, 365 of them under 50
+buyers  30 cap 1.5  trades  140  mean 1.099x  median 0.953x  wins 13%  2x or more  14  never traded again  24  mean with those 1.082x  passers under 50 trades 2
+buyers  30 cap 2    trades  190  mean 1.007x  median 0.900x  wins 14%  2x or more  16  never traded again  24  mean with those 1.004x  passers under 50 trades 2
+buyers  30 cap 3    trades  274  mean 0.958x  median 0.838x  wins 17%  2x or more  19  never traded again  24  mean with those 0.960x  passers under 50 trades 2
+buyers  40 cap 1.5  trades  105  mean 1.059x  median 0.928x  wins 12%  2x or more  10  never traded again   9  mean with those 1.053x  passers under 50 trades 1
+buyers  40 cap 2    trades  126  mean 1.014x  median 0.897x  wins 13%  2x or more  12  never traded again   9  mean with those 1.012x  passers under 50 trades 1
+buyers  40 cap 3    trades  171  mean 0.976x  median 0.875x  wins 18%  2x or more  14  never traded again   9  mean with those 0.976x  passers under 50 trades 1
+buyers  50 cap 1.5  trades   79  mean 1.058x  median 0.891x  wins 15%  2x or more   9  never traded again   5  mean with those 1.053x  passers under 50 trades 0
+buyers  50 cap 2    trades   86  mean 1.030x  median 0.888x  wins 14%  2x or more   9  never traded again   5  mean with those 1.028x  passers under 50 trades 0
+buyers  50 cap 3    trades  111  mean 1.015x  median 0.881x  wins 19%  2x or more  10  never traded again   5  mean with those 1.013x  passers under 50 trades 0
+--- cache-wk2: 1951 coins with 30+ trades, 26 of them under 50
+buyers  30 cap 1.5  trades  308  mean 0.988x  median 0.928x  wins 11%  2x or more  15  never traded again  58  mean with those 0.987x  passers under 50 trades 0
+buyers  30 cap 2    trades  417  mean 0.977x  median 0.906x  wins 15%  2x or more  25  never traded again  58  mean with those 0.977x  passers under 50 trades 0
+buyers  30 cap 3    trades  725  mean 0.940x  median 0.802x  wins 18%  2x or more  39  never traded again  58  mean with those 0.943x  passers under 50 trades 0
+buyers  40 cap 1.5  trades  186  mean 1.016x  median 0.912x  wins 13%  2x or more  13  never traded again  28  mean with those 1.011x  passers under 50 trades 0
+buyers  40 cap 2    trades  230  mean 0.998x  median 0.882x  wins 16%  2x or more  18  never traded again  28  mean with those 0.996x  passers under 50 trades 0
+buyers  40 cap 3    trades  416  mean 0.975x  median 0.796x  wins 20%  2x or more  29  never traded again  28  mean with those 0.975x  passers under 50 trades 0
+buyers  50 cap 1.5  trades  110  mean 1.032x  median 0.926x  wins 11%  2x or more   9  never traded again  17  mean with those 1.025x  passers under 50 trades 0
+buyers  50 cap 2    trades  129  mean 1.007x  median 0.904x  wins 12%  2x or more  11  never traded again  17  mean with those 1.004x  passers under 50 trades 0
+buyers  50 cap 3    trades  233  mean 1.019x  median 0.817x  wins 19%  2x or more  20  never traded again  17  mean with those 1.017x  passers under 50 trades 0
+--- cache-wk3: 2279 coins with 30+ trades, 0 of them under 50
+buyers  30 cap 1.5  trades  273  mean 0.997x  median 0.979x  wins 11%  2x or more   6  never traded again  93  mean with those 0.993x  passers under 50 trades 0
+buyers  30 cap 2    trades  427  mean 0.941x  median 0.954x  wins 13%  2x or more  13  never traded again  93  mean with those 0.948x  passers under 50 trades 0
+buyers  30 cap 3    trades  720  mean 0.912x  median 0.837x  wins 18%  2x or more  29  never traded again  94  mean with those 0.920x  passers under 50 trades 0
+buyers  40 cap 1.5  trades  152  mean 1.017x  median 0.979x  wins 13%  2x or more   4  never traded again  45  mean with those 1.009x  passers under 50 trades 0
+buyers  40 cap 2    trades  222  mean 0.994x  median 0.972x  wins 15%  2x or more   9  never traded again  45  mean with those 0.992x  passers under 50 trades 0
+buyers  40 cap 3    trades  396  mean 0.948x  median 0.856x  wins 20%  2x or more  20  never traded again  46  mean with those 0.951x  passers under 50 trades 0
+buyers  50 cap 1.5  trades   88  mean 1.049x  median 0.980x  wins 14%  2x or more   3  never traded again  28  mean with those 1.032x  passers under 50 trades 0
+buyers  50 cap 2    trades  117  mean 1.053x  median 0.979x  wins 15%  2x or more   6  never traded again  28  mean with those 1.039x  passers under 50 trades 0
+buyers  50 cap 3    trades  220  mean 0.940x  median 0.912x  wins 21%  2x or more  10  never traded again  29  mean with those 0.944x  passers under 50 trades 0
+--- cache-wk4: 135 coins with 30+ trades, 33 of them under 50
+buyers  30 cap 1.5  trades    9  mean 0.944x  median 0.979x  wins 11%  2x or more   0  never traded again   1  mean with those 0.948x  passers under 50 trades 0
+buyers  30 cap 2    trades   16  mean 0.834x  median 0.961x  wins 6%  2x or more   0  never traded again   2  mean with those 0.850x  passers under 50 trades 0
+buyers  30 cap 3    trades   21  mean 0.814x  median 0.942x  wins 5%  2x or more   0  never traded again   2  mean with those 0.829x  passers under 50 trades 0
+buyers  40 cap 1.5  trades    6  mean 0.983x  median 0.980x  wins 17%  2x or more   0  never traded again   1  mean with those 0.982x  passers under 50 trades 0
+buyers  40 cap 2    trades   10  mean 0.857x  median 0.974x  wins 10%  2x or more   0  never traded again   1  mean with those 0.868x  passers under 50 trades 0
+buyers  40 cap 3    trades   12  mean 0.843x  median 0.961x  wins 8%  2x or more   0  never traded again   1  mean with those 0.853x  passers under 50 trades 0
+buyers  50 cap 1.5  trades    5  mean 0.983x  median 0.980x  wins 20%  2x or more   0  never traded again   1  mean with those 0.983x  passers under 50 trades 0
+buyers  50 cap 2    trades    6  mean 0.912x  median 0.978x  wins 17%  2x or more   0  never traded again   1  mean with those 0.922x  passers under 50 trades 0
+buyers  50 cap 3    trades    7  mean 0.867x  median 0.977x  wins 14%  2x or more   0  never traded again   1  mean with those 0.881x  passers under 50 trades 0
