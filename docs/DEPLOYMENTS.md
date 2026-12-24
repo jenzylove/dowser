@@ -52,4 +52,6 @@ Rest lane, 24 Dec 2026 07:18 UTC: the bot was started with `RESERVE=1`. It recor
 | Moved | 0.4579 HYPE into 3.141 Bedrock |
 | Vault value before and after | 1.1562 and 1.1558 HYPE |
 
+Those values price Bedrock at its pool. At that moment the pool stood about 0.5% above what a Bedrock share holds (0.14567 against 0.14491 HYPE on Montra's API), so at redemption value the step cost about 0.2% of the vault, not 0.03%. The desk buys through pools only; it cannot mint Bedrock in kind.
+
 The drill that proved this path on a fork first is in [spikes/reserve.md](spikes/reserve.md).

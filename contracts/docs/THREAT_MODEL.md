@@ -23,7 +23,7 @@ The holder's assets during a move, and the vault's whole position between moves.
 | Montra CompositeFactory (pinned in the lineage) | Saying which addresses are real composites | What their assets are |
 | Uniswap v4 PoolManager (pinned) | Flash accounting, settlement | Prices |
 | Montra registry `hooks()` | The list of hooks the mover will route through | Fair prices in those pools |
-| Keeper | Choosing next round's composite | Nothing else; it cannot touch funds |
+| Keeper | Choosing next round's composite. For the vault, also which coin a roll buys and the minimum a sale must fetch | Withdrawing, minting or holding funds. With the Mover it cannot move anything; with the vault it moves the whole position on each roll, inside the price check |
 | Caller's swap list | Nothing. Checked, then bounded by `minNewShares` | |
 
 ## Threats and what stops them
@@ -58,7 +58,7 @@ A coin in both recipes should only move by the difference. On chain: once `minNe
 - Only the immutable keeper can append. No owner, no upgrade, no removal, no reorder.
 - Only composites the pinned factory made (`isComposite`), and each only once.
 - The mover moves only `from` to `lineage.next(from)`. A composite outside the lineage, or the latest round, reverts `NotInLineage`.
-- A compromised keeper can append a bad composite. The holder still signs each move and sees the target composite before signing; funds cannot move without the holder's own call. The keeper cannot pull anyone's shares.
+- A compromised keeper can append a bad composite. With the Mover, the holder still signs each move and sees the target composite before signing; funds cannot move without the holder's own call. With the vault there is no holder signature: the keeper's roll moves everyone, and what bounds it is PriceGuard (below) and nothing else. The keeper cannot pull anyone's shares in either.
 
 ### Leftover dust
 
@@ -81,7 +81,7 @@ The swaps run in public pools. A sandwich can take up to the gap between the quo
 ### What is out of scope
 
 - Prices. The mover does not know them. The holder's `minNewShares` is the only price check.
-- Whether a round's coins are good. That is the keeper's and the holder's call.
+- Whether a round's coins are good. That is the keeper's and the holder's call. For the vault it is the keeper's alone: the crowd and price check that picks a coin runs off chain, so a stolen or dishonest keeper key could buy a coin of its own choosing at the recorded price.
 - Pools on other venues (Uniswap v3 shape), which the mover does not route through.
 
 

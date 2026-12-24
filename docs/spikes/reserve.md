@@ -22,7 +22,7 @@ The drill refuses to run unless `RPC_URL` points at a local fork.
 | Step | What happened | Result |
 |---|---|---|
 | Start | Vault holds 1.1562 HYPE, all cash, in DWSR3 | |
-| A. Rest | 0.4625 HYPE of cash buys 3.141 Bedrock shares in Bedrock's HYPE pool. Vault moves into DWSR4 (Bedrock and cash) | Value 1.15583. The step cost 3.1 bps |
+| A. Rest | 0.4625 HYPE of cash buys 3.141 Bedrock shares in Bedrock's HYPE pool. Vault moves into DWSR4 (Bedrock and cash) | Value 1.15583. The step cost 3.1 bps at pool prices (the pool can stand above what a Bedrock share holds; see DEPLOYMENTS for the live figure) |
 | B. Launch buy | One slot of cash buys a launch coin. Bedrock is carried whole into DWSR5 | Bedrock before and after: 3.140963 |
 | C. Sale | The coin is sold back to cash. Bedrock is carried whole into DWSR6 | Bedrock before and after: 3.140963 |
 | D. Deposit | A stranger sends 0.5 HYPE through the site's builder. The zap buys the Bedrock leg in its pool | 0.471 HYPE used, the rest came back, 474,067 DOWSER minted |

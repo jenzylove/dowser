@@ -24,6 +24,8 @@ The vault has no owner, no fee, no pause and no upgrade path.
 
 Sales trust the keeper's minimum price. A coin that is dumping has to be sold in seconds, faster than an on chain average can follow, so the vault does not hold sales to the average. A keeper key that was stolen or careless could sell a held coin too cheaply. It could not take the cash, the coins or anyone's shares.
 
+Buys trust the keeper's choice of coin. The 50 buyer and 1.5x check runs in the bot, not in the contracts. What the contracts hold a buy to is the price: within 10% of an average the recorder took over the last minute, and the recorder is poked by the bot itself. So a keeper key that was stolen or dishonest could spend the vault's cash on a coin of its own choosing, including one it launched. It still could not withdraw, mint DOWSER or stop anyone leaving.
+
 The keeper and the desk are one key today. The rule it follows is fixed in code and every check, buy and sell is published with its transaction.
 
 ## How it was tested
