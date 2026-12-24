@@ -28,10 +28,10 @@ Use this one while rotation is switched off (639 used):
 Dowser makes a composite that moves. The vault always holds exactly one Montra composite. When a launch passes the two minute check (50 buyers, under 1.5x its first price) or a coin is sold, the desk has Montra's factory make the next composite, moves the whole vault into it and records it in an on chain lineage, all in one transaction. Every state is a real composite anyone can open or redeem: DWSR1 to DWSR4 so far. Between launches 40% rests in Bedrock, so it is a composite holding a composite. In and out through Montra's zap, or out in kind. Live on Elysium mainnet. The rule passed a preregistered sealed week of 64,684 launches.
 ```
 
-Use this one once the bot runs with rotation on (739 used):
+Use this one once the bot runs with rotation on (777 used):
 
 ```
-Dowser makes a composite that moves. The vault always holds exactly one Montra composite. When a launch passes the two minute check (50 buyers, under 1.5x its first price) or a coin is sold, the desk has Montra's factory make the next composite, moves the whole vault into it and records it in an on chain lineage, all in one transaction. Every state is a real composite anyone can open or redeem: DWSR1 to DWSR4 so far. Between launches 40% rests in Bedrock, so it is a composite holding a composite. In and out through Montra's zap, or out in kind. Live on Elysium mainnet. The rule passed a preregistered sealed week of 64,684 launches. Resting money moves between Montra's four deep composites, to the pool cheapest against its basket.
+Dowser makes a composite that moves. The vault always holds exactly one Montra composite. When a launch passes the two minute check (50 buyers, under 1.5x its first price) or a coin is sold, the desk has Montra's factory make the next composite, moves the whole vault into it and records it in an on chain lineage, all in one transaction. Every state is a real composite anyone can open or redeem: DWSR1 to DWSR4 so far. Between launches 40% rests in Bedrock, so it is a composite holding a composite. In and out through Montra's zap, or out in kind. Live on Elysium mainnet. The rule passed a preregistered sealed week of 64,684 launches. Resting money sits in whichever of Montra's 4 deep composites is cheapest against its basket: 1.23 vs 0.90 for Bedrock alone on Dec 7-24.
 ```
 
 **Links** (up to four)

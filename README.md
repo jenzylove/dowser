@@ -123,7 +123,7 @@ Who can do what, and what the contracts enforce, is in [SECURITY.md](SECURITY.md
 | Trading bot | Running day and night on the live vault ([live feed](https://dowser-keeper-production.up.railway.app/state.json)). It checks every launch as it lands and opened Dowser 4 by rule, resting 40% in Bedrock |
 | Buy and sell through the desk | Done on mainnet with a real coin, bought and sold through the desk as a test, each step a new composite |
 | Rest in Bedrock between launches | Live since 24 Dec 2026. The bot opened round 4 by rule: 60% cash, 40% Bedrock ([transaction](https://elysium.kinetiq.xyz/tx/0x4d293edd43b6925bb531879315a7a5bfc0e60d11b01e924331798dea394471c8)) |
-| Rotate between Montra's composites | Built and tested on past prices ([plan and result](docs/replay/PREREG-rotation.md), [how it works](docs/spikes/rotation.md)). Switched off until its fork drill is run |
+| Rotate between Montra's composites | Built and tested on past prices: one composite at a time, cheapest against its basket, ended at 1.23 on 7 to 24 Dec, against 1.05 for all four at once and 0.90 for Bedrock alone ([why this rule](docs/spikes/rotation.md), [plan and results](docs/replay/PREREG-rotation.md)). Switched off until its fork drill is run |
 | Deposit through Montra's zap | Done on mainnet from the site's own code |
 | Full exit | Done on mainnet in one transaction |
 | Take out as HYPE | On the site. Run end to end on a fork of mainnet ([record](docs/spikes/reserve.md)) |

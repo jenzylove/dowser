@@ -377,6 +377,12 @@ export function Rotation({ r, held }: { r: NonNullable<FeedState['rotation']>; h
           </li>
         ))}
       </ul>
+      <p className="small dim">
+        Tested on 7 to 24 Dec against three other ways to rest: one composite at a time ended at 1.23, all four at once at 1.05, Bedrock alone at 0.90, and chasing whichever rose most at 0.68. Past premiums are rough daily figures, so 1.23 is a best case.{' '}
+        <a href="https://github.com/jenzylove/dowser/blob/main/docs/spikes/rotation.md" target="_blank" rel="noreferrer">
+          How it was chosen
+        </a>
+      </p>
       {r.lastWhy && (
         <p className="small dim">
           Last look {r.lastLook ? ago(r.lastLook, now) : ''}: {r.lastWhy} Next look in {dur(Math.max(0, r.nextLook - now))}.
