@@ -28,10 +28,10 @@ Use this one while rotation is switched off (639 used):
 Dowser makes a composite that moves. The vault always holds exactly one Montra composite. When a launch passes the two minute check (50 buyers, under 1.5x its first price) or a coin is sold, the desk has Montra's factory make the next composite, moves the whole vault into it and records it in an on chain lineage, all in one transaction. Every state is a real composite anyone can open or redeem: DWSR1 to DWSR4 so far. Between launches 40% rests in Bedrock, so it is a composite holding a composite. In and out through Montra's zap, or out in kind. Live on Elysium mainnet. The rule passed a preregistered sealed week of 64,684 launches.
 ```
 
-Use this one once the bot runs with rotation on (777 used):
+Use this one once the bot rests in all four (`SPREAD=1`) (780 used):
 
 ```
-Dowser makes a composite that moves. The vault always holds exactly one Montra composite. When a launch passes the two minute check (50 buyers, under 1.5x its first price) or a coin is sold, the desk has Montra's factory make the next composite, moves the whole vault into it and records it in an on chain lineage, all in one transaction. Every state is a real composite anyone can open or redeem: DWSR1 to DWSR4 so far. Between launches 40% rests in Bedrock, so it is a composite holding a composite. In and out through Montra's zap, or out in kind. Live on Elysium mainnet. The rule passed a preregistered sealed week of 64,684 launches. Resting money sits in whichever of Montra's 4 deep composites is cheapest against its basket: 1.23 vs 0.90 for Bedrock alone on Dec 7-24.
+Dowser makes a composite that moves. The vault always holds exactly one Montra composite. When a launch passes the two minute check (50 buyers, under 1.5x its first price) or a coin is sold, the desk has Montra's factory make the next composite, moves the whole vault into it and records it in an on chain lineage, all in one transaction. Every state is a real composite anyone can open or redeem: DWSR1 to DWSR4 so far. Between launches 40% rests in Montra's 4 deep composites in equal parts, so it is a composite holding composites. In and out through Montra's zap, or out in kind. Live on Elysium mainnet. The rule passed a preregistered sealed week of 64,684 launches. On Dec 7-24 prices, the 4 together ended at 0.95 vs 0.90 for Bedrock alone, with a third of its worst drop.
 ```
 
 **Links** (up to four)

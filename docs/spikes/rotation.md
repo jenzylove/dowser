@@ -10,35 +10,33 @@ A composite is left out when its pool depth is under 5 HYPE, its pool is more th
 
 A move is two desk steps, each a new composite: leave the old reserve for cash (held to 98% of its pool price), then rest in the new one (after recording its pool for 75 s, so the buy passes the vault's price check). Every look and every move is published in the bot's feed with its reason in words, and the site shows it.
 
-## Why this rule
+## Correction: the 1.23 was an error in the test
 
-Four ways to rest were tested on the same days, 7 to 24 Dec 2026, each written down before it was run ([plan and results](../replay/PREREG-rotation.md)):
+An earlier version of this page said this rule ended at 1.230 on 7 to 24 Dec, against 0.904 for Bedrock alone. That figure was wrong, and the rule stays switched off.
 
-| Way to rest | End value | Moves | Paid in fees | Worst drop |
-|---|---|---|---|---|
-| **One composite at a time, cheapest against its basket (this rule)** | **1.230** | **12** | **10.7%** | **7.6%** |
-| All four at once, 40/30/20/10 by the same signal | 1.048 | 11 | 3.4% | 8.2% |
-| All four in equal parts, never moved | 0.964 | 0 | 0 | 8.9% |
-| Bedrock alone, as the bot does today | 0.904 | 0 | 0 | 17.8% |
-| Whichever composite rose most in the last day, every 6 hours | 0.683 | 15 | 0.8% a move | |
+**What went wrong.** The test measured each composite's gap by setting its hourly pool price in HYPE against a basket value Montra publishes once a day in dollars, turned into HYPE at that hour's price. Most of the gap it measured was the time and currency mismatch between those two numbers, not a real discount. Half of the measured gaps were over 1.5 points, up to 8.3, and on many days all four swung the same way together. Montra's own live gaps for the four sat between 0.39 and 0.62 points on 24 Dec, within a quarter point of each other.
 
-End values are at basket value, what a holder takes out in kind, starting from 1.
+**The fair test.** Run on pool prices alone, with each day's choice made on the gaps from the day before, the rule ends at 0.925, below holding all four ([addendum three](../replay/PREREG-rotation.md)).
 
-- **Chasing what rose most loses**, because it buys after the rise and pays to do it.
-- **Holding all four pays the least in fees but keeps most of its money where the gap is smallest**, so it collects less of it, and its worst drop was not smaller.
-- **One at a time wins**: the money sits where its HYPE buys the most basket, and moves only when the gap pays for the move.
+| Way to rest, 7 to 24 Dec, pool prices | End value | Worst drop |
+|---|---|---|
+| **All four in equal parts** | **0.95** | **5.8%** |
+| This rule, one at a time, signal a day late | 0.925 | 9.7% |
+| Bedrock alone | 0.90 | 16.7% |
+| Basket whose holdings rose most over 3 days, decided a day before | 0.86 | 14.2% |
+| Basket whose holdings rose most over 7 days, decided a day before | 0.80 | 20.2% |
+| Whichever composite rose most in the last day, every 6 hours | 0.68 | |
 
-The reason for each move is one a holder can check on Montra: the composite's pool price against what its basket holds, both published by Montra.
-
-**What to be careful with.** Montra publishes one basket value a day, so the past gaps are rough: for 24 Dec the test's method read Bedrock 1.6 points below Montra's own live figure. Some past moves may have been made on that noise, which flatters this rule more than the mix. Take 1.23 as a best case, not a forecast. The live bot reads Montra's own premium at the moment it decides.
+So resting money is spread across all four in equal parts (`SPREAD=1`), and this one at a time rule is kept in the code, switched off. The two "holdings rose most" rows test picking a basket by what it holds ([holdings.py](../../replay/rotation/holdings.py), [log](../../replay/rotation/holdings-log.json)); both lost to Bedrock.
 
 ## How it was tested
 
-1. On past prices, 7 to 24 Dec 2026, written down before the run: [PREREG-rotation.md](../replay/PREREG-rotation.md). The first rule tried, "hold whatever rose most", failed and was dropped. This rule passed.
-2. Unit tests: `keeper/test/rotate.test.ts`. The four pool ids are checked against Montra's API.
-3. Read against Montra's live API on 24 Dec 2026 at 08:24 UTC: Bedrock +0.53%, Elon +0.64%, Megacap +0.48%, Compute +0.40%. The rule said: stay in Bedrock, Compute is only 0.13 points cheaper.
+1. On past prices, 7 to 24 Dec 2026, written down before the run: [PREREG-rotation.md](../replay/PREREG-rotation.md). The first rule tried, "hold whatever rose most", failed and was dropped. This rule passed at first, on data that turned out to be flawed.
+2. The gap was then retested fairly, and the rule failed: see the correction above.
+3. Unit tests: `keeper/test/rotate.test.ts`. The four pool ids are checked against Montra's API.
+4. Read against Montra's live API on 24 Dec 2026 at 08:24 UTC: Bedrock +0.53%, Elon +0.64%, Megacap +0.48%, Compute +0.40%. The rule said: stay in Bedrock, Compute is only 0.13 points cheaper.
 
-## Before switching it on
+## If it is ever switched on
 
 Run the fork drill once. It leaves Bedrock and rests in another composite on a local copy of mainnet, using the bot's own planner and sender:
 
@@ -47,4 +45,4 @@ anvil --fork-url https://rpc.montramarkets.xyz --auto-impersonate --port 8546 --
 RPC_URL=http://127.0.0.1:8546 npx tsx keeper/src/drill-rotate.ts COMPUTE
 ```
 
-Then start the bot with `RESERVE=1 ROTATE=1`. It ships switched off.
+It ships switched off, and the fair test above gives no reason to switch it on.

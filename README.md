@@ -68,7 +68,7 @@ Dowser is one vault token, DOWSER. You put in HYPE, and a bot does the part a pe
 
 4. **Sell fast.** At 5x, at half, 30% below the highest price since the buy, or after 6 hours. Each sale opens another composite.
 
-5. **Rest between launches.** While it waits, the vault keeps 40% in Bedrock, Montra's own basket, and 60% in cash for the next buy. The bot tops Bedrock back up by rule. A tested rule can also move that 40% between Montra's four deep composites, to whichever pool is cheapest against its basket ([how](docs/spikes/rotation.md)).
+5. **Rest between launches.** While it waits, the vault keeps 40% in Bedrock, Montra's own basket, and 60% in cash for the next buy. The bot tops Bedrock back up by rule. The bot can also spread that 40% across Montra's four deep composites in equal parts, which held up better than Bedrock alone on past prices ([how](docs/spikes/rotation.md)).
 
 6. **Leave any time.** Take everything out as HYPE in three confirmations, or take the cash and coins themselves. Nobody has to approve it.
 
@@ -123,7 +123,7 @@ Who can do what, and what the contracts enforce, is in [SECURITY.md](SECURITY.md
 | Trading bot | Running day and night on the live vault ([live feed](https://dowser-keeper-production.up.railway.app/state.json)). It checks every launch as it lands and opened Dowser 4 by rule, resting 40% in Bedrock |
 | Buy and sell through the desk | Done on mainnet with a real coin, bought and sold through the desk as a test, each step a new composite |
 | Rest in Bedrock between launches | Live since 24 Dec 2026. The bot opened round 4 by rule: 60% cash, 40% Bedrock ([transaction](https://elysium.kinetiq.xyz/tx/0x4d293edd43b6925bb531879315a7a5bfc0e60d11b01e924331798dea394471c8)) |
-| Rotate between Montra's composites | Built and tested on past prices: one composite at a time, cheapest against its basket, ended at 1.23 on 7 to 24 Dec, against 1.05 for all four at once and 0.90 for Bedrock alone ([why this rule](docs/spikes/rotation.md), [plan and results](docs/replay/PREREG-rotation.md)). Switched off until its fork drill is run |
+| Rest across Montra's composites | All four deep composites in equal parts ended at 0.95 on 7 to 24 Dec at pool prices, worst drop 5.8%, against 0.90 and 16.7% for Bedrock alone. Built behind `SPREAD=1`. Moving between them one at a time ended at 0.925 once tested fairly and stays switched off: an earlier 1.23 was an error in the test's data ([what went wrong](docs/spikes/rotation.md), [plan and results](docs/replay/PREREG-rotation.md)) |
 | Deposit through Montra's zap | Done on mainnet from the site's own code |
 | Full exit | Done on mainnet in one transaction |
 | Take out as HYPE | On the site. Run end to end on a fork of mainnet ([record](docs/spikes/reserve.md)) |

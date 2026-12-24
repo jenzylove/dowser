@@ -382,9 +382,9 @@ export function Rotation({ r, held }: { r: NonNullable<FeedState['rotation']>; h
         ))}
       </ul>
       <p className="small dim">
-        Tested on 7 to 24 Dec against three other ways to rest: one composite at a time ended at 1.23, all four at once at 1.05, Bedrock alone at 0.90, and chasing whichever rose most at 0.68. Past premiums are rough daily figures, so 1.23 is a best case.{' '}
+        Tested on 7 to 24 Dec at pool prices: all four baskets in equal parts ended at 0.95 with a worst drop of 5.8%, Bedrock alone at 0.90 with 16.7%. This one at a time rule ended at 0.925 once its signal was taken a day late: an earlier 1.23 came from comparing a daily dollar value with hourly prices, so it stays switched off.{' '}
         <a href="https://github.com/jenzylove/dowser/blob/main/docs/spikes/rotation.md" target="_blank" rel="noreferrer">
-          How it was chosen
+          Why it stays off
         </a>
       </p>
       {r.lastWhy && (

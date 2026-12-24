@@ -1,0 +1,12 @@
+{
+ "holdings rose most over 3 days": {
+  "end at pool prices": 0.858,
+  "moves": 8,
+  "worst drop": 0.142
+ },
+ "holdings rose most over 7 days": {
+  "end at pool prices": 0.7978,
+  "moves": 4,
+  "worst drop": 0.2022
+ }
+}
