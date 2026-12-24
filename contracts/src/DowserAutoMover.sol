@@ -65,6 +65,6 @@ contract DowserAutoMover is PriceGuard {
         OptIn memory o = optIns[holder];
         if (o.maxDevBps == 0) revert NotOptedIn(holder);
         if (o.maxPerMove != 0 && shares > o.maxPerMove) revert OverCap(shares, o.maxPerMove);
-        return _move(holder, from, shares, minNewShares, swaps, 0, deadline, o.maxDevBps);
+        return _move(holder, from, shares, minNewShares, swaps, 0, deadline, o.maxDevBps, "");
     }
 }

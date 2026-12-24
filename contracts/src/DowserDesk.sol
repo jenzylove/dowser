@@ -86,6 +86,28 @@ contract DowserDesk is IUnlockCallback {
         _refund();
     }
 
+    /// As step, and the vault makes a basket the new round holds through Montra's zap inside the roll.
+    function stepNest(
+        Seed calldata s,
+        uint256 minNewShares,
+        MoverCore.Swap[] calldata swaps,
+        DowserVault.Nest calldata nest,
+        uint256 deadline
+    ) external payable onlyOwner returns (address composite, uint256 newShares) {
+        composite = _open(s);
+        (, newShares) = vault.rollNest(minNewShares, swaps, nest, deadline);
+        _refund();
+    }
+
+    /// Before the vault is set: carries the rounds an earlier desk opened into this lineage, in their order,
+    /// so the fund's history stays one list. Each must be a composite Montra's factory made.
+    function adopt(address[] calldata rounds) external onlyOwner {
+        if (address(vault) != address(0)) revert VaultSet();
+        for (uint256 i; i < rounds.length; ++i) {
+            lineage.append(rounds[i]);
+        }
+    }
+
     /// Rolls into a round already opened.
     function roll(uint256 minNewShares, MoverCore.Swap[] calldata swaps, uint256 deadline)
         external

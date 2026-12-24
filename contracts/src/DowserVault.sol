@@ -2,6 +2,9 @@
 pragma solidity 0.8.26;
 
 import {IPoolManager} from "v4-core/src/interfaces/IPoolManager.sol";
+import {PoolKey} from "v4-core/src/types/PoolKey.sol";
+import {PoolIdLibrary} from "v4-core/src/types/PoolId.sol";
+import {Currency} from "v4-core/src/types/Currency.sol";
 import {FullMath} from "v4-core/src/libraries/FullMath.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
@@ -20,6 +23,16 @@ import {PriceGuard} from "./PriceGuard.sol";
 /// withdraw pro rata at any time outside a roll. No owner, no pause, no fee, no upgrade.
 contract DowserVault is PriceGuard, ERC20Permit {
     using SafeERC20 for IERC20;
+    using PoolIdLibrary for PoolKey;
+
+    /// A basket made inside a roll: Montra's zap buys the parts and mints `buy.shares` of a composite the next
+    /// round holds, straight into the vault, for at most `value` HYPE. `pool` is that composite's own HYPE pool,
+    /// whose recorded average price caps what the mint may cost.
+    struct Nest {
+        ICompositeZap.Buy buy;
+        uint256 value;
+        PoolKey pool;
+    }
 
     /// Virtual shares and assets: the vault prices as if VIRTUAL_SHARES vault shares and 1 share-wei
     /// of the composite always sat in it. A donation then mostly lands on the virtual holder.
@@ -41,6 +54,11 @@ contract DowserVault is PriceGuard, ERC20Permit {
     error NativeRefund();
     error RolledMeanwhile();
     error NoSellLimit(uint256 swapIndex);
+    error BadNest();
+    error NestShort(uint256 got, uint256 wanted);
+    error NestTooDear(uint256 spent, uint256 ceiling);
+
+    event Nested(address indexed composite, uint256 shares, uint256 hypeSpent);
 
     constructor(
         DowserLineage lineage_,
@@ -170,12 +188,58 @@ contract DowserVault is PriceGuard, ERC20Permit {
         external
         returns (address to, uint256 newShares)
     {
+        return _roll(minNewShares, swaps, "", deadline);
+    }
+
+    /// Keeper only. As roll, and between the trades and the mint the vault makes a basket the next round holds
+    /// through Montra's zap, in kind, with HYPE the trades unwrapped. Used when making the basket costs less
+    /// than buying it in its pool.
+    function rollNest(uint256 minNewShares, Swap[] calldata swaps, Nest calldata nest, uint256 deadline)
+        external
+        returns (address to, uint256 newShares)
+    {
+        return _roll(minNewShares, swaps, abi.encode(nest), deadline);
+    }
+
+    function _roll(uint256 minNewShares, Swap[] calldata swaps, bytes memory mid, uint256 deadline)
+        internal
+        returns (address to, uint256 newShares)
+    {
         if (msg.sender != lineage.keeper()) revert NotKeeper();
         address from = current;
         uint256 shares = held();
-        (to, newShares) = _move(address(this), from, shares, minNewShares, swaps, 0, deadline, maxDeviationBps);
+        (to, newShares) = _move(address(this), from, shares, minNewShares, swaps, 0, deadline, maxDeviationBps, mid);
         current = to;
         emit Rolled(from, to, shares, newShares);
+    }
+
+    /// Makes the nested basket. The basket must be one Montra's factory made and the next round holds, it must
+    /// land in the vault, and the HYPE it costs may not pass what its own pool's recorded average says the same
+    /// shares cost, plus the bound. So a mint can never be dearer than the pool by more than a pool buy may be.
+    function _midMove(Ctx memory c, bytes memory mid) internal override {
+        Nest memory n = abi.decode(mid, (Nest));
+        address basket = n.buy.composite;
+        _indexOf(c.newAssets, basket);
+        if (!lineage.factory().isComposite(basket)) revert BadNest();
+        if (n.buy.to != address(this)) revert BadNest();
+        if (Currency.unwrap(n.pool.currency0) != address(0) || Currency.unwrap(n.pool.currency1) != basket) {
+            revert BadNest();
+        }
+        address hook = address(n.pool.hooks);
+        if (hook != address(0) && !_contains(c.hooks, hook)) revert HookNotListed(hook);
+
+        uint256 hadShares = IERC20(basket).balanceOf(address(this));
+        uint256 hadNative = address(this).balance;
+        zap.zapIn{value: n.value}(n.buy);
+        uint256 got = IERC20(basket).balanceOf(address(this)) - hadShares;
+        uint256 spent = hadNative - address(this).balance;
+        if (got < n.buy.shares) revert NestShort(got, n.buy.shares);
+
+        // HYPE is currency0 of the basket's pool, so the shares are currency1
+        uint256 fair = quoteAtTick(recorder.twapTick(n.pool.toId(), window), got, false);
+        uint256 ceiling = FullMath.mulDiv(fair, 10_000 + c.maxDevBps, 10_000);
+        if (spent > ceiling) revert NestTooDear(spent, ceiling);
+        emit Nested(basket, got, spent);
     }
 
     /// A sale of a coin straight into HYPE or WHYPE is checked against the keeper's own least out, not the TWAP:

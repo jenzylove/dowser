@@ -103,7 +103,8 @@ abstract contract MoverCore is IUnlockCallback {
         Swap[] calldata swaps,
         uint256 skipMask,
         uint256 deadline,
-        uint256 maxDevBps
+        uint256 maxDevBps,
+        bytes memory mid
     ) internal returns (address to, uint256 newShares) {
         _lock();
         if (block.timestamp > deadline) revert Expired(deadline);
@@ -111,16 +112,11 @@ abstract contract MoverCore is IUnlockCallback {
         Ctx memory c = _begin(holder, from, minNewShares, maxDevBps);
         to = c.to;
 
-        // 1. pull and redeem in kind
-        _pull(holder, from, shares);
-        IComposite(from).redeem(shares, address(this), skipMask, new uint256[](IComposite(from).assets().length));
+        // 1. pull and redeem in kind, 2. trade the difference
+        uint256 nativeGained = _redeemAndTrade(c, shares, swaps, skipMask);
 
-        // 2. trade the difference
-        uint256 nativeGained;
-        if (swaps.length != 0) {
-            _checkSwaps(c, swaps);
-            nativeGained = abi.decode(poolManager.unlock(abi.encode(c, swaps)), (uint256));
-        }
+        // 2b. whatever the entry point does between the trades and the mint
+        if (mid.length != 0) _midMove(c, mid);
 
         // 3. mint, 4. hand back everything left and prove nothing stays
         newShares = _mintNew(c, minNewShares, nativeGained);
@@ -128,6 +124,20 @@ abstract contract MoverCore is IUnlockCallback {
 
         emit Moved(holder, from, to, shares, newShares);
         _unlock();
+    }
+
+    function _redeemAndTrade(Ctx memory c, uint256 shares, Swap[] calldata swaps, uint256 skipMask)
+        internal
+        returns (uint256 nativeGained)
+    {
+        _pull(c.holder, c.from, shares);
+        IComposite(c.from).redeem(
+            shares, address(this), skipMask, new uint256[](IComposite(c.from).assets().length)
+        );
+        if (swaps.length != 0) {
+            _checkSwaps(c, swaps);
+            nativeGained = abi.decode(poolManager.unlock(abi.encode(c, swaps)), (uint256));
+        }
     }
 
     function _begin(address holder, address from, uint256 minNewShares, uint256 maxDevBps)
@@ -322,6 +332,9 @@ abstract contract MoverCore is IUnlockCallback {
     function _isCashOut(Swap memory, uint256) internal view virtual returns (bool) {
         return false;
     }
+
+    /// Called between the trades and the mint when the entry point passes data. Nothing here.
+    function _midMove(Ctx memory c, bytes memory mid) internal virtual {}
 
     /// Called after the mint, before the sweep. No check here.
     function _afterMint(Ctx memory c, uint256[] memory need, uint256 nativeGained) internal view virtual {}
