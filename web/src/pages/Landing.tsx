@@ -117,6 +117,8 @@ function How() {
   const st = s.status === 'ok' ? s.data : undefined;
   const r = st?.rule || RULE;
   const checks = c.status === 'ok' ? c.data.slice(0, 3) : [];
+  const rr = useRounds();
+  const boughtSet = new Set((rr.status === 'ok' ? rr.data : []).filter((x) => x.kind === 'buy').map((x) => x.token.toLowerCase()));
   const [box, on] = useSpine();
   return (
     <section className="sec sec-tint" id="how">
@@ -147,7 +149,7 @@ function How() {
                 checks.map((x) => (
                   <p key={x.token + x.at} className={x.pass ? 'ok' : ''}>
                     <b>{x.symbol}</b>
-                    <span>{whyWords(x, r.buyers, r.maxPx, st?.mode)}</span>
+                    <span>{whyWords(x, r.buyers, r.maxPx, boughtSet.has(x.token.toLowerCase()))}</span>
                   </p>
                 ))
               ) : (

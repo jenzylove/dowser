@@ -5,6 +5,7 @@ import { useChecks, useFeedState, useNow, useRounds } from '../lib/data';
 import { ago, bar, clock, gain, hype, mult, num, tokenUrl, txUrl } from '../lib/format';
 import { RULE } from '../lib/rule';
 
+const day = (t: number) => new Date(t).toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const reasonWord: Record<string, string> = { target: 'hit the target', floor: 'hit the floor', trail: 'fell from its peak', time: 'six hours up' };
 const kindWord: Record<string, string> = { buy: 'Bought', sell: 'Sold', 'trial buy': 'Trial buy', 'trial sell': 'Trial sale' };
 
@@ -121,9 +122,9 @@ export default function Moves() {
                   <span className={`ck-px ${x.px === null ? 'dim' : pOk ? '' : 'down'}`}>{x.px === null ? 'none' : mult(x.px)}</span>
                   <span className="ck-res">
                     <span className={`pill ${x.pass ? 'pill-pass' : ''}`}>{x.pass ? 'Passed' : 'Skipped'}</span>
-                    {whyWords(x, rule.buyers, rule.maxPx, st?.mode).replace(/^Passed\. /, '').replace(/^Passed while/, 'While')}
+                    {whyWords(x, rule.buyers, rule.maxPx, rounds.some((b) => b.kind === 'buy' && b.token.toLowerCase() === x.token.toLowerCase())).replace(/^Passed( the check)?\.\s?/, '')}
                   </span>
-                  <span className="ck-time dim">{clock(x.at)}</span>
+                  <span className="ck-time dim">{day(x.at)} {clock(x.at)}</span>
                 </div>
               );
             })}

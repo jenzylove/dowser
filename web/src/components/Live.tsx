@@ -8,8 +8,9 @@ export const modeLine = (s: FeedState) =>
   s.mode === 'live' ? 'Dowser is trading the vault right now.' : 'Dowser is checking every launch.';
 
 /** Why a check passed or failed, in words. */
-export function whyWords(c: FeedCheck, buyersBar = 50, pxBar = 1.5, mode: 'live' | 'watch' = 'live'): string {
-  if (c.pass) return mode === 'live' ? 'Passed. Bought.' : 'Passed while trading was paused, so nothing was bought.';
+export function whyWords(c: FeedCheck, buyersBar = 50, pxBar = 1.5, bought = false): string {
+  // "Bought" is said only when a buy for this coin is on the trade list.
+  if (c.pass) return bought ? 'Passed. Bought.' : 'Passed the check.';
   const w = c.why.toLowerCase();
   if (w.includes('no trade')) return 'No trades by two minutes.';
   if (w.includes('buyer')) return `${c.buyers} buyers, needs ${buyersBar}.`;
