@@ -62,6 +62,23 @@ export function launchKey(token: Address): PoolKey {
   return { currency0: NATIVE, currency1: token, fee: DYNAMIC_FEE, tickSpacing: 200, hooks: LAUNCH_HOOK };
 }
 
+/**
+ * Where money rests between launches: Bedrock, Montra's own basket, bought in its HYPE pool.
+ * Holding it makes every round a composite of a composite.
+ */
+export const BEDROCK = "0x78688be7F30A2c57614eA3ac62ad48bCc8C69806" as Address;
+export const RESERVE = {
+  asset: BEDROCK,
+  symbol: "BEDROCK",
+  name: "Bedrock",
+  key: { currency0: NATIVE, currency1: BEDROCK, fee: 3000, tickSpacing: 60, hooks: NATIVE } as PoolKey,
+};
+/** The share of resting money (cash plus reserve) the reserve is topped up to. */
+export const REST_BPS = 4000n;
+export const isReserve = (a: string) => a.toLowerCase() === BEDROCK.toLowerCase();
+/** The pool an asset trades in: the reserve's own pool, else the coin's launch pool. */
+export const keyFor = (asset: Address): PoolKey => (isReserve(asset) ? RESERVE.key : launchKey(asset));
+
 export function poolId(k: PoolKey): `0x${string}` {
   return keccak256(
     encodeAbiParameters(
@@ -157,6 +174,45 @@ export function planBuy(args: {
   const swaps: Swap[] = [
     { tokenIn: WHYPE, tokenOut: NATIVE, path: [], exactOut: false, amount: spend, limit: 0n },
     { tokenIn: NATIVE, tokenOut: token, path: [c.key], exactOut: true, amount: tokensOut, limit: spend },
+  ];
+  return { seed, seedValue, swaps, minNewShares: (K * E18 * 999n) / 1000n, spend, tokensOut };
+}
+
+/**
+ * Rest: top the reserve up to `targetBps` of the resting money (cash plus reserve at spot). The vault unwraps
+ * the difference and buys an exact amount of the reserve, `marginBps` under what spot says it buys. Coins held
+ * are carried whole. Throws when the reserve is already at its share.
+ */
+export function planRest(args: {
+  round: number;
+  holdings: Holding[];
+  coins: Map<string, Coin>;
+  targetBps?: bigint;
+  marginBps?: number;
+}): Step & { spend: bigint; tokensOut: bigint } {
+  const { round, holdings, coins } = args;
+  const target = args.targetBps ?? REST_BPS;
+  const margin = BigInt(args.marginBps ?? 150);
+  const c = coins.get(lc(RESERVE.asset));
+  if (!c) throw new Error("no pool for the reserve");
+  const cash = cashOf(holdings);
+  const held = holdings.find((h) => isReserve(h.asset))?.amount ?? 0n;
+  const heldValue = hypeForTokens(c, held);
+  const want = ((cash + heldValue) * target) / 10_000n;
+  if (want <= heldValue) throw new Error("the reserve is at its share");
+  const spend = want - heldValue;
+  if (spend >= cash) throw new Error("not enough cash");
+  const tokensOut = (tokensForHype(c, spend) * (10_000n - margin)) / 10_000n;
+  if (tokensOut === 0n) throw new Error("top up too small");
+
+  const needs: Holding[] = holdings.map((h) =>
+    lc(h.asset) === lc(WHYPE) ? { asset: WHYPE, amount: cash - spend } : isReserve(h.asset) ? { asset: h.asset, amount: held + tokensOut } : h,
+  );
+  if (!needs.some((h) => isReserve(h.asset))) needs.push({ asset: RESERVE.asset, amount: tokensOut });
+  const { seed, seedValue } = seedOf(round, needs, coins);
+  const swaps: Swap[] = [
+    { tokenIn: WHYPE, tokenOut: NATIVE, path: [], exactOut: false, amount: spend, limit: 0n },
+    { tokenIn: NATIVE, tokenOut: RESERVE.asset, path: [c.key], exactOut: true, amount: tokensOut, limit: spend },
   ];
   return { seed, seedValue, swaps, minNewShares: (K * E18 * 999n) / 1000n, spend, tokensOut };
 }

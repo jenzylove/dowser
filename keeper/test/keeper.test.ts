@@ -3,9 +3,13 @@ import { getAddress, type Address } from "viem";
 import { checkEntry, checkExit, RULE, type Trade } from "../src/rule.ts";
 import {
   K,
+  hypeForTokens,
+  keyFor,
   launchKey,
   planBuy,
+  planRest,
   planSell,
+  RESERVE,
   poolId,
   priceOf,
   tokensForHype,
@@ -131,5 +135,58 @@ describe("plan", () => {
       coins,
     });
     expect(s.seed.assets).toEqual([WHYPE]);
+  });
+
+  // Bedrock at 7 shares per HYPE, in its own 0.3% pool
+  const bedrock = (perHype = 7n): Coin => ({ key: RESERVE.key, sqrtPriceX96: sqrt(perHype << 192n) });
+
+  it("the reserve trades in its own pool, coins in their launch pool", () => {
+    expect(keyFor(RESERVE.asset)).toEqual(RESERVE.key);
+    expect(keyFor(RESERVE.asset).fee).toBe(3000);
+    expect(keyFor(COIN)).toEqual(launchKey(COIN));
+  });
+
+  it("rest: 40% of resting cash into the reserve, exact out under spot", () => {
+    const b = bedrock();
+    const coins = new Map([[RESERVE.asset.toLowerCase(), b]]);
+    const s = planRest({ round: 4, holdings: [{ asset: WHYPE, amount: 10n * E18 }], coins });
+    expect(s.spend).toBe(4n * E18);
+    expect(s.tokensOut).toBe((tokensForHype(b, 4n * E18) * 9850n) / 10_000n);
+    expect(s.seed.symbol).toBe("DWSR4");
+    expect(s.seed.assets.map((a) => a.toLowerCase()).sort()).toEqual([RESERVE.asset.toLowerCase(), WHYPE.toLowerCase()].sort());
+    const i = s.seed.assets.indexOf(WHYPE);
+    expect(s.seed.units[i]).toBe((6n * E18) / K);
+    expect(s.seed.units[1 - i]).toBe(s.tokensOut / K);
+    expect(s.seed.paths[1 - i]).toEqual([RESERVE.key]);
+    expect(s.swaps[0]).toMatchObject({ tokenIn: WHYPE, amount: 4n * E18, exactOut: false });
+    expect(s.swaps[1]).toMatchObject({ tokenOut: RESERVE.asset, path: [RESERVE.key], exactOut: true, amount: s.tokensOut, limit: 4n * E18 });
+  });
+
+  it("rest: tops up only the gap, and refuses when the reserve is at its share", () => {
+    const b = bedrock();
+    const coins = new Map([[RESERVE.asset.toLowerCase(), b]]);
+    const held = tokensForHype(b, 2n * E18); // worth 2 HYPE beside 8 HYPE of cash
+    const s = planRest({ round: 5, holdings: [{ asset: WHYPE, amount: 8n * E18 }, { asset: RESERVE.asset, amount: held }], coins });
+    const worth = hypeForTokens(b, held);
+    expect(s.spend).toBe(((8n * E18 + worth) * 4000n) / 10_000n - worth);
+    const r = s.seed.assets.findIndex((a) => a === RESERVE.asset);
+    expect(s.seed.units[r]).toBe((held + s.tokensOut) / K);
+    const full = tokensForHype(b, 4n * E18);
+    expect(() => planRest({ round: 6, holdings: [{ asset: WHYPE, amount: 6n * E18 }, { asset: RESERVE.asset, amount: full }], coins })).toThrow("at its share");
+  });
+
+  it("a launch buy carries the reserve whole and spends cash only", () => {
+    const b = bedrock();
+    const held = tokensForHype(b, 4n * E18);
+    const coins = new Map([
+      [RESERVE.asset.toLowerCase(), b],
+      [COIN.toLowerCase(), coin(COIN)],
+    ]);
+    const s = planBuy({ round: 5, holdings: [{ asset: WHYPE, amount: 6n * E18 }, { asset: RESERVE.asset, amount: held }], token: COIN, coins, openPositions: 0 });
+    expect(s.spend).toBe((6n * E18 * 98n) / 100n / 5n);
+    const r = s.seed.assets.findIndex((a) => a === RESERVE.asset);
+    expect(s.seed.units[r]).toBe(held / K);
+    expect(s.seed.paths[r]).toEqual([RESERVE.key]);
+    expect(s.swaps.every((x) => x.tokenIn !== RESERVE.asset && x.tokenOut !== RESERVE.asset)).toBe(true);
   });
 });
