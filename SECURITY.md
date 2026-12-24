@@ -38,7 +38,7 @@ Addresses and transactions are in [docs/DEPLOYMENTS.md](docs/DEPLOYMENTS.md).
 
 ## Known limits
 
-Only launches quoted in HYPE with Montra's standard launch pool are traded. Up to five coins at once. The contracts have had an internal review, not an outside audit. Meme coins can go to zero.
+Only launches quoted in HYPE with Montra's standard launch pool are traded. Up to five coins at once. Between launches 40% of the resting vault is held in Bedrock, Montra's own basket, so that part follows Bedrock's price; the bot buys it only after recording its pool price on chain, and the same price check as a launch buy applies. The contracts have had an internal review, not an outside audit. Meme coins can go to zero.
 
 ## Reporting a problem
 

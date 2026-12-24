@@ -41,3 +41,15 @@ Vault funding, 23 Dec 2026: 1.32 HYPE bridged from HyperEVM through the same inb
 through the site's own deposit path, transaction `0x2d2c35533247f4108aca2424be4ea8c657e4b5d527063920f78dff2c3eca7682`.
 
 Live trading, 24 Dec 2026: the bot was switched from watch mode to trading the vault. New composites are named Dowser, with tickers DWSR4 onward.
+
+Rest lane, 24 Dec 2026 07:18 UTC: the bot was started with `RESERVE=1`. It recorded the Bedrock pool for 75 s, then opened round 4 and rolled the vault into it in one transaction.
+
+| What | Value |
+|---|---|
+| Composite, round 4 (Dowser, DWSR4) | `0x160505eDFe52ca956190Ab853b85A1bb8F96dDa3` |
+| Holds | 60.32% WHYPE, 39.68% BEDROCK (`0x78688be7F30A2c57614eA3ac62ad48bCc8C69806`) |
+| Rest transaction | `0x4d293edd43b6925bb531879315a7a5bfc0e60d11b01e924331798dea394471c8` |
+| Moved | 0.4579 HYPE into 3.141 Bedrock |
+| Vault value before and after | 1.1562 and 1.1558 HYPE |
+
+The drill that proved this path on a fork first is in [spikes/reserve.md](spikes/reserve.md).

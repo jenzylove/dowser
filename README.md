@@ -45,16 +45,18 @@ Dowser is one vault token, DOWSER. You put in HYPE, and a bot does the part a pe
 
 2. **Check at two minutes.** Have at least 50 different people bought it, and is the price still under 1.5x the launch price? Two yes answers mean buy. Dowser buys before the run, never after it.
 
-3. **Buy into a new composite.** One equal slot of the vault's cash, up to five coins at once. The vault moves into a brand new Montra composite that holds its cash plus every coin it owns, in one transaction.
+3. **Buy into a new composite.** One equal slot of the vault's cash, up to five coins at once. The vault moves into a brand new Montra composite that holds its cash, its Bedrock and every coin it owns, in one transaction.
 
 4. **Sell fast.** At 5x, at half, 30% below the highest price since the buy, or after 6 hours. Each sale opens another composite.
 
-5. **Leave any time.** Take everything out as HYPE in three confirmations, or take the cash and coins themselves. Nobody has to approve it.
+5. **Rest between launches.** While it waits, the vault keeps 40% in Bedrock, Montra's own basket, and 60% in cash for the next buy. The bot tops Bedrock back up by rule.
+
+6. **Leave any time.** Take everything out as HYPE in three confirmations, or take the cash and coins themselves. Nobody has to approve it.
 
 ```
 launch ──▶ two minutes: 50 buyers and under 1.5x? ──▶ buy: new composite, vault moves in
                                                           │
-          cash, ready for the next one ◀── sell: new composite ◀── 5x / 0.5x / 30% off the high / 6 h
+  cash and Bedrock, ready for the next one ◀── sell: new composite ◀── 5x / 0.5x / 30% off the high / 6 h
 ```
 
 <img src="docs/media/check.png" alt="The check card: Dowser replays a coin's first two minutes and says whether it would have bought" width="100%" />
@@ -66,6 +68,8 @@ A Montra composite is a fixed basket. Dowser makes one that moves.
 The vault never keeps a loose list of coins. It holds exactly one composite at a time, made by Montra's own factory. When Dowser buys or sells, the desk creates the next composite, moves the whole vault into it and records it in an on chain lineage, all in one transaction.
 
 - Every state the vault has ever been in is a real composite you can open on Montra, hold or redeem on its own.
+
+- Bedrock is itself a Montra composite, so the composite the vault holds is a basket of baskets, and it changes itself by rule. The one it holds today is [Dowser 4](https://composites.montramarkets.xyz/c/0x160505edfe52ca956190ab853b85a1bb8f96dda3): 60% cash, 40% Bedrock, opened by the bot on 24 Dec 2026.
 
 - Deposits go through Montra's zap, so HYPE becomes composite shares and then DOWSER in one step.
 
@@ -111,10 +115,12 @@ Who can do what, and what the contracts enforce, is in [SECURITY.md](SECURITY.md
 | Vault, desk, lineage, price recorder | Live on Elysium mainnet ([addresses](docs/DEPLOYMENTS.md)) |
 | Trading bot | Running day and night, trading the vault ([live feed](https://dowser-keeper-production.up.railway.app/state.json)) |
 | Buy and sell through the desk | Done on mainnet, each one a new composite |
+| Rest in Bedrock between launches | Live since 24 Dec 2026. The bot opened round 4 by rule: 60% cash, 40% Bedrock ([transaction](https://elysium.kinetiq.xyz/tx/0x4d293edd43b6925bb531879315a7a5bfc0e60d11b01e924331798dea394471c8)) |
 | Deposit through Montra's zap | Done on mainnet from the site's own code |
 | Full exit | Done on mainnet in one transaction |
+| Take out as HYPE | On the site. Run end to end on a fork of mainnet ([record](docs/spikes/reserve.md)) |
 | Coin checker | Runs in your browser on Montra's public API |
-| Tests | 69 on the contracts, 104 on the bot and the research code |
+| Tests | 69 on the contracts, 109 on the bot and the research code |
 
 ## Try it in five minutes
 
