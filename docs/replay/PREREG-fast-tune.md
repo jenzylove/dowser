@@ -253,3 +253,21 @@ candle both ways round and run again (`replay/fast/crosscheck-log.txt`). Result:
 23 outside (21 on the cheap side, the widest by 5.9%), none without a candle; the one trade
 that had no candle in the first run now has one and matches. Dead launches unchanged, 51 of 51. For the three
 weeks the site and the README show: 277 trades, 255 inside, 50 of 50 dead launches confirmed.
+
+## Addendum six, written Dec 24 2026 before it is run: what happens above the price cap
+
+The owner asks whether the 1.5x price cap is too low, because the launches the live keeper refused on price
+(2.15x, 2.38x) kept rising after the check.
+
+**What runs.** `python -I replay/fast/bands.py`, fast keeper fill, exits untouched, dead launches booked at 0.98x.
+
+1. **Bands.** Every launch with 50 or more buyers at the check, split by its price at the check: up to 1.5x,
+   1.5x to 2x, 2x to 3x, 3x to 5x, above 5x. Per band and week: trades, mean, share that won, share that reached
+   2x from the buy, and the highest point reached in six hours. The same split for 80 or more buyers, to see
+   whether a bigger crowd makes a higher price safe.
+2. **The six live checks.** Each launch the live keeper checked since Dec 22 is pulled in full from Montra's API
+   and run through the same exit rule from the check onward, whether it passed or not.
+
+This is a description of data already seen, not a test. Any change to the live rule still has to meet the four
+conditions of addendum four; a rule that buys a band above 1.5x only for big crowds counts as a setting and is
+scored the same way. The table is published either way.
