@@ -97,3 +97,25 @@ Date: 24 Dec 2026, about 12:00 UTC, before this run.
 - All four in equal parts is built as the way to rest only if it ends above Bedrock alone at pool prices and its worst drop is smaller. Otherwise resting stays in Bedrock.
 
 Results are published here whichever way they fall.
+
+## Result of addendum three (run 24 Dec 2026, about 12:10 UTC)
+
+Data pulled again from Montra at 12:00 UTC, a few hours after the first runs. Code: [check.py](../../replay/rotation/check.py). Log: [check-log.json](../../replay/rotation/check-log.json).
+
+| Way to rest, at pool prices, 7 to 24 Dec | End value | Moves | Worst drop |
+|---|---|---|---|
+| One composite, today's gaps (the rule as first run, on the new pull) | 1.187 | 10 | 4.4% |
+| One composite, the same gaps a day late | 0.925 | 10 | 9.7% |
+| All four in equal parts, never moved | 0.952 | 0 | 5.8% |
+| All four in equal parts, entered from Bedrock and kept equal | 0.946 | 0 resets | 5.8% |
+| Bedrock alone | 0.898 | 0 | 16.7% |
+
+Each alone ended at: Bedrock 0.898, Megacap 0.921, Elon 0.973, Compute 1.016.
+
+**Check one: failed.** A day late, the one composite rule ends at 0.925, below all four in equal parts (0.952). Its whole gain needs the gap and the trade to sit in the same hour of the same day's data. The same rule on data pulled a few hours later ended at 1.187 with 10 moves, not 1.230 with 12.
+
+**Check two.** 36 of 72 measured gaps are more than 1.5 points from zero, the largest 8.3 points. On many days all four gaps swing the same way together (7 Dec: all four between 2 and 8 points above; 18 Dec: all four between 3.5 and 8.3 points below), which is what a mismatch between the daily dollar value and the hourly HYPE price looks like, not four separate pools mispriced at once. Montra's own live gaps for the four on 24 Dec sat between 0.39 and 0.62 points above, within a quarter point of each other.
+
+**What this decides.** The 1.230 was made by the data. It is not something the live bot can earn: the live bot reads Montra's own gap, where the four sit a fraction of a point apart, so a one point band would almost never move. The one composite rotation stays switched off.
+
+**All four in equal parts passes both marks.** It ended above Bedrock alone at pool prices (0.946 after paying to enter, against 0.898) and its worst drop was about a third of Bedrock's (5.8% against 16.7%). It never drifted 5 points from equal, so it paid only its entry. This needs no signal: it is four baskets where there was one. It is built as the way to rest.

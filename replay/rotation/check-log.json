@@ -1,0 +1,49 @@
+{
+ "data": {
+  "days": 18,
+  "first": 1796637600000,
+  "last": 1798095600000
+ },
+ "one composite, as first run (at basket value / at pool prices)": [
+  1.1872,
+  1.1873
+ ],
+ "check one: one composite, today's gaps": {
+  "end at pool prices": 1.1873,
+  "moves": 10,
+  "worst drop": 0.0444
+ },
+ "check one: one composite, gaps a day late": {
+  "end at pool prices": 0.925,
+  "moves": 10,
+  "worst drop": 0.097
+ },
+ "check two: measured gaps over 1.5 points": {
+  "count": 36,
+  "of": 72,
+  "share": 0.5,
+  "largest": 8.31
+ },
+ "check three, pool prices only": {
+  "Bedrock alone": {
+   "end": 0.8984,
+   "worst drop": 0.1669
+  },
+  "all four equal, never moved": {
+   "end": 0.9521,
+   "worst drop": 0.0577
+  },
+  "each alone, end": {
+   "Bedrock": 0.8984,
+   "Elon": 0.9729,
+   "Megacap": 0.9213,
+   "Compute": 1.016
+  }
+ },
+ "check four: all four, kept equal": {
+  "end at pool prices": 0.9464,
+  "resets": 0,
+  "cost paid": 0.006,
+  "worst drop": 0.0577
+ }
+}
