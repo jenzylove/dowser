@@ -72,3 +72,7 @@ Date: 24 Dec 2026, before this run.
 **Measures.** End value at basket value and at pool prices, number of rebalances, cost paid, and the worst drop from a high on the daily path at basket value.
 
 **What gets built.** The mix is built (switched off) only if it ends at or above the one-composite rule at basket value, or within 2 points of it with a smaller worst drop. Otherwise it is not built, and the result is published here either way.
+
+## Result of addendum two (run 24 Dec 2026)
+
+**Not built.** Over 7 to 24 Dec, holding all four weighted 40/30/20/10 by premium ended at 1.048 at basket value (1.041 at pool prices), with 11 rebalances, 3.4% of value paid in costs and a worst drop of 8.2%. The one-composite rule ended at 1.230 with 12 moves, 10.7% paid in costs and a worst drop of 7.6%. Holding all four in equal parts ended at 0.964 (worst drop 8.9%), and Bedrock alone at 0.904 (worst drop 17.8%). The mix pays less in fees, but it keeps most of its money in composites that are not the cheapest, so it collects less of the gap, and its worst drop was not smaller. The daily history is rough, as said above, which flatters the one-composite rule more than the mix. Log: [mix-log.json](../../replay/rotation/mix-log.json).

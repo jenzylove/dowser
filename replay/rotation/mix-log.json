@@ -1,0 +1,23 @@
+{
+ "one composite": {
+  "end at basket value": 1.2299,
+  "moves": 12,
+  "cost paid": 0.1069,
+  "worst drop": 0.0759
+ },
+ "all four, weighted": {
+  "end at basket value": 1.0482,
+  "end at pool prices": 1.0406,
+  "rebalances": 11,
+  "cost paid": 0.0341,
+  "worst drop": 0.0815
+ },
+ "all four, equal, never moved": {
+  "end at basket value": 0.964,
+  "worst drop": 0.0892
+ },
+ "hold Bedrock": {
+  "end at basket value": 0.9042,
+  "worst drop": 0.1775
+ }
+}
