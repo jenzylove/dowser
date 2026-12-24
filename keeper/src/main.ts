@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { formatEther, getAddress, type Address, type Hex } from "viem";
 import { coinOf, isCash, poke, pub, sendStep, spots, vaultHoldings, waitTx, wallet, LIVE, roundCount, type Wallet } from "./chain.ts";
 import { composites, launchedAt, newLaunches, tradesUntil, type Launch } from "./montra.ts";
-import { hypeForTokens, isReserve, keyFor, launchKey, planBuy, planRest, planSell, poolId, priceOf, RESERVE, RESERVES, reserveOf, REST_BPS, WHYPE, type Coin, type Holding, type PoolKey, type Reserve } from "./plan.ts";
+import { hypeForTokens, isReserve, keyFor, launchKey, planBuy, planRest, planSell, planSpread, spreadDue, poolId, priceOf, RESERVE, RESERVES, reserveOf, REST_BPS, WHYPE, type Coin, type Holding, type PoolKey, type Reserve } from "./plan.ts";
 import { candidates, decide, ROTATE, type Candidate } from "./rotate.ts";
 import { checkEntry, checkExit, RULE, type ExitReason, type Position } from "./rule.ts";
 import { serve, type FeedCheck, type FeedRound, type FeedRotation, type FeedState } from "./feed.ts";
@@ -32,7 +32,10 @@ const REST_LOW = 3500n; // top the reserve up once it is under this share of res
 const REST_WARM = 75_000; // record the reserve's pool this long before buying it
 const REST_LOOK = 10 * 60_000; // how often a full reserve is looked at again
 // Resting money moves between Montra's own composites by the tested rule (ROTATE=1, needs RESERVE=1). Off by default.
-const ROT = REST && process.env.ROTATE === "1";
+// Resting money spread across all of Montra's deep composites in equal parts (SPREAD=1, needs RESERVE=1). Tested in
+// docs/replay/PREREG-rotation.md, addendum three. With it on, the one composite rotation is off.
+const SPREAD = REST && process.env.SPREAD === "1";
+const ROT = REST && !SPREAD && process.env.ROTATE === "1";
 
 interface Held extends Position {
   symbol: string;
@@ -135,7 +138,7 @@ let lastPoke = 0;
 async function pokeAll() {
   const ids = [...watching.values()].filter((x) => x.stage === "recording" || x.stage === "queued").map((x) => x.id);
   // the reserve's pool is recorded while it warms up, and alongside any launch being recorded
-  if (REST && (restWarm || ids.length)) ids.push(restId());
+  if (REST && (restWarm || ids.length)) ids.push(...(SPREAD ? RESERVES.map((r) => poolId(r.key)) : [restId()]));
   if (ids.length === 0 || Date.now() - lastPoke < POKE_EVERY) return;
   lastPoke = Date.now();
   if (DRY) return;
@@ -228,6 +231,24 @@ async function runJob(j: Job) {
     state.rounds.unshift({ round, at: Date.now(), kind: "sell", token: j.token, symbol: p.symbol, hype: got, mult, reason: j.reason, tx: hash });
     save();
     return;
+  }
+
+  if (j.kind === "rest" && SPREAD) {
+    // every basket to an equal share, in one step: one new composite that holds them all
+    const coins = await coinsFor(v.holdings);
+    for (const r of RESERVES) if (!coins.has(lc(r.asset))) coins.set(lc(r.asset), await coinOf(r.key, poolId(r.key)));
+    const why = spreadDue(v.holdings, coins) ?? undefined;
+    const plan = planSpread({ round, holdings: v.holdings, coins, idle: v.native });
+    if (DRY) return log("would rest", { buys: plan.buys.map((b) => b.symbol), sells: plan.sells.map((x) => x.symbol) });
+    const { hash } = await sendStep(w!, plan);
+    await waitTx(hash);
+    const parts = [
+      ...plan.sells.map((x) => ({ symbol: x.symbol, side: "sold" as const, hype: Number(formatEther(x.leastOut)) })),
+      ...plan.buys.map((b) => ({ symbol: b.symbol, side: "bought" as const, hype: Number(formatEther(b.spend)) })),
+    ];
+    state.rounds.unshift({ round, at: Date.now(), kind: "rest", token: "", symbol: "SPREAD", hype: Number(formatEther(plan.spend)), reason: why, parts, tx: hash });
+    save();
+    return log("rest", { into: RESERVES.map((r) => r.symbol), parts, why, round, tx: hash });
   }
 
   if (j.kind === "rest") {
@@ -335,6 +356,18 @@ async function rest() {
   }
   const now = Date.now();
   if (now < restNext) return;
+  if (!restWarm && SPREAD) {
+    const v = await vaultHoldings();
+    const coins = new Map<string, Coin>();
+    for (const r of RESERVES) coins.set(lc(r.asset), await coinOf(r.key, poolId(r.key)));
+    const why = v.shares === 0n ? null : spreadDue(v.holdings, coins);
+    if (!why) {
+      restNext = now + REST_LOOK;
+      return;
+    }
+    restWarm = now;
+    return log("rest warm up", { into: RESERVES.map((r) => r.symbol), why });
+  }
   if (!restWarm) {
     const v = await vaultHoldings();
     const cash = v.holdings.find((h) => isCash(h.asset))?.amount ?? 0n;
@@ -355,7 +388,7 @@ async function rest() {
   }
   if (now - restWarm >= REST_WARM) {
     restNext = now + REST_LOOK / 2;
-    queue.push({ kind: "rest", token: lc(target().asset) });
+    queue.push({ kind: "rest", token: SPREAD ? "spread" : lc(target().asset) });
     // recording goes on until the step lands
     setTimeout(() => (restWarm = 0), 30_000);
   }
@@ -474,15 +507,19 @@ async function buildFeed() {
   });
   const cash = Number(formatEther(v.holdings.find((h) => isCash(h.asset))?.amount ?? 0n));
   const idle = Number(formatEther(v.native));
-  const rh = v.holdings.find((h) => isReserve(h.asset) && h.amount > 0n);
-  let reserve: FeedState["reserve"];
-  if (rh) {
-    const R = reserveOf(rh.asset)!;
+  // every basket the vault rests in, at its pool price; the first is kept under `reserve` for older readers
+  const reserves: NonNullable<FeedState["reserves"]> = [];
+  for (const h of v.holdings) {
+    const R = reserveOf(h.asset);
+    if (!R || h.amount === 0n) continue;
     const [sp] = await spots([poolId(R.key)]);
     const price = sp ? priceOf({ key: R.key, sqrtPriceX96: sp }) : 0;
-    const tokens = Number(formatEther(rh.amount));
-    reserve = { token: lc(R.asset), symbol: R.symbol, name: R.name, tokens, price, valueHype: tokens * price };
+    const tokens = Number(formatEther(h.amount));
+    reserves.push({ token: lc(R.asset), symbol: R.symbol, name: R.name, tokens, price, valueHype: tokens * price });
   }
+  reserves.sort((a, b) => RESERVES.findIndex((r) => lc(r.asset) === a.token) - RESERVES.findIndex((r) => lc(r.asset) === b.token));
+  const reserve: FeedState["reserve"] = reserves[0];
+  const restValue = reserves.reduce((a, r) => a + r.valueHype, 0);
   feed = {
     generatedAt: now,
     mode: DRY ? "watch" : "live",
@@ -491,8 +528,9 @@ async function buildFeed() {
     contracts: { vault: LIVE.vault, desk: LIVE.desk, lineage: LIVE.lineage, recorder: LIVE.recorder },
     round: await roundCount(),
     composite: v.round,
-    vault: { supply: formatEther(v.supply), navHype: cash + idle + (reserve?.valueHype ?? 0) + positions.reduce((a, p) => a + p.valueHype, 0), cashHype: cash, idleHype: idle },
+    vault: { supply: formatEther(v.supply), navHype: cash + idle + restValue + positions.reduce((a, p) => a + p.valueHype, 0), cashHype: cash, idleHype: idle },
     reserve,
+    reserves: reserves.length ? reserves : undefined,
     rotation: rotationFeed(),
     positions,
     recording: [...watching.values()]
@@ -507,7 +545,7 @@ serve(Number(process.env.PORT || 8787), (name) =>
   name === "state" ? feed : name === "rounds" ? state.rounds : name === "checks" ? state.checks : undefined,
 );
 
-log("start", { dry: DRY, reserve: REST ? target().symbol : "off", rotation: ROT ? RESERVES.map((r) => r.symbol) : "off", vault: LIVE.vault, rule: RULE, positions: Object.keys(state.positions).length });
+log("start", { dry: DRY, reserve: REST ? (SPREAD ? RESERVES.map((r) => r.symbol) : target().symbol) : "off", rotation: ROT ? RESERVES.map((r) => r.symbol) : "off", vault: LIVE.vault, rule: RULE, positions: Object.keys(state.positions).length });
 every(3000, async function discoverLoop() { await discover(); });
 every(1000, async function tickLoop() { await tick(); });
 every(1000, async function exitLoop() { await exits(); });

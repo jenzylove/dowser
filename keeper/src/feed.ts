@@ -36,6 +36,8 @@ export interface FeedState {
   vault: { supply: string; navHype: number; cashHype: number; idleHype: number };
   /** The Montra basket resting money sits in, valued at its pool price. Absent while the vault holds none. */
   reserve?: { token: string; symbol: string; name: string; tokens: number; price: number; valueHype: number };
+  /** Every Montra basket the vault rests in, each valued at its pool price. One entry unless the spread is on. */
+  reserves?: { token: string; symbol: string; name: string; tokens: number; price: number; valueHype: number }[];
   /** Rotation of resting money between Montra's own composites. Absent while it is off. */
   rotation?: FeedRotation;
   positions: FeedPosition[];
@@ -62,6 +64,8 @@ export interface FeedRound {
   hype: number; // spent on a buy, raised on a sell
   mult?: number; // sell only: raised / spent
   reason?: string; // sell: target, floor, trail, time; rest and leave: why the vault moved, in words
+  /** rest across several baskets: what was bought and sold in the one step */
+  parts?: { symbol: string; side: "bought" | "sold"; hype: number }[];
   tx: string;
 }
 
