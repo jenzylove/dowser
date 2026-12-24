@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import HeroScene from '../components/HeroScene';
+import { useWho, whoLine } from '../components/WhoBought';
 import { whyWords } from '../components/Live';
 import { compositeUrl, useChecks, useFeedState, useNow, useProof, useRounds } from '../lib/data';
 import { ago, bar as barX, dur, hype, mult, num, pct, tokenUrl, txUrl } from '../lib/format';
@@ -7,7 +8,7 @@ import { reveal, useComposites, useLatest, useLineage, useMontraStats } from '..
 import * as montra from '../lib/montra';
 import type { ApiComposite, ApiLeg, ApiToken } from '../lib/montra';
 import type { FeedState } from '../lib/types';
-import { checkEntry, RULE, type EntryCheck } from '../lib/rule';
+import { checkEntry, RULE, type EntryCheck, type Trade } from '../lib/rule';
 import { Link, useRoute } from '../lib/router';
 import { useWallet } from '../lib/wallet';
 import { short } from '../lib/format';
@@ -392,6 +393,7 @@ function Try() {
   const [res, setRes] = useState<EntryCheck | null>(null);
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'fail'>('idle');
   const [shown, setShown] = useState(0);
+  const [tradesOf, setTradesOf] = useState<{ token: string; trades: Trade[] } | null>(null);
   // The last launch that passed the live check leads, then today's busiest coins.
   const checks = useChecks();
   const ready = checks.status !== 'loading';
@@ -410,10 +412,14 @@ function Try() {
   }, [ready, won]);
   // Each coin is read once and kept, so a second look is instant.
   const cache = useRef(new Map<string, Promise<EntryCheck>>());
+  const tradesBy = useRef(new Map<string, Trade[]>());
   const load = (t: ApiToken) => {
     let p = cache.current.get(t.address);
     if (!p) {
-      p = montra.tradesUntil(t.address, t.launchedAt + RULE.checkMs).then((trades) => checkEntry(t.launchedAt, trades));
+      p = montra.tradesUntil(t.address, t.launchedAt + RULE.checkMs).then((trades) => {
+        tradesBy.current.set(t.address, trades);
+        return checkEntry(t.launchedAt, trades);
+      });
       p.catch(() => cache.current.delete(t.address));
       cache.current.set(t.address, p);
     }
@@ -429,6 +435,7 @@ function Try() {
     try {
       const r = await load(t);
       if (mine !== turn.current) return;
+      setTradesOf({ token: t.address, trades: tradesBy.current.get(t.address) || [] });
       setRes(r);
       setState('done');
       [1, 2, 3].forEach((n) => setTimeout(() => mine === turn.current && setShown(n), n * 420));
@@ -456,6 +463,7 @@ function Try() {
     io.observe(el);
     return () => io.disconnect();
   }, [coins]);
+  const who = useWho(tradesOf?.token, pick?.launchedAt, pick?.creator, tradesOf && pick && tradesOf.token === pick.address ? tradesOf.trades : undefined);
   const px = res && res.firstPrice ? res.lastPrice / res.firstPrice : 0;
   const okBuyers = !!res && res.buyers >= RULE.buyers;
   const okPx = !!res && px > 0 && px <= RULE.maxPx;
@@ -540,6 +548,7 @@ function Try() {
                 <p>{res.pass ? `Dowser would have bought ${pick.symbol}.` : `Dowser would not have bought ${pick.symbol}.`}</p>
                 <span>{why}</span>
               </div>
+              {shown >= 3 && who.who && <p className="small dim">{whoLine(who.who)}</p>}
               {shown >= 3 && (
                 <p className="small">
                   <Link to={`/demo?coin=${pick.address}`}>{res.pass ? `See how the ${pick.symbol} trade would have ended` : `See ${pick.symbol} trade by trade`}</Link>

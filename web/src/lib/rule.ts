@@ -18,6 +18,9 @@ export interface Trade {
   trader: string;
   price: number; // HYPE per token
   id?: number; // Montra's trade id: chain order, breaks ties inside one second
+  block?: number;
+  sender?: string; // who sent the transaction; on a creator's first trade the trader is the pool manager
+  hype?: number; // HYPE paid or received, when the coin is quoted in HYPE
 }
 
 export interface EntryCheck {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CoinFace } from '../components/Coin';
 import PathChart from '../components/PathChart';
+import WhoBought, { useWho } from '../components/WhoBought';
 import { Eyebrow } from '../components/Shell';
 import { age, bar, dur, gain, mult, num, short, tokenUrl, when } from '../lib/format';
 import * as montra from '../lib/montra';
@@ -93,6 +94,7 @@ export default function Demo() {
   }, [pick]);
 
   const hypeQuoted = !pick?.quote || pick.quote.native || pick.quote.symbol === 'HYPE';
+  const who = useWho(pick?.address, pick?.launchedAt, pick?.creator, run.status === 'done' ? run.trades : undefined);
 
   return (
     <>
@@ -193,7 +195,14 @@ export default function Demo() {
 
                   <div className="demo-block">
                     <p className="demo-step">
-                      <span>3</span> {run.entry.pass ? 'The sale' : 'What happened next, for context'}
+                      <span>3</span> Who bought it at two minutes
+                    </p>
+                    <WhoBought {...who} />
+                  </div>
+
+                  <div className="demo-block">
+                    <p className="demo-step">
+                      <span>4</span> {run.entry.pass ? 'The sale' : 'What happened next, for context'}
                     </p>
                     {run.replay?.exit && (
                       <p className="result-big">

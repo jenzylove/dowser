@@ -5,6 +5,7 @@ const API = 'https://api.montramarkets.xyz/api';
 
 export interface ApiToken {
   address: string;
+  creator?: string;
   name: string;
   symbol: string;
   imageUrl?: string;
@@ -21,6 +22,9 @@ interface ApiTrade {
   isBuy: boolean;
   trader: string;
   price: string;
+  block?: number;
+  quoteAmount?: string;
+  sender?: string;
 }
 
 async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
@@ -115,6 +119,35 @@ export async function tradesUntil(token: string, until: number, onProgress?: (n:
   return out
     .filter((x) => (seen.has(x.id) ? false : (seen.add(x.id), true)))
     .filter((x) => x.t <= until)
-    .map((x) => ({ t: x.t, isBuy: x.isBuy, trader: x.trader, price: Number(x.price), id: x.id }))
+    .map((x) => ({ t: x.t, isBuy: x.isBuy, trader: x.trader, price: Number(x.price), id: x.id, block: x.block, sender: x.sender, hype: x.quoteAmount ? Number(x.quoteAmount) / 1e18 : undefined }))
     .sort(byTime);
+}
+
+/** One trade from a wallet's history, newest first. */
+export interface WalletTrade {
+  id: number;
+  token: string;
+  t: number;
+  isBuy: boolean;
+  tokenAmount: string;
+}
+/** A page of a wallet's trades across every coin, newest first. `before` is the cursor the API returns as next. */
+export const walletTrades = (w: string, before?: string, signal?: AbortSignal) =>
+  get<{ trades: WalletTrade[]; next?: string | null }>(`/wallets/${w}/trades?limit=100${before ? `&before=${encodeURIComponent(before)}` : ''}`, signal);
+
+/** Coins that graduated on Montra, with when they launched and when they graduated. */
+export interface Graduated {
+  address: string;
+  launchedAt: number;
+  graduatedAt: number;
+}
+export async function graduated(signal?: AbortSignal): Promise<Graduated[]> {
+  const out: Graduated[] = [];
+  for (let page = 1; page <= 12; page++) {
+    const d = await get<{ tokens: (ApiToken & { graduation?: { stage?: string; graduatedAt?: number } })[] }>(`/tokens?sort=graduated&limit=100&page=${page}`, signal);
+    const g = d.tokens.filter((t) => t.graduation?.stage === 'graduated' && t.graduation.graduatedAt);
+    g.forEach((t) => out.push({ address: t.address.toLowerCase(), launchedAt: t.launchedAt, graduatedAt: t.graduation!.graduatedAt! }));
+    if (g.length < d.tokens.length) break; // the list runs past the graduated coins
+  }
+  return out;
 }
