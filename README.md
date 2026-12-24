@@ -40,7 +40,7 @@ The vault never keeps a loose list of coins. It holds exactly one composite at a
 
 - Every state the vault has ever been in is a real composite you can open on Montra, hold or redeem on its own.
 
-- Bedrock, Elon, Megacap and Compute are themselves Montra composites, so the composite the vault holds is a basket of baskets, and it changes itself by rule. The one it holds today is [Dowser 5](https://composites.montramarkets.xyz/c/0x512323f073e68f27888d1edb05337be8a63b2e07): 60% cash and 10% each in Bedrock, Elon, Megacap and Compute, opened by the bot on 24 Dec 2026.
+- Bedrock, Elon, Megacap and Compute are themselves Montra composites, so the composite the vault holds is a basket of baskets, and it changes itself by rule. On 24 Dec 2026 the bot opened [Dowser 5](https://composites.montramarkets.xyz/c/0x512323f073e68f27888d1edb05337be8a63b2e07): 60% cash and 10% each in Bedrock, Elon, Megacap and Compute. That evening it bought its first launch by rule, ELYPEPE, with 102 buyers at 1.28x, and opened [Dowser 6](https://composites.montramarkets.xyz/c/0x6eECb982fDdBE425E1Df04F716E2217366121A91) to hold it ([transaction](https://elysium.kinetiq.xyz/tx/0xc79f1b75d50f93b8e4156f96d69d67681803f6a574af51059ba06006c52a3cb6)). The composite it holds right now is always on the [Trades](https://dowser.vercel.app/moves) page.
 
 - Deposits go through Montra's zap, so HYPE becomes composite shares and then DOWSER in one step.
 
@@ -118,7 +118,7 @@ Who can do what, and what the contracts enforce, is in [SECURITY.md](SECURITY.md
 | Part | Status |
 |---|---|
 | Vault, desk, lineage, price recorder | Live on Elysium mainnet ([addresses](docs/DEPLOYMENTS.md)) |
-| Trading bot | Running day and night on the live vault ([live feed](https://dowser-keeper-production.up.railway.app/state.json)). It checks every launch as it lands and opened Dowser 4 and Dowser 5 by rule, resting 40% across Montra's four deep composites |
+| Trading bot | Running day and night on the live vault ([live feed](https://dowser-keeper-production.up.railway.app/state.json)). It checks every launch as it lands, opened Dowser 4 and Dowser 5 by rule to rest 40% across Montra's four deep composites, and on 24 Dec 2026 bought its first launch by rule: ELYPEPE, 102 buyers at 1.28x, bought four seconds after the check and held in Dowser 6 |
 | Buy and sell through the desk | Done on mainnet with a real coin, bought and sold through the desk as a test, each step a new composite |
 | Rest in Montra's four composites between launches | Live since 24 Dec 2026. The bot opened round 4 by rule, 60% cash and 40% Bedrock ([transaction](https://elysium.kinetiq.xyz/tx/0x4d293edd43b6925bb531879315a7a5bfc0e60d11b01e924331798dea394471c8)), then round 5 by rule, 60% cash and 10% each in Bedrock, Elon, Megacap and Compute ([transaction](https://elysium.kinetiq.xyz/tx/0xdb27803ef670572b4526dfe3391c12e74ef3158fee57e2fe81246262fab3710d)) |
 | Why four in equal parts | Tested on 7 to 24 Dec against Bedrock alone, one composite at a time and a lean to the strongest, each plan written down before its run. Equal parts kept 0.95 of its HYPE against 0.90 for Bedrock alone, with a worst drop of 5.8% against 16.7% ([why this rule](docs/spikes/rotation.md), [plans and results](docs/replay/PREREG-rotation.md)) |
