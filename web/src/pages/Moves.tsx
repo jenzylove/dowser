@@ -1,9 +1,11 @@
 import { Eyebrow } from '../components/Shell';
 import PositionRow from '../components/PositionRow';
-import { FeedNote, modeLine, modeWord, whyWords } from '../components/Live';
+import { FeedNote, LIVE_SINCE, modeLine, modeWord, whyWords } from '../components/Live';
 import { compositeUrl, useChecks, useFeedState, useNow, useRounds } from '../lib/data';
 import { ago, bar, clock, gain, hype, mult, num, tokenUrl, txUrl } from '../lib/format';
 import { RULE } from '../lib/rule';
+import { useReplays } from '../lib/replays';
+import { Link } from '../lib/router';
 
 const day = (t: number) => new Date(t).toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const reasonWord: Record<string, string> = { target: 'hit the target', floor: 'hit the floor', trail: 'fell from its peak', time: 'six hours up' };
@@ -19,6 +21,8 @@ export default function Moves() {
   const rounds = r.status === 'ok' ? r.data.slice().sort((a, b) => b.round - a.round || b.at - a.at) : [];
   const checks = c.status === 'ok' ? c.data.slice().sort((a, b) => b.at - a.at) : [];
   const passed = checks.filter((x) => x.pass).length;
+  const replays = useReplays(checks);
+  const exitWord: Record<string, string> = { target: `it reached ${bar(rule.tp)}`, floor: 'it fell to half', trail: `it fell ${Math.round(rule.trail * 100)}% from its high`, time: 'six hours passed' };
   return (
     <>
       <section className="wrap page-head">
@@ -82,6 +86,42 @@ export default function Moves() {
           </ol>
         )}
       </section>
+
+      {checks.length > 0 && (
+        <section className="wrap block">
+          <h2 className="h3">What the live rule did</h2>
+          <p className="dim block-sub">
+            Each launch that reached the two minute check, replayed on its own trades from Montra as if Dowser had bought it at two minutes and sold by the exit rule. Before Montra's 1% fee each way. A handful of launches is not a test; the three week test is on the <Link to="/proof">Proof</Link> page.
+          </p>
+          <ol className="did">
+            {checks.map((x) => {
+              const o = replays[x.token.toLowerCase()];
+              const r = o?.replay;
+              const m = r?.mult;
+              return (
+                <li key={x.token + x.at} className={x.pass ? 'did-pass' : ''}>
+                  <a className="did-sym" href={tokenUrl(x.token)} target="_blank" rel="noreferrer">
+                    {x.symbol}
+                  </a>
+                  <span className={`pill ${x.pass ? 'pill-pass' : ''}`}>{x.pass ? (x.at < LIVE_SINCE ? 'Passed, watch mode' : 'Passed') : 'Skipped'}</span>
+                  <span className="did-say">
+                    {!o
+                      ? 'Replaying its trades.'
+                      : o.failed
+                        ? 'Montra did not answer. Try again later.'
+                        : r?.noTrade
+                          ? 'Nobody traded it after two minutes.'
+                          : r?.open
+                            ? `Still inside its six hours: ${mult(m)} so far.`
+                            : `${x.pass ? 'Had it been bought' : 'If bought anyway'} at two minutes: sold when ${exitWord[r?.exit?.reason || 'time']}, at ${mult(m)}.`}
+                  </span>
+                  <b className={`did-m ${m === undefined ? '' : m >= 1 ? 'up' : 'down'}`}>{m !== undefined && !r?.noTrade ? gain(m, 0) : ''}</b>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
 
       <section className="wrap block">
         <h2 className="h3">Two minute checks</h2>
