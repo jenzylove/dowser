@@ -271,3 +271,24 @@ The owner asks whether the 1.5x price cap is too low, because the launches the l
 This is a description of data already seen, not a test. Any change to the live rule still has to meet the four
 conditions of addendum four; a rule that buys a band above 1.5x only for big crowds counts as a setting and is
 scored the same way. The table is published either way.
+
+## Addendum seven, written Dec 24 2026 before it is run: crowds that have already left
+
+Addendum four found launches that pass the bar and never trade again: 5, 17 and 28 in weeks one to three.
+The keeper would buy each of them and get its money back less fees. The owner asks why the bot buys them at all.
+
+**Idea.** A crowd that is real is still buying when the check comes. A crowd that is fifty wallets in one burst
+is not. So add one condition to the entry: at least one buy in the last W seconds before the check.
+
+**What runs.** `python -I replay/fast/fakecrowd.py`: the live rule, fast keeper fill, dead launches booked at
+0.98x, with the condition at W = 15, 30 and 60 seconds, on weeks one to four.
+
+**Decision rule, fixed now.** The condition is adopted at the widest W for which all hold:
+
+1. it refuses at least 80% of the dead launches in weeks one to three taken together,
+2. it keeps at least 90% of the trades that did fill, in each of weeks one, two and three,
+3. the mean is higher than the live rule's in each of weeks one, two and three, and not lower in week four.
+
+The widest W is preferred because Montra's API can run some seconds behind at the check. If no W meets all
+three, nothing changes. This is tuning on weeks already seen: the sealed week three figure stays the figure for
+the rule as it was locked, and any figure with the new condition is labelled as a later refinement.
