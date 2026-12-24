@@ -31,4 +31,24 @@ It is compared with two more ways to rest: holding each composite on its own, an
 
 ## Also reported, not used to pick
 
-The same rule with a 12 and 48 hour look back, and with a 1 and 4 point margin. These only show how sensitive the result is. The rule above is the one that ships, pass or fail, and the table is published either way.
+The same rule with a 12 and 48 hour look back, and with a 1 and 4 point margin. These only show how sensitive the result is. They are not used to pick a rule. If the primary rule fails, it does not ship as written, and the table is published either way.
+
+## Result of the primary rule (run 24 Dec 2026)
+
+**Failed.** Over 7 to 24 Dec it ended at 0.683 of its start, against 0.864 for holding Bedrock, with 15 moves. It lost in the second half too (0.851 against 1.074). Holding all four in equal parts ended at 0.937. Every look back and margin in the sensitivity table also ended below Bedrock. Chasing whichever composite rose most buys after the rise and pays 0.8% each time. It does not ship. Log: [momentum-log.json](../../replay/rotation/momentum-log.json).
+
+## Addendum one: move only for a reason you can read, written before the run
+
+A rule that switches because a price rose gives no reason a holder can check. This one switches only for a reason a holder can check on Montra.
+
+**The signal: what you get for your HYPE.** A composite's pool can trade above or below what its basket really holds. Montra publishes both: the pool price and the basket's value. Buying a composite whose pool sits below its basket gets more of the basket for each HYPE, and a holder who takes out in kind receives that basket.
+
+**The rule.** Once a day, for each healthy composite (pool depth at least 5 HYPE, made by Montra), compute its premium: pool price over basket value, minus one.
+
+- Hold the composite with the lowest premium.
+- Move only if its premium is at least 1 percentage point below the one held, so the move pays for its 0.8% cost.
+- Every move is published with its reason: "Moved from A to B: A's pool sat X% above its basket, B's sat Y% below."
+
+**Data.** Montra's daily basket value in USD for each composite, turned into HYPE with the same hour's HYPE price from the pool candles, against the pool close in that hour. The rule starts in Bedrock. Window as above.
+
+**Pass mark.** It passes if it ends above holding Bedrock, measured at basket value (what a holder takes out in kind), over the whole window and the second half. The result at pool prices is reported too.

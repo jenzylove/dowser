@@ -1,0 +1,73 @@
+{
+ "window": [
+  "07 Dec 00:00",
+  "24 Dec 05:00"
+ ],
+ "half": "15 Dec 14:00",
+ "whole": {
+  "rule": 0.6834,
+  "moves": 15,
+  "Bedrock": 0.8639,
+  "Elon": 0.9655,
+  "Megacap": 0.9211,
+  "Compute": 0.9971,
+  "equal": 0.9369
+ },
+ "first half": {
+  "rule": 0.8466,
+  "moves": 7,
+  "Bedrock": 0.8046,
+  "Elon": 1.0048,
+  "Megacap": 0.9545,
+  "Compute": 1.0048,
+  "equal": 0.9422
+ },
+ "second half": {
+  "rule": 0.8513,
+  "moves": 8,
+  "Bedrock": 1.0736,
+  "Elon": 0.9608,
+  "Megacap": 0.9649,
+  "Compute": 0.9924,
+  "equal": 0.9979
+ },
+ "sensitivity (not used to pick)": {
+  "look 12h, margin 1 pt": [
+   0.6755,
+   27
+  ],
+  "look 12h, margin 2 pt": [
+   0.8251,
+   14
+  ],
+  "look 12h, margin 4 pt": [
+   0.8313,
+   5
+  ],
+  "look 24h, margin 1 pt": [
+   0.6937,
+   17
+  ],
+  "look 24h, margin 2 pt": [
+   0.6834,
+   15
+  ],
+  "look 24h, margin 4 pt": [
+   0.8095,
+   9
+  ],
+  "look 48h, margin 1 pt": [
+   0.6818,
+   15
+  ],
+  "look 48h, margin 2 pt": [
+   0.7291,
+   11
+  ],
+  "look 48h, margin 4 pt": [
+   0.8,
+   7
+  ]
+ },
+ "verdict": "fail"
+}
