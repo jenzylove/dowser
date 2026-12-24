@@ -31,7 +31,9 @@ export default function HeroScene({ launches, state, rounds, checks, theme = 'de
     if (!state) return;
     const d = data.current;
     const n = state.positions.length;
-    d.ring = { top: 'DOWSER', mid: hype(state.vault.navHype), low: n ? `cash and ${n === 1 ? '1 coin' : `${n} coins`}` : 'in the basket now' };
+    const coinWord = n === 1 ? '1 coin' : `${n} coins`;
+    const rest = state.reserve?.name;
+    d.ring = { top: 'DOWSER', mid: hype(state.vault.navHype), low: n ? (rest ? `${rest}, cash and ${coinWord}` : `cash and ${coinWord}`) : rest ? `in ${rest} and cash` : 'in the basket now' };
     d.held = state.positions.map((p) => ({ symbol: p.symbol, img: art.current.get(p.token.toLowerCase()) }));
     // Coin art for what is held, and for the last real buy, comes from Montra.
     state.positions.forEach((p, i) => {

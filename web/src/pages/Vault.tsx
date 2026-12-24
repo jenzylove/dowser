@@ -64,7 +64,7 @@ function Panel({ s, vault, bal, mine, worth, refresh }: { s?: FeedState; vault: 
         chain: publicClient.chain,
       });
       await publicClient.waitForTransactionReceipt({ hash: tx });
-      setMsg({ tone: 'ok', text: 'Done. Your share of the cash and of every coin is in your wallet.', tx });
+      setMsg({ tone: 'ok', text: 'Done. Your share of everything in the vault is in your wallet.', tx });
       refresh();
     } catch (e) {
       setMsg({ tone: 'warn', text: plainError(e) });
@@ -136,7 +136,7 @@ function Panel({ s, vault, bal, mine, worth, refresh }: { s?: FeedState; vault: 
           ) : (
             connectBtn
           )}
-          <p className="wallet-fine">Your share of the cash and of each coin goes straight to your wallet. Nobody has to approve it.</p>
+          <p className="wallet-fine">Your share of everything in the vault goes straight to your wallet. Nobody has to approve it.</p>
         </>
       )}
       {me && <p className="wallet-who">Connected as {short(me)}</p>}
@@ -158,10 +158,11 @@ function Panel({ s, vault, bal, mine, worth, refresh }: { s?: FeedState; vault: 
 /** One quiet block: what the vault holds this minute. */
 function Holds({ s, vault }: { s: FeedState; vault: string }) {
   const coins = s.positions;
+  const rest = s.reserve;
   return (
     <div className="holds">
       <p className="holds-lbl">In the vault now</p>
-      {coins.length ? (
+      {coins.length || rest ? (
         <ul>
           {coins.map((p) => (
             <li key={p.token}>
@@ -169,14 +170,25 @@ function Holds({ s, vault }: { s: FeedState; vault: string }) {
               <span className={p.price >= p.entryPrice ? 'up' : 'down'}>{mult(p.price / p.entryPrice)}</span>
             </li>
           ))}
+          {rest && (
+            <li>
+              <b>
+                <a href={compositeUrl(rest.token)} target="_blank" rel="noreferrer">
+                  {rest.name}
+                </a>
+              </b>
+              <span>{hype(rest.valueHype)}</span>
+            </li>
+          )}
           <li>
             <b>Cash</b>
-            <span>{hype(s.vault.cashHype)}</span>
+            <span>{hype(s.vault.cashHype + s.vault.idleHype)}</span>
           </li>
         </ul>
       ) : (
         <p className="holds-line">{hype(s.vault.navHype)}, all in cash. It buys the next launch that passes the check.</p>
       )}
+      {rest && <p className="holds-line">Between launches, part of the vault rests in {rest.name}, Montra's own basket. The cash buys the next launch that passes the check.</p>}
       <p className="holds-links">
         <a href={compositeUrl(s.composite)} target="_blank" rel="noreferrer">
           See it on Montra

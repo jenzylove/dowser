@@ -22,7 +22,12 @@ const abi = parseAbi([
   'function extsload(bytes32[] slots) view returns (bytes32[])',
 ]);
 
-const keyOf = (token: Address) => ({ currency0: NATIVE, currency1: token, fee: 8388608, tickSpacing: 200, hooks: LAUNCH_HOOK });
+const BEDROCK = '0x78688be7F30A2c57614eA3ac62ad48bCc8C69806';
+// Bedrock, Montra's own basket, trades in a plain 0.3% HYPE pool. Launch coins trade in their launch pool.
+const keyOf = (token: Address) =>
+  token.toLowerCase() === BEDROCK.toLowerCase()
+    ? { currency0: NATIVE, currency1: token, fee: 3000, tickSpacing: 60, hooks: NATIVE }
+    : { currency0: NATIVE, currency1: token, fee: 8388608, tickSpacing: 200, hooks: LAUNCH_HOOK };
 
 function slotOf(token: Address): `0x${string}` {
   const k = keyOf(token);

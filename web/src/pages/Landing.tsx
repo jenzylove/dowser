@@ -162,7 +162,11 @@ function How() {
           <li className={on >= 2 ? 'lit' : ''}>
             <div className="spine-text">
               <h3>Every trade makes a new Montra composite.</h3>
-              <p>The vault holds one composite: its cash plus the coins it owns. Each buy or sell opens a fresh one and moves everyone into it in a single transaction.</p>
+              <p>
+                {st?.reserve
+                  ? `The vault holds one composite: cash, ${st.reserve.name} (Montra's own basket) and the coins it owns. Each trade opens a fresh one and moves everyone into it in a single transaction.`
+                  : 'The vault holds one composite: its cash plus the coins it owns. Each buy or sell opens a fresh one and moves everyone into it in a single transaction.'}
+              </p>
             </div>
             <div className="spine-art art-rings" aria-hidden="true">
               <i />
@@ -173,7 +177,7 @@ function How() {
           <li className={on >= 3 ? 'lit' : ''}>
             <div className="spine-text">
               <h3>It sells fast. You leave when you like.</h3>
-              <p>You take your share of the cash and of every coin, exactly as the vault holds them, even if Dowser stops.</p>
+              <p>You take your share of everything the vault holds, exactly as it holds it, even if Dowser stops.</p>
             </div>
             <div className="spine-art art-exits">
               <p>
@@ -232,12 +236,13 @@ function Donut({ legs }: { legs: ApiLeg[] }) {
   );
 }
 
+const isBedrock = (l: ApiLeg) => l.symbol === 'BEDROCK';
 function holds(c: ApiComposite | undefined) {
   if (!c) return '';
   const coins = c.legs.filter((l) => l.kind !== 'wrapped');
   if (!coins.length) return 'All cash';
   const cash = c.legs.filter((l) => l.kind === 'wrapped').reduce((n, l) => n + l.weightBps, 0);
-  return `${Math.round(cash / 100)}% cash, ${coins.map((l) => l.symbol).join(', ')}`;
+  return `${Math.round(cash / 100)}% cash, ${coins.map((l) => (isBedrock(l) ? `${Math.round(l.weightBps / 100)}% Bedrock` : l.symbol)).join(', ')}`;
 }
 /** What the trade behind a composite was, read from what it holds against the one before. */
 function stepName(c?: ApiComposite, before?: ApiComposite, first = false): string {
@@ -248,6 +253,8 @@ function stepName(c?: ApiComposite, before?: ApiComposite, first = false): strin
   const was = coins(before);
   const bought = now.filter((x) => !was.includes(x));
   const sold = was.filter((x) => !now.includes(x));
+  // moving resting money into Montra's own basket is not a coin buy
+  if (bought.length === 1 && bought[0] === 'BEDROCK' && !sold.length) return 'Rested in Bedrock';
   if (bought.length && sold.length) return `Sold ${sold.join(', ')}, bought ${bought.join(', ')}`;
   if (bought.length) return `Bought ${bought.join(', ')}`;
   if (sold.length) return `Sold ${sold.join(', ')}`;
@@ -272,6 +279,11 @@ function Lineage() {
         <p className="body body-wide">
           Every trade Dowser makes opens a new composite from Montra's own factory and carries every holder across in the same transaction. Each one below is real. Open it on Montra and redeem it yourself.
         </p>
+        {st?.reserve && (
+          <p className="body body-wide">
+            Between launches, part of the vault rests in {st.reserve.name}, Montra's own basket. So the composite Dowser holds is a basket of baskets, and it changes itself by rule.
+          </p>
+        )}
         <ol className="spine spine-rounds" ref={box}>
           {(list || []).map((a, i) => {
             const n = first + i;
@@ -537,7 +549,7 @@ function Safety() {
           <div>
             <h3>Leave any time</h3>
             <p>
-              Take out whenever you like. You get your share of the cash and of every coin in one transaction.{' '}
+              Take out whenever you like. You get your share of everything the vault holds in one transaction.{' '}
               {exit && (
                 <a href={txUrl(exit.tx)} target="_blank" rel="noreferrer">
                   See a real exit
@@ -604,10 +616,10 @@ function Faq() {
   const s = useFeedState();
   const st = s.status === 'ok' ? s.data : undefined;
   const qa: [string, string][] = [
-    ['What is DOWSER?', 'One token that is your share of a vault. The vault holds cash and, when a launch passes the check, up to five coins. Its value follows what it holds.'],
+    ['What is DOWSER?', st?.reserve ? `One token that is your share of a vault. The vault holds cash, ${st.reserve.name} (Montra's own basket) and, when a launch passes the check, up to five coins. Its value follows what it holds.` : 'One token that is your share of a vault. The vault holds cash and, when a launch passes the check, up to five coins. Its value follows what it holds.'],
     ['How many DOWSER are there?', 'Only as many as people have bought. New DOWSER is made when someone puts HYPE in, at the vault\'s value that minute, and it is burned when they take out. Nobody can print more, so your share is never watered down.'],
     ['What does it buy?', `New Montra launches that reach ${RULE.buyers} different buyers in their first two minutes while the price is still within ${barX(RULE.maxPx)} of the first trade. Nothing else.`],
-    ['How often does it trade?', 'Every time a launch passes the check. In the busiest test week that was more than ten times a day. When nothing is worth buying, your money waits in cash.'],
+    ['How often does it trade?', 'Every time a launch passes the check. In the busiest test week that was more than ten times a day. ' + (st?.reserve ? `Between launches, part of your money rests in ${st.reserve.name}, Montra's own basket, and the rest waits in cash.` : 'When nothing is worth buying, your money waits in cash.')],
     ['Who decides?', 'One fixed rule, written in code. No person and no AI picks coins.'],
     ['Where does my money sit?', 'In the vault contract on Elysium, inside a Montra composite. Only you can take your share out.'],
     ['What does it cost?', 'Nothing to Dowser. Trades inside the vault pay Montra\'s normal fees.'],
