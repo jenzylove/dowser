@@ -19,13 +19,15 @@ import { RESERVE, WHYPE, partRoute, type Coin, type Holding, type PoolKey, type 
 
 const KEEPER = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-export const LIVE = {
-  vault: "0xd0a2114F6A382d2150eC343470f6C4588029dA90",
-  desk: "0x4aAd2aB6B28AA0160EF799ddADf7D28F23C1EAC2",
-  lineage: "0xCd79E9bFD5BaFAF2e73b8C12F841713EDC9a3493",
+// VAULT, DESK and LINEAGE in the environment point the keeper at another deployment (fork drills use this).
+const at = (name: string, live: Address) => (process.env[name] as Address | undefined) || live;
+export const LIVE: Record<"vault" | "desk" | "lineage" | "recorder" | "poolManager", Address> = {
+  vault: at("VAULT", "0xd0a2114F6A382d2150eC343470f6C4588029dA90"),
+  desk: at("DESK", "0x4aAd2aB6B28AA0160EF799ddADf7D28F23C1EAC2"),
+  lineage: at("LINEAGE", "0xCd79E9bFD5BaFAF2e73b8C12F841713EDC9a3493"),
   recorder: "0xc8466c84792542A1363fBdE264d0876e4c1D66a5",
   poolManager: "0xE2e105d3F7209A9DA11f83cCf3E7398a753823F1",
-} as const satisfies Record<string, Address>;
+};
 
 export const elysium = defineChain({
   id: 99901,

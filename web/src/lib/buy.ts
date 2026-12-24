@@ -52,8 +52,8 @@ function slotOf(token: Address): `0x${string}` {
 /** HYPE a token amount costs at spot, from the pool's sqrt price (HYPE is currency0). */
 const hypeFor = (tokens: bigint, sqrtP: bigint) => (tokens * (1n << 192n)) / (sqrtP * sqrtP);
 
-export async function planDeposit(pub: PublicClient, to: Address, value: bigint) {
-  const composite = await pub.readContract({ address: VAULT, abi, functionName: 'current' });
+export async function planDeposit(pub: PublicClient, to: Address, value: bigint, vault: Address = VAULT) {
+  const composite = await pub.readContract({ address: vault, abi, functionName: 'current' });
   const assets = await pub.readContract({ address: composite, abi, functionName: 'assets' });
   const perShare = await pub.readContract({ address: composite, abi, functionName: 'previewMint', args: [E18] });
   const coins = assets.filter((a) => a.toLowerCase() !== WHYPE.toLowerCase());
@@ -70,15 +70,15 @@ export async function planDeposit(pub: PublicClient, to: Address, value: bigint)
   if (shares === 0n) throw new Error('amount too small');
   const maxSpend = costs.map((c) => (c * shares * 106n) / 100n / E18 + 1n);
   const routes = assets.map((a) => (a.toLowerCase() === WHYPE.toLowerCase() ? [] : [keyOf(a)]));
-  const minOut = ((await pub.readContract({ address: VAULT, abi, functionName: 'previewDeposit', args: [shares] })) * 99n) / 100n;
-  const buy = { composite, shares, routes, maxSpend, to: VAULT, deadline: BigInt(Math.floor(Date.now() / 1000) + 300) };
+  const minOut = ((await pub.readContract({ address: vault, abi, functionName: 'previewDeposit', args: [shares] })) * 99n) / 100n;
+  const buy = { composite, shares, routes, maxSpend, to: vault, deadline: BigInt(Math.floor(Date.now() / 1000) + 300) };
   return { buy, minOut, to, value };
 }
 
-export async function buyWithHype(w: WalletClient, pub: PublicClient, to: Address, value: bigint): Promise<`0x${string}`> {
-  const p = await planDeposit(pub, to, value);
+export async function buyWithHype(w: WalletClient, pub: PublicClient, to: Address, value: bigint, vault: Address = VAULT): Promise<`0x${string}`> {
+  const p = await planDeposit(pub, to, value, vault);
   const { request } = await pub.simulateContract({
-    address: VAULT,
+    address: vault,
     abi,
     functionName: 'depositHype',
     args: [p.buy, p.minOut, to],
