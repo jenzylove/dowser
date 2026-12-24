@@ -9,6 +9,7 @@
 A Montra composite is a fixed basket. Dowser makes one that moves. It is one token, DOWSER, that holds one Montra composite and changes it by rule: when a new launch draws a real crowd in its first two minutes, Dowser opens a new composite from Montra's own factory with that coin inside and moves every holder into it in one transaction.
 
 [![Live site](https://img.shields.io/badge/live-dowser.vercel.app-1648ff)](https://dowser.vercel.app)
+[![Watch the demo](https://img.shields.io/badge/demo-watch%20the%202%20minute%20video-1648ff)](https://x.com/dowserhq/status/2136092499235975540)
 [![Vault on Elysium](https://img.shields.io/badge/vault-live%20on%20Elysium-1648ff)](https://elysium.kinetiq.xyz/address/0xd0a2114F6A382d2150eC343470f6C4588029dA90)
 [![CI](https://github.com/jenzylove/dowser/actions/workflows/ci.yml/badge.svg)](https://github.com/jenzylove/dowser/actions/workflows/ci.yml)
 [![Montra Holidays](https://img.shields.io/badge/Montra%20Holidays-Composites-0a0e1e)](https://composites.montramarkets.xyz/competition)
@@ -22,6 +23,7 @@ A Montra composite is a fixed basket. Dowser makes one that moves. It is one tok
 
 | | Where | Wallet needed |
 |---|---|---|
+| Watch the demo, two minutes | [Demo video on X](https://x.com/dowserhq/status/2136092499235975540) | No |
 | The site | [dowser.vercel.app](https://dowser.vercel.app) | No |
 | See how Dowser judges any coin | [Check a coin](https://dowser.vercel.app/demo) | No |
 | Every check and every trade, live | [Trades](https://dowser.vercel.app/moves) | No |

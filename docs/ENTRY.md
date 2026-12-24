@@ -36,12 +36,13 @@ Why 50 buyers and 1.5x: on a week of 64,684 launches the rule had never seen, it
 Live on Elysium mainnet: DWSR1 to DWSR5 so far.
 ```
 
-**Links** (up to four, three used)
+**Links** (up to four, all four used)
 
 ```
 https://dowser.vercel.app
 https://github.com/jenzylove/dowser
 https://composites.montramarkets.xyz/c/0x512323f073e68f27888d1edb05337be8a63b2e07
+https://x.com/dowserhq/status/2136092499235975540
 ```
 
 **Uses Elysium's precompiles?** No.
