@@ -234,6 +234,123 @@ export function planRest(args: {
   return { seed, seedValue, swaps, minNewShares: (K * E18 * 999n) / 1000n, spend, tokensOut };
 }
 
+/** With the spread on, the reserves are set back to equal once one of them is this far from its equal share of them. */
+export const SPREAD_DRIFT_BPS = 500n;
+/** With the spread on, the reserves are topped up once together they are under this share of resting money. */
+export const SPREAD_LOW_BPS = 3500n;
+
+/** What each reserve is worth at its pool price, the cash, and their sum. A reserve with no pool read is left out. */
+export function restingMoney(holdings: Holding[], coins: Map<string, Coin>, list: Reserve[] = RESERVES) {
+  const cash = cashOf(holdings);
+  const parts = list
+    .filter((r) => coins.has(lc(r.asset)))
+    .map((r) => {
+      const held = holdings.find((h) => lc(h.asset) === lc(r.asset))?.amount ?? 0n;
+      return { r, held, value: hypeForTokens(coins.get(lc(r.asset))!, held) };
+    });
+  const inReserves = parts.reduce((a, p) => a + p.value, 0n);
+  return { cash, parts, inReserves, total: cash + inReserves };
+}
+
+/**
+ * Whether the spread has work to do, in words, or null. It does when a reserve is not held yet, when the reserves
+ * together are under 35% of resting money, or when one is 5 points away from its equal share of the reserves.
+ */
+export function spreadDue(holdings: Holding[], coins: Map<string, Coin>, list: Reserve[] = RESERVES): string | null {
+  const m = restingMoney(holdings, coins, list);
+  if (m.total === 0n || m.cash === 0n) return null;
+  const missing = m.parts.filter((p) => p.held === 0n);
+  if (missing.length) return `Spread the resting money across ${list.length} of Montra's baskets in equal parts.`;
+  if ((m.inReserves * 10_000n) / m.total < SPREAD_LOW_BPS) return "Topped the baskets back up to 40% of resting money, in equal parts.";
+  const equal = 10_000n / BigInt(m.parts.length);
+  for (const p of m.parts) {
+    const w = (p.value * 10_000n) / m.inReserves;
+    const off = w > equal ? w - equal : equal - w;
+    if (off > SPREAD_DRIFT_BPS) return `Set the baskets back to equal parts: ${p.r.name} had drifted to ${(Number(w) / 100).toFixed(1)}% of them.`;
+  }
+  return null;
+}
+
+/**
+ * Spread: bring every reserve to an equal share of `targetBps` of resting money, in one step. A reserve over its
+ * share is sold down for HYPE, held to `floorBps` of its pool price; a reserve under it is bought as an exact
+ * amount, `marginBps` under what spot says its gap buys. When the sales' least proceeds do not cover the buys the
+ * vault unwraps the difference from cash; when they do, what is left is wrapped back into cash. `idle` is loose
+ * HYPE already in the vault, which the wrap picks up.
+ */
+export function planSpread(args: {
+  round: number;
+  holdings: Holding[];
+  coins: Map<string, Coin>;
+  list?: Reserve[];
+  idle?: bigint;
+  targetBps?: bigint;
+  marginBps?: number;
+  floorBps?: number;
+  expectBps?: number;
+}): Step & { spend: bigint; buys: { asset: Address; symbol: string; spend: bigint; tokensOut: bigint }[]; sells: { asset: Address; symbol: string; tokens: bigint; leastOut: bigint }[] } {
+  const { round, holdings, coins } = args;
+  const list = args.list ?? RESERVES;
+  const idle = args.idle ?? 0n;
+  const target = args.targetBps ?? REST_BPS;
+  const margin = BigInt(args.marginBps ?? 150);
+  const floor = BigInt(args.floorBps ?? 9800);
+  const expect = BigInt(args.expectBps ?? 9950);
+  for (const r of list) if (!coins.has(lc(r.asset))) throw new Error(`no pool for ${r.symbol}`);
+  const m = restingMoney(holdings, coins, list);
+  const each = (m.total * target) / 10_000n / BigInt(list.length);
+  const skip = m.total / 1000n; // a gap under a tenth of a point of resting money is left alone
+
+  const buys: { asset: Address; symbol: string; spend: bigint; tokensOut: bigint }[] = [];
+  const sells: { asset: Address; symbol: string; tokens: bigint; leastOut: bigint; spot: bigint }[] = [];
+  for (const p of m.parts) {
+    const c = coins.get(lc(p.r.asset))!;
+    if (p.value + skip < each) {
+      const gap = each - p.value;
+      const tokensOut = (tokensForHype(c, gap) * (10_000n - margin)) / 10_000n;
+      if (tokensOut > 0n) buys.push({ asset: p.r.asset, symbol: p.r.symbol, spend: gap, tokensOut });
+    } else if (p.value > each + skip) {
+      const over = p.value - each;
+      const tokens = (p.held * over) / p.value;
+      const leastOut = (over * floor) / 10_000n;
+      if (tokens > 0n && leastOut > 0n) sells.push({ asset: p.r.asset, symbol: p.r.symbol, tokens, leastOut, spot: over });
+    }
+  }
+  if (!buys.length && !sells.length) throw new Error("the baskets are at their share");
+  const spend = buys.reduce((a, b) => a + b.spend, 0n);
+  const least = sells.reduce((a, b) => a + b.leastOut, 0n);
+  const spot = sells.reduce((a, b) => a + b.spot, 0n);
+
+  const swaps: Swap[] = sells.map((x) => ({ tokenIn: x.asset, tokenOut: NATIVE, path: [coins.get(lc(x.asset))!.key], exactOut: false, amount: x.tokens, limit: x.leastOut }));
+  let cashNeed: bigint;
+  let minNewShares = (K * E18 * 999n) / 1000n;
+  if (spend > least) {
+    // the sales may not cover the buys: unwrap the difference, and leave what is not spent as loose HYPE
+    const unwrap = spend - least;
+    if (unwrap >= m.cash) throw new Error("not enough cash");
+    swaps.push({ tokenIn: WHYPE, tokenOut: NATIVE, path: [], exactOut: false, amount: unwrap, limit: 0n });
+    cashNeed = m.cash - unwrap;
+  } else {
+    // the sales cover the buys even at their least: wrap what is left back into cash
+    cashNeed = m.cash + idle + (spot * expect) / 10_000n - spend;
+    const worst = (K * E18 * (m.cash + idle + least - spend)) / cashNeed;
+    minNewShares = ((worst < K * E18 ? worst : K * E18) * 999n) / 1000n;
+  }
+  for (const b of buys) swaps.push({ tokenIn: NATIVE, tokenOut: b.asset, path: [coins.get(lc(b.asset))!.key], exactOut: true, amount: b.tokensOut, limit: b.spend });
+  if (spend <= least) swaps.push({ tokenIn: NATIVE, tokenOut: WHYPE, path: [], exactOut: false, amount: MAX, limit: 0n });
+
+  const after = new Map<string, bigint>();
+  for (const b of buys) after.set(lc(b.asset), b.tokensOut);
+  for (const x of sells) after.set(lc(x.asset), -x.tokens);
+  const needs: Holding[] = holdings
+    .map((h) => (lc(h.asset) === lc(WHYPE) ? { asset: WHYPE, amount: cashNeed } : { asset: h.asset, amount: h.amount + (after.get(lc(h.asset)) ?? 0n) }))
+    .filter((h) => h.amount > 0n);
+  for (const b of buys) if (!needs.some((h) => lc(h.asset) === lc(b.asset))) needs.push({ asset: b.asset, amount: b.tokensOut });
+  if (!needs.some((h) => lc(h.asset) === lc(WHYPE))) needs.push({ asset: WHYPE, amount: cashNeed });
+  const { seed, seedValue } = seedOf(round, needs, coins);
+  return { seed, seedValue, swaps, minNewShares, spend, buys, sells: sells.map(({ spot: _s, ...x }) => x) };
+}
+
 /**
  * Sell: the whole of `token` into HYPE, no less than `floorBps` of what spot says it fetches, then all HYPE
  * wrapped back to cash. The round's cash is set at `expectBps` of the spot proceeds, so a slightly worse fill
