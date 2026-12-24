@@ -42,7 +42,7 @@ The vault never keeps a loose list of coins. It holds exactly one composite at a
 
 - Every state the vault has ever been in is a real composite you can open on Montra, hold or redeem on its own.
 
-- Bedrock is itself a Montra composite, so the composite the vault holds is a basket of baskets, and it changes itself by rule. The one it holds today is [Dowser 4](https://composites.montramarkets.xyz/c/0x160505edfe52ca956190ab853b85a1bb8f96dda3): 60% cash, 40% Bedrock, opened by the bot on 24 Dec 2026.
+- Bedrock, Elon, Megacap and Compute are themselves Montra composites, so the composite the vault holds is a basket of baskets, and it changes itself by rule. The one it holds today is [Dowser 5](https://composites.montramarkets.xyz/c/0x512323f073e68f27888d1edb05337be8a63b2e07): 60% cash and 10% each in Bedrock, Elon, Megacap and Compute, opened by the bot on 24 Dec 2026.
 
 - Deposits go through Montra's zap, so HYPE becomes composite shares and then DOWSER in one step.
 
@@ -64,18 +64,18 @@ Dowser is one vault token, DOWSER. You put in HYPE, and a bot does the part a pe
 
 2. **Check at two minutes.** Have at least 50 different people bought it, and is the price still under 1.5x the launch price? Two yes answers mean buy. Dowser buys before the run, never after it.
 
-3. **Buy into a new composite.** One equal slot of the vault's cash, up to five coins at once. The vault moves into a brand new Montra composite that holds its cash, its Bedrock and every coin it owns, in one transaction.
+3. **Buy into a new composite.** One equal slot of the vault's cash, up to five coins at once. The vault moves into a brand new Montra composite that holds its cash, its four Montra baskets and every coin it owns, in one transaction.
 
 4. **Sell fast.** At 5x, at half, 30% below the highest price since the buy, or after 6 hours. Each sale opens another composite.
 
-5. **Rest between launches.** While it waits, the vault keeps 40% in Bedrock, Montra's own basket, and 60% in cash for the next buy. The bot tops Bedrock back up by rule. The bot can also spread that 40% across Montra's four deep composites in equal parts, which held up better than Bedrock alone on past prices ([how](docs/spikes/rotation.md)).
+5. **Rest between launches.** While it waits, the vault keeps 40% in Montra's four deep composites (Bedrock, Elon, Megacap and Compute) in equal parts, and 60% in cash for the next buy. The bot sets the four back to equal by rule when one drifts five points. On 7 to 24 Dec this way of resting had a third of the worst drop of Bedrock alone, 5.8% against 16.7% ([how it was chosen](docs/spikes/rotation.md)).
 
 6. **Leave any time.** Take everything out as HYPE in three confirmations, or take the cash and coins themselves. Nobody has to approve it.
 
 ```
 launch ──▶ two minutes: 50 buyers and under 1.5x? ──▶ buy: new composite, vault moves in
                                                           │
-  cash and Bedrock, ready for the next one ◀── sell: new composite ◀── 5x / 0.5x / 30% off the high / 6 h
+  cash + 4 baskets, ready for the next one ◀── sell: new composite ◀── 5x / 0.5x / 30% off the high / 6 h
 ```
 
 <img src="docs/media/check.png" alt="The check card: Dowser replays a coin's first two minutes and says whether it would have bought" width="100%" />
@@ -120,10 +120,10 @@ Who can do what, and what the contracts enforce, is in [SECURITY.md](SECURITY.md
 | Part | Status |
 |---|---|
 | Vault, desk, lineage, price recorder | Live on Elysium mainnet ([addresses](docs/DEPLOYMENTS.md)) |
-| Trading bot | Running day and night on the live vault ([live feed](https://dowser-keeper-production.up.railway.app/state.json)). It checks every launch as it lands and opened Dowser 4 by rule, resting 40% in Bedrock |
+| Trading bot | Running day and night on the live vault ([live feed](https://dowser-keeper-production.up.railway.app/state.json)). It checks every launch as it lands and opened Dowser 4 and Dowser 5 by rule, resting 40% across Montra's four deep composites |
 | Buy and sell through the desk | Done on mainnet with a real coin, bought and sold through the desk as a test, each step a new composite |
-| Rest in Bedrock between launches | Live since 24 Dec 2026. The bot opened round 4 by rule: 60% cash, 40% Bedrock ([transaction](https://elysium.kinetiq.xyz/tx/0x4d293edd43b6925bb531879315a7a5bfc0e60d11b01e924331798dea394471c8)) |
-| Rest across Montra's composites | All four deep composites in equal parts ended at 0.95 on 7 to 24 Dec at pool prices, worst drop 5.8%, against 0.90 and 16.7% for Bedrock alone. Built behind `SPREAD=1`. Moving between them one at a time ended at 0.925 once tested fairly and stays switched off: an earlier 1.23 was an error in the test's data ([what went wrong](docs/spikes/rotation.md), [plan and results](docs/replay/PREREG-rotation.md)) |
+| Rest in Montra's four composites between launches | Live since 24 Dec 2026. The bot opened round 4 by rule, 60% cash and 40% Bedrock ([transaction](https://elysium.kinetiq.xyz/tx/0x4d293edd43b6925bb531879315a7a5bfc0e60d11b01e924331798dea394471c8)), then round 5 by rule, 60% cash and 10% each in Bedrock, Elon, Megacap and Compute ([transaction](https://elysium.kinetiq.xyz/tx/0xdb27803ef670572b4526dfe3391c12e74ef3158fee57e2fe81246262fab3710d)) |
+| Why four in equal parts | Tested on 7 to 24 Dec against Bedrock alone, one composite at a time and a lean to the strongest, each plan written down before its run. Equal parts kept 0.95 of its HYPE against 0.90 for Bedrock alone, with a worst drop of 5.8% against 16.7% ([why this rule](docs/spikes/rotation.md), [plans and results](docs/replay/PREREG-rotation.md)) |
 | Deposit through Montra's zap | Done on mainnet from the site's own code |
 | Full exit | Done on mainnet in one transaction |
 | Take out as HYPE | On the site. Run end to end on a fork of mainnet ([record](docs/spikes/reserve.md)) |

@@ -55,3 +55,15 @@ Rest lane, 24 Dec 2026 07:18 UTC: the bot was started with `RESERVE=1`. It recor
 Those values price Bedrock at its pool. At that moment the pool stood about 0.5% above what a Bedrock share holds (0.14567 against 0.14491 HYPE on Montra's API), so at redemption value the step cost about 0.2% of the vault, not 0.03%. The desk buys through pools only; it cannot mint Bedrock in kind.
 
 The drill that proved this path on a fork first is in [spikes/reserve.md](spikes/reserve.md).
+
+Four basket rest, 24 Dec 2026 11:08 UTC: the bot was started with `RESERVE=1 SPREAD=1`. It recorded the four pools for 75 s, then opened round 5 and rolled the vault into it in one transaction.
+
+| What | Value |
+|---|---|
+| Composite, round 5 (Dowser, DWSR5) | `0x512323F073E68F27888D1EdB05337BE8a63b2E07` |
+| Holds | 60.15% WHYPE, 10.09% BEDROCK, 9.92% ELON (`0x6b248cc3b33f9ca98bfe64fa2f46e18379c0caa4`), 9.92% MEGACAP (`0xc76051ec06d24f434d8cca2929c90af32fee3a66`), 9.92% COMPUTE (`0x78dcc3cd151357faf207bdc126bef46ef5d01df1`) |
+| Transaction | `0xdb27803ef670572b4526dfe3391c12e74ef3158fee57e2fe81246262fab3710d` |
+| Moved | Sold Bedrock for 0.3356 HYPE or more, bought 0.1151 HYPE each of Elon, Megacap and Compute |
+| Vault value before and after | 1.1558 and 1.1529 HYPE |
+
+The drill that proved this path on a fork first is `keeper/src/drill-spread.ts`; the choice of rule is in [spikes/rotation.md](spikes/rotation.md).

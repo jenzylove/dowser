@@ -1,48 +1,50 @@
-# Rotation between Montra's composites
+# Resting in Montra's four composites
 
 Date: 24 Dec 2026.
 
 ## What it does
 
-Between launches, 40% of resting money sits in one of Montra's own composites. Once a day the bot compares the four with real pools (Bedrock, Elon, Megacap, Compute). Each composite's pool can trade above or below what its basket really holds, and Montra publishes both. Resting money sits in the healthy one whose pool is cheapest against its basket, and moves only when another is at least one point cheaper, so the move pays for its two pool fees.
+Between launches, 40% of resting money sits in Montra's four composites with real pools (Bedrock, Elon, Megacap, Compute), a quarter of it in each. The other 60% stays in cash for the next launch that passes the check.
 
-A composite is left out when its pool depth is under 5 HYPE, its pool is more than 1.5% above its basket, part of its basket has no fresh price, or Montra does not trust its value.
+Once every ten minutes, while nothing is being bought or sold, the bot looks at the four. It acts in two cases: the baskets together have fallen under 35% of resting money, or one basket is more than five points away from its quarter. Then one desk step sets all four back to equal: what is over its share is sold, what is under is bought, and the vault moves into a new Montra composite that holds the result. Every step is published in the bot's feed with its reason in words, and the site shows it.
 
-A move is two desk steps, each a new composite: leave the old reserve for cash (held to 98% of its pool price), then rest in the new one (after recording its pool for 75 s, so the buy passes the vault's price check). Every look and every move is published in the bot's feed with its reason in words, and the site shows it.
+Each buy is checked against that pool's recorded price, so the bot records all four pools for 75 s before a step. A sale must bring in at least 98% of the pool price.
 
-## Correction: the 1.23 was an error in the test
+## Live
 
-An earlier version of this page said this rule ended at 1.230 on 7 to 24 Dec, against 0.904 for Bedrock alone. That figure was wrong, and the rule stays switched off.
+Round 5, 24 Dec 2026 11:08 UTC, by rule: the bot sold three quarters of its Bedrock and bought Elon, Megacap and Compute in one transaction ([transaction](https://elysium.kinetiq.xyz/tx/0xdb27803ef670572b4526dfe3391c12e74ef3158fee57e2fe81246262fab3710d)). The vault moved into [Dowser 5](https://composites.montramarkets.xyz/c/0x512323f073e68f27888d1edb05337be8a63b2e07): 60% cash and 10% each in the four. The whole step cost 0.25% of the vault.
 
-**What went wrong.** The test measured each composite's gap by setting its hourly pool price in HYPE against a basket value Montra publishes once a day in dollars, turned into HYPE at that hour's price. Most of the gap it measured was the time and currency mismatch between those two numbers, not a real discount. Half of the measured gaps were over 1.5 points, up to 8.3, and on many days all four swung the same way together. Montra's own live gaps for the four sat between 0.39 and 0.62 points on 24 Dec, within a quarter point of each other.
+A launch coin still gets its slot. The cash is untouched by resting, and when a launch passes the check the next composite holds the cash, the four baskets and the coin together.
 
-**The fair test.** Run on pool prices alone, with each day's choice made on the gaps from the day before, the rule ends at 0.925, below holding all four ([addendum three](../replay/PREREG-rotation.md)).
+## Why this rule
 
-| Way to rest, 7 to 24 Dec, pool prices | End value | Worst drop |
-|---|---|---|
-| **All four in equal parts** | **0.95** | **5.8%** |
-| This rule, one at a time, signal a day late | 0.925 | 9.7% |
-| Bedrock alone | 0.90 | 16.7% |
-| Basket whose holdings rose most over 3 days, decided a day before | 0.86 | 14.2% |
-| Basket whose holdings rose most over 7 days, decided a day before | 0.80 | 20.2% |
-| Whichever composite rose most in the last day, every 6 hours | 0.68 | |
+Every way to rest was tested on the same days, 7 to 24 Dec 2026, at the prices the pools really traded at, and each plan was written down before its run ([plans and results](../replay/PREREG-rotation.md)).
 
-So resting money is spread across all four in equal parts (`SPREAD=1`), and this one at a time rule is kept in the code, switched off. The two "holdings rose most" rows test picking a basket by what it holds ([holdings.py](../../replay/rotation/holdings.py), [log](../../replay/rotation/holdings-log.json)); both lost to Bedrock.
+| Way to rest | End value | Moves | Worst drop |
+|---|---|---|---|
+| **All four in equal parts, kept equal (this rule)** | **0.946** | **1** | **5.8%** |
+| Bedrock alone | 0.898 | 0 | 16.7% |
+| One composite at a time, cheapest against its basket, acting a day after the reading | 0.925 | 10 | 9.7% |
+| Lean to the strongest of the four, 40/30/20/10 | 0.906 | 14 | 9.1% |
+| Whichever composite rose most in the last day, every 6 hours | 0.683 | 15 | |
+
+End values start from 1 and are in HYPE. The lean row is from a run that steps at midnight UTC, where equal parts ended at 0.931 and Bedrock alone at 0.868.
+
+- **Four baskets fall less than one.** They do not all drop on the same day, so the worst drop was about a third of Bedrock's.
+- **Rules that move a lot pay the pools.** Every move costs about 0.8% of what changes hands. The lean changed its ranking 14 times and paid 2.2%; leaning the opposite way did just as well, so strength did not carry from one day to the next.
+- **One at a time looked best at first** (1.23), but only when the reading and the trade sat in the same hour of the same day's data. A day later it ended at 0.925.
+
+Equal parts needs no signal, moves least, and is the only one that passed its plan.
 
 ## How it was tested
 
-1. On past prices, 7 to 24 Dec 2026, written down before the run: [PREREG-rotation.md](../replay/PREREG-rotation.md). The first rule tried, "hold whatever rose most", failed and was dropped. This rule passed at first, on data that turned out to be flawed.
-2. The gap was then retested fairly, and the rule failed: see the correction above.
-3. Unit tests: `keeper/test/rotate.test.ts`. The four pool ids are checked against Montra's API.
-4. Read against Montra's live API on 24 Dec 2026 at 08:24 UTC: Bedrock +0.53%, Elon +0.64%, Megacap +0.48%, Compute +0.40%. The rule said: stay in Bedrock, Compute is only 0.13 points cheaper.
-
-## If it is ever switched on
-
-Run the fork drill once. It leaves Bedrock and rests in another composite on a local copy of mainnet, using the bot's own planner and sender:
+1. On past prices, written down before each run: [PREREG-rotation.md](../replay/PREREG-rotation.md), addenda three and four.
+2. Unit tests: `keeper/test/spread.test.ts`. The four pool ids are checked against Montra's API.
+3. On a local copy of mainnet, with the bot's own planner and sender and the site's own deposit code: the step itself, a stranger's deposit and take out as HYPE, a launch coin bought and sold with all four held, and an exit in kind.
 
 ```
 anvil --fork-url https://rpc.montramarkets.xyz --auto-impersonate --port 8546 --chain-id 99901
-RPC_URL=http://127.0.0.1:8546 npx tsx keeper/src/drill-rotate.ts COMPUTE
+RPC_URL=http://127.0.0.1:8546 npx tsx keeper/src/drill-spread.ts
 ```
 
-It ships switched off, and the fair test above gives no reason to switch it on.
+The bot runs it with `RESERVE=1 SPREAD=1`.

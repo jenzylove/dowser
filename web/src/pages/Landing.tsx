@@ -382,9 +382,9 @@ export function Rotation({ r, held }: { r: NonNullable<FeedState['rotation']>; h
         ))}
       </ul>
       <p className="small dim">
-        Tested on 7 to 24 Dec at pool prices: all four baskets in equal parts ended at 0.95 with a worst drop of 5.8%, Bedrock alone at 0.90 with 16.7%. This one at a time rule ended at 0.925 once its signal was taken a day late: an earlier 1.23 came from comparing a daily dollar value with hourly prices, so it stays switched off.{' '}
+        Every look and every move is published with its reason.{' '}
         <a href="https://github.com/jenzylove/dowser/blob/main/docs/spikes/rotation.md" target="_blank" rel="noreferrer">
-          Why it stays off
+          How it was chosen
         </a>
       </p>
       {r.lastWhy && (
