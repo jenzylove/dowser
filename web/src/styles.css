@@ -1377,47 +1377,6 @@ input {
   }
 }
 
-/* what the live rule did: each check replayed */
-.did {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--line);
-}
-.did li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 170px minmax(0, 3fr) 90px;
-  gap: 18px;
-  align-items: center;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--line);
-}
-.did-sym {
-  font-weight: 600;
-  font-size: 17px;
-  text-decoration: none;
-}
-.did-say {
-  color: var(--muted);
-}
-.did-m {
-  text-align: right;
-  font-weight: 600;
-}
-.did-m.up {
-  color: #0a9d5b;
-}
-.did-m.down {
-  color: #d23a2a;
-}
-@media (max-width: 760px) {
-  .did li {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .did-say {
-    grid-column: 1 / -1;
-  }
-}
 
 /* who bought it */
 .who-grid {
