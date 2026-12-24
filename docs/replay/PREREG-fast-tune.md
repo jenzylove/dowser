@@ -173,3 +173,16 @@ After this there is no unseen week. The live keeper is the only forward test lef
 4. it makes at least one and a half times the live setting's trades in week four.
 
 If no setting meets all four, the live rule stays as it is. The table is published either way.
+
+## Addendum five, written Dec 24 2026 before it is run: a second source for the prices
+
+Every number above comes from one source, Montra's own trade API. CoinGecko indexes the same launch pools on
+Elysium on its own, from the chain. `python -I replay/fast/crosscheck.py` asks it two things, for every trade
+the tuned rule made on the fast keeper fill in weeks one to four:
+
+1. **Entry price.** Does the replay's entry price sit inside CoinGecko's one minute candle for that minute
+   (low to high, 1% slack)? Reported as matched, outside, or no candle.
+2. **Dead launches.** For each launch that passed the bar and that Montra's API shows never trading again,
+   does CoinGecko show any trade in the six hours after? If it does, the replay dropped a real trade.
+
+Nothing is tuned from this. The counts are published as they come, mismatches listed by address.
