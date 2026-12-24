@@ -198,12 +198,13 @@ main:has(.home) {
 .hero-copy {
   position: relative;
   z-index: 1;
-  padding: calc(var(--nav) + clamp(36px, 8.5vh, 104px)) var(--edge) 0;
+  /* The space under the words belongs to the picture, so a short screen grows instead of overlapping. */
+  padding: calc(var(--nav) + clamp(36px, 8.5vh, 104px)) var(--edge) clamp(180px, 27vh, 320px);
 }
 .hero h1 {
   font-weight: 540;
   font-stretch: 112%;
-  font-size: clamp(40px, 5.6vw, 90px);
+  font-size: clamp(40px, min(5.6vw, 10.4vh), 90px);
   max-width: 10.8em;
   line-height: 1;
   letter-spacing: -0.035em;
@@ -255,6 +256,17 @@ main:has(.home) {
 @keyframes ping {
   to {
     box-shadow: 0 0 0 10px rgba(255, 255, 255, 0);
+  }
+}
+@media (min-width: 901px) and (max-height: 780px) {
+  .hero-copy {
+    padding-top: calc(var(--nav) + 26px);
+  }
+  .hero-copy p {
+    margin-top: 18px;
+  }
+  .hero-cta {
+    margin-top: 24px;
   }
 }
 
@@ -1742,6 +1754,7 @@ main:has(.home) {
   }
   .hero-copy {
     padding-top: calc(var(--nav) + 26px);
+    padding-bottom: 270px;
   }
   .hero-cta {
     gap: 22px;

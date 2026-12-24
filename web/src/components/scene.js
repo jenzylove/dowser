@@ -85,12 +85,33 @@ export function mountScene(canvas, o) {
   const ticks = [];
   let passDisc = null;
 
+  // Where the words above the picture end, so nothing is ever drawn over them.
+  let floor = 0;
+
   const L = () => {
     const wide = W >= 860;
-    const R = wide ? Math.min(H * 0.27, W * 0.17) : Math.min(W * 0.27, H * 0.13);
+    const big = 23 * (wide ? 1 : 0.72); // the largest coin
+    const top = floor ? floor + (wide ? 22 : 16) : 0;
+    let R = wide ? Math.min(H * 0.27, W * 0.17) : Math.min(W * 0.27, H * 0.13);
+    let y0 = H * 0.775;
+    let spread = H * (wide ? 0.085 : 0.045);
+    let gateH = H * (wide ? 0.13 : 0.07);
+    let cy = H * (wide ? 0.69 : 0.765);
+    if (top && wide && y0 - spread - big < top) {
+      // A short screen: the stream takes the room left under the words.
+      spread = clamp((H - 14 - top - 2 * big) / 2, 10, spread);
+      y0 = top + big + spread;
+      gateH = Math.min(gateH, spread + big - 26);
+    }
+    if (top && !wide && cy - R - 16 < top) {
+      R = Math.min(R, (H - top - 44) / 2);
+      cy = top + R + 16;
+      y0 = cy + H * 0.01;
+      gateH = Math.min(gateH, R - 28);
+    }
     return wide
-      ? { wide, y0: H * 0.775, spread: H * 0.085, gate: W * 0.565, gateH: H * 0.13, cx: W * 0.84, cy: H * 0.69, R }
-      : { wide, y0: H * 0.775, spread: H * 0.045, gate: W * 0.36, gateH: H * 0.07, cx: W * 0.7, cy: H * 0.765, R };
+      ? { wide, y0, spread, gate: W * 0.565, gateH, cx: W * 0.84, cy, R }
+      : { wide, y0, spread, gate: W * 0.36, gateH, cx: W * 0.7, cy, R };
   };
 
   function resize() {
@@ -100,6 +121,7 @@ export function mountScene(canvas, o) {
     H = r.height;
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
+    floor = o.floor ? o.floor() - r.top : 0;
   }
 
   function spawn(x) {
@@ -269,7 +291,7 @@ export function mountScene(canvas, o) {
       ctx.lineTo(g.gate + w, k.y);
       ctx.stroke();
     }
-    label('TWO MINUTE CHECK', g.gate, top - 16, g.wide ? 11 : 10, 0.5, 'center', 600, 1.6);
+    label('TWO MINUTE CHECK', g.wide ? g.gate : g.gate + 8, top - 16, g.wide ? 11 : 10, 0.5, g.wide ? 'center' : 'right', 600, 1.6);
 
     // The token.
     ctx.save();

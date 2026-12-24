@@ -62,7 +62,13 @@ export default function HeroScene({ launches, state, rounds, checks, theme = 'de
     let scene: { stop: () => void } | null = null;
     let dead = false;
     document.fonts.ready.then(() => {
-      if (!dead) scene = mountScene(c, { theme, font: "'Mona Sans Variable', sans-serif", get: () => data.current });
+      if (!dead) scene = mountScene(c, {
+        theme,
+        font: "'Mona Sans Variable', sans-serif",
+        get: () => data.current,
+        // the picture stays under the words and the buttons
+        floor: () => c.parentElement?.querySelector('.hero-cta')?.getBoundingClientRect().bottom ?? 0,
+      });
     });
     return () => {
       dead = true;

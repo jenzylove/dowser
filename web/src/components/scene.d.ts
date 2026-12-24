@@ -1,1 +1,1 @@
-export function mountScene(canvas: HTMLCanvasElement, o: { theme: string; font: string; get: () => unknown; at?: number; still?: boolean }): { redraw: () => void; stop: () => void };
+export function mountScene(canvas: HTMLCanvasElement, o: { theme: string; font: string; get: () => unknown; floor?: () => number; at?: number; still?: boolean }): { redraw: () => void; stop: () => void };
