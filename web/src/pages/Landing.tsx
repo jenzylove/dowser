@@ -245,7 +245,12 @@ function holds(c: ApiComposite | undefined) {
   return `${Math.round(cash / 100)}% cash, ${coins.map((l) => (isBedrock(l) ? `${Math.round(l.weightBps / 100)}% Bedrock` : l.symbol)).join(', ')}`;
 }
 /** What the trade behind a composite was, read from what it holds against the one before. */
-function stepName(c?: ApiComposite, before?: ApiComposite, first = false): string {
+function stepName(c?: ApiComposite, before?: ApiComposite, first = false, test = false): string {
+  // rounds two and three were one test trade run by hand before the bot went live
+  if (test) {
+    const s = stepName(c, before, first);
+    return `Test trade: ${s.charAt(0).toLowerCase()}${s.slice(1)}`;
+  }
   if (!c) return 'A new composite';
   const coins = (x: ApiComposite) => x.legs.filter((l) => l.kind !== 'wrapped').map((l) => l.symbol);
   const now = coins(c);
@@ -294,7 +299,7 @@ function Lineage() {
               <li key={a} className={`${on >= i ? 'lit' : ''} ${cur ? 'cur' : 'old'}`}>
                 <div className="spine-text">
                   <h3>
-                    {stepName(c, before, n === 1)}
+                    {stepName(c, before, n === 1, n === 2 || n === 3)}
                     {cur && <em>holding the vault now</em>}
                   </h3>
                   <p>
@@ -559,7 +564,7 @@ function Safety() {
           </div>
           <div>
             <h3>Only you can withdraw</h3>
-            <p>Dowser trades for you. It can never move your money out. Only the holder of DOWSER can do that.</p>
+            <p>The bot can trade the vault and nothing else. It cannot withdraw, pause, upgrade or charge a fee. Only the holder of DOWSER can take money out.</p>
           </div>
           <div>
             <h3>No fee, no lock</h3>

@@ -124,7 +124,7 @@ export default function Moves() {
                   <span className={`ck-px ${x.px === null ? 'dim' : pOk ? '' : 'down'}`}>{x.px === null ? 'none' : mult(x.px)}</span>
                   <span className="ck-res">
                     <span className={`pill ${x.pass ? 'pill-pass' : ''}`}>{x.pass ? 'Passed' : 'Skipped'}</span>
-                    {whyWords(x, rule.buyers, rule.maxPx, rounds.some((b) => b.kind === 'buy' && b.token.toLowerCase() === x.token.toLowerCase())).replace(/^Passed( the check)?\.\s?/, '')}
+                    {whyWords(x, rule.buyers, rule.maxPx, rounds.some((b) => b.kind === 'buy' && b.token.toLowerCase() === x.token.toLowerCase())).replace(/^Passed( the check)?\.\s?/, '').replace(/^Dowser was still in watch mode\.$/, 'In watch mode, not bought.')}
                   </span>
                   <span className="ck-time dim">{day(x.at)} {clock(x.at)}</span>
                 </div>

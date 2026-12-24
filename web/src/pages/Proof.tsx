@@ -107,6 +107,11 @@ export default function Proof() {
               })}
             </div>
             <p className="dim small">Each figure is the average result per trade after a 1% fee each way, with Dowser buying and selling within seconds, the way it runs live.</p>
+            {d.dead && (
+              <p className="dim small">
+                Some launches pass the check and then never trade again. Counted too, as fees paid and nothing gained, the three weeks still gain: {d.dead.map((x) => gain(x.mean)).join(', ')}.
+              </p>
+            )}
           </section>
 
           <section className="wrap block">

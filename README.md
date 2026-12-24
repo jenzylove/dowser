@@ -83,11 +83,15 @@ The rule was shaped on two weeks of real Montra launches, then locked and run on
 
 | Week | Role | Launches | Trades | Per trade, after fees |
 |---|---|---|---|---|
-| 10 to 17 Nov 2026 | used to shape the rule | 44,867 | 84 | up 5.3% |
-| 24 Nov to 1 Dec 2026 | used to shape the rule | 34,803 | 127 | up 2.5% |
-| **1 to 8 Dec 2026** | **never seen before, run once** | **64,684** | **116** | **up 3.2%** |
+| 10 to 17 Nov 2026 | used to shape the rule | 44,867 | 79 | up 5.8% |
+| 24 Nov to 1 Dec 2026 | used to shape the rule | 34,803 | 110 | up 3.2% |
+| **1 to 8 Dec 2026** | **never seen before, run once** | **64,684** | **88** | **up 4.9%** |
 
-Each figure is the average result per trade after a 1% fee each way, with Dowser buying and selling within seconds, the way it runs live. A launch that passes the check and then never trades again counts as a trade that paid its fees and gained nothing. The plan and the pass mark were committed before week three was opened: [plan and result](docs/replay/PREREG-fast-tune.md).
+Each figure is the average result per trade after a 1% fee each way, with Dowser buying and selling within seconds, the way it runs live. The plan and the pass mark were committed before week three was opened: [plan and result](docs/replay/PREREG-fast-tune.md).
+
+**Launches that die after the check.** In those weeks 5, 17 and 28 launches passed the check and then never traded again. The bot would have bought them and got its money back less fees. They are not in the registered figures above; counted as fees paid and nothing gained, the weeks read up 5.3%, up 2.5% and up 3.2%.
+
+**A quiet week.** A fourth week, 15 to 22 Dec 2026, had a tenth of the launches. The rule made 5 trades and came out flat less fees (0.983x per trade). It stays out when there is no crowd, and that is the market the live bot is in today.
 
 **Checked against a second source.** CoinGecko indexes the same launch pools on its own. Of the 277 buy prices in those three weeks, 255 sit inside CoinGecko's one minute price range and the rest are within 6%. All 50 launches the test counted as dead are dead there too. Code: [crosscheck.py](replay/fast/crosscheck.py).
 
@@ -113,8 +117,8 @@ Who can do what, and what the contracts enforce, is in [SECURITY.md](SECURITY.md
 | Part | Status |
 |---|---|
 | Vault, desk, lineage, price recorder | Live on Elysium mainnet ([addresses](docs/DEPLOYMENTS.md)) |
-| Trading bot | Running day and night, trading the vault ([live feed](https://dowser-keeper-production.up.railway.app/state.json)) |
-| Buy and sell through the desk | Done on mainnet, each one a new composite |
+| Trading bot | Running day and night on the live vault ([live feed](https://dowser-keeper-production.up.railway.app/state.json)). Its first move by rule was the rest into Bedrock. No launch has passed the check since it went live on 24 Dec |
+| Buy and sell through the desk | Done on mainnet as one test trade on a coin picked by hand, each step a new composite |
 | Rest in Bedrock between launches | Live since 24 Dec 2026. The bot opened round 4 by rule: 60% cash, 40% Bedrock ([transaction](https://elysium.kinetiq.xyz/tx/0x4d293edd43b6925bb531879315a7a5bfc0e60d11b01e924331798dea394471c8)) |
 | Deposit through Montra's zap | Done on mainnet from the site's own code |
 | Full exit | Done on mainnet in one transaction |
