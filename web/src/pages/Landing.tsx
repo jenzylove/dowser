@@ -264,7 +264,7 @@ function stepName(c?: ApiComposite, before?: ApiComposite, first = false, test =
   const bought = now.filter((x) => !was.includes(x));
   const sold = was.filter((x) => !now.includes(x));
   // moving resting money into Montra's own basket is not a coin buy
-  const rests = now.filter((x) => x in RESTS).map((x) => RESTS[x]);
+  const rests = Object.keys(RESTS).filter((k) => now.includes(k)).map((k) => RESTS[k]);
   if (bought.length && bought.every((x) => x in RESTS) && !sold.length) return `Rested in ${listWords(rests)}`;
   if (!bought.length && !sold.length && rests.length > 1) return 'Set the baskets back to equal parts';
   if (sold.length === 1 && sold[0] in RESTS && !bought.length) return `Left ${RESTS[sold[0]]}`;
