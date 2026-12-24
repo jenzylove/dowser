@@ -56,6 +56,7 @@ function Panel({ s, vault, bal, have, mine, worth, refresh }: { s?: FeedState; v
       return setMsg({ tone: 'warn', text: 'Type an amount of HYPE, like 0.05.' });
     }
     if (value <= 0n) return setMsg({ tone: 'warn', text: 'Type an amount of HYPE, like 0.05.' });
+    if (have === 0n) return setMsg({ tone: 'warn', text: 'This wallet has no HYPE on Elysium yet. Bring some over first, then put it in.' });
     if (have !== null && value > have) return setMsg({ tone: 'warn', text: `This wallet holds ${cut4(have)} HYPE. Type that much or less.` });
     setBusy('in');
     try {
