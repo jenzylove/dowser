@@ -42,6 +42,10 @@ export interface FeedState {
   rotation?: FeedRotation;
   positions: FeedPosition[];
   recording: FeedRecording[];
+  /** The newest launches the bot has seen and where each stands. `buyers` is the count at the first look. */
+  seen?: { token: string; symbol: string; launchedAt: number; stage: 'new' | 'recording' | 'queued' | 'done'; buyers?: number }[];
+  /** The first look at a launch: how long after launch, and how many buyers keep it on the list. */
+  firstLook?: { atMs: number; buyers: number };
   rule: { checkMs: number; buyers: number; maxPx: number; tp: number; sl: number; trail: number; holdMs: number };
   counts: { launches: number; recorded: number; checked: number; passed: number; bought: number; sold: number; since: number };
 }

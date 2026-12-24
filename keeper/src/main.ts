@@ -124,9 +124,9 @@ async function discover() {
 async function screen(x: Watch) {
   const { trades } = await tradesUntil(x.l.address, Date.now());
   const buyers = new Set(trades.filter((t) => t.isBuy).map((t) => lc(t.trader))).size;
+  x.buyers = buyers;
   if (buyers >= SCREEN_BUYERS) {
     x.stage = "recording";
-    x.buyers = buyers;
     state.counts.recorded++;
     log("recording", { coin: x.l.symbol, token: lc(x.l.address), buyers });
   } else {
@@ -537,6 +537,12 @@ async function buildFeed() {
     recording: [...watching.values()]
       .filter((x) => x.stage === "recording" || x.stage === "queued")
       .map((x) => ({ token: lc(x.l.address), symbol: x.l.symbol, launchedAt: x.l.launchedAt, buyers: x.buyers ?? 0 })),
+    // the newest launches and where each stands, so a holder can see the bot at work
+    seen: [...watching.values()]
+      .sort((a, b) => b.l.launchedAt - a.l.launchedAt)
+      .slice(0, 8)
+      .map((x) => ({ token: lc(x.l.address), symbol: x.l.symbol, launchedAt: x.l.launchedAt, stage: x.stage, buyers: x.buyers })),
+    firstLook: { atMs: SCREEN_AT, buyers: SCREEN_BUYERS },
     rule: RULE,
     counts: state.counts,
   };
