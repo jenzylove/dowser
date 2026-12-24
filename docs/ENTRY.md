@@ -10,10 +10,10 @@ Ready to paste into the form at composites.montramarkets.xyz/competition. Charac
 Dowser
 ```
 
-**What it is and what you are doing** (200 max, 162 used)
+**What it is and what you are doing** (200 max, 192 used)
 
 ```
-One token, DOWSER, that holds one Montra composite and rebuilds it by rule: every trade opens a new composite and carries every holder into it in one transaction.
+One token, DOWSER, holding one Montra composite that rebalances itself by rule: it adds launches that draw 50 buyers in two minutes and keeps Montra's four baskets in equal parts between them.
 ```
 
 **Is it a token?** Not a token. DOWSER is the vault's share, not a token launched on Montra.
