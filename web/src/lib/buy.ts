@@ -31,10 +31,15 @@ const abi = parseAbi([
 /** Montra's composite zap: buys a composite with HYPE, or sells one back into HYPE. */
 export const ZAP = '0x8D92c4691A737840C7555Fc00FbbB84df5190490' as Address;
 
-const BEDROCK = '0x78688be7F30A2c57614eA3ac62ad48bCc8C69806';
-// Bedrock, Montra's own basket, trades in a plain 0.3% HYPE pool. Launch coins trade in their launch pool.
+// Montra's own composites the vault rests in each trade in a plain 0.3% HYPE pool. Launch coins trade in their launch pool.
+const BASKETS = [
+  '0x78688be7f30a2c57614ea3ac62ad48bcc8c69806', // Bedrock
+  '0x6b248cc3b33f9ca98bfe64fa2f46e18379c0caa4', // Elon
+  '0xc76051ec06d24f434d8cca2929c90af32fee3a66', // Megacap
+  '0x78dcc3cd151357faf207bdc126bef46ef5d01df1', // Compute
+];
 const keyOf = (token: Address) =>
-  token.toLowerCase() === BEDROCK.toLowerCase()
+  BASKETS.includes(token.toLowerCase())
     ? { currency0: NATIVE, currency1: token, fee: 3000, tickSpacing: 60, hooks: NATIVE }
     : { currency0: NATIVE, currency1: token, fee: 8388608, tickSpacing: 200, hooks: LAUNCH_HOOK };
 
