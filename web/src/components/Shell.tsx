@@ -87,7 +87,7 @@ export function Footer() {
             <BrandMark size={28} />
             <span>Dowser</span>
           </Link>
-          <p>One token that trades Montra launches for you. Built on Montra composites, on Elysium.</p>
+          <p>A Montra composite that rebuilds itself. Built on Montra composites, on Elysium.</p>
         </div>
         <nav aria-label="Product">
           <h4>Product</h4>

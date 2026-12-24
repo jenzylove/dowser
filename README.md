@@ -4,10 +4,9 @@
 
 # Dowser
 
-**One token that trades Montra launches for you.**
+**A Montra composite that rebuilds itself.**
 
-Dowser checks every new launch at two minutes, buys the ones with a real crowd and sells them fast.
-A Montra composite is a fixed basket. Dowser makes one that moves: every trade opens a new composite from Montra's own factory and carries every holder across in one transaction.
+A Montra composite is a fixed basket. Dowser makes one that moves. It is one token, DOWSER, that holds one Montra composite and changes it by rule: when a new launch draws a real crowd in its first two minutes, Dowser opens a new composite from Montra's own factory with that coin inside and moves every holder into it in one transaction.
 
 [![Live site](https://img.shields.io/badge/live-dowser.vercel.app-1648ff)](https://dowser.vercel.app)
 [![Vault on Elysium](https://img.shields.io/badge/vault-live%20on%20Elysium-1648ff)](https://elysium.kinetiq.xyz/address/0xd0a2114F6A382d2150eC343470f6C4588029dA90)
@@ -15,7 +14,7 @@ A Montra composite is a fixed basket. Dowser makes one that moves: every trade o
 [![Montra Holidays](https://img.shields.io/badge/Montra%20Holidays-Composites-0a0e1e)](https://composites.montramarkets.xyz/competition)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0a0e1e)](LICENSE)
 
-<img src="docs/media/hero.png" alt="Dowser: one token that trades Montra launches for you" width="100%" />
+<img src="docs/media/hero.png" alt="Dowser: a Montra composite that rebuilds itself" width="100%" />
 
 </div>
 
@@ -30,6 +29,22 @@ A Montra composite is a fixed basket. Dowser makes one that moves: every trade o
 | Put in HYPE, get DOWSER | [Vault](https://dowser.vercel.app/vault) | Yes |
 | The vault's composites on Montra | [composites.montramarkets.xyz](https://composites.montramarkets.xyz), search "Dowser" | No |
 | Contracts and transactions | [docs/DEPLOYMENTS.md](docs/DEPLOYMENTS.md) | No |
+
+## Built on Montra composites
+
+A Montra composite is a fixed basket. Dowser makes one that moves.
+
+The vault never keeps a loose list of coins. It holds exactly one composite at a time, made by Montra's own factory. When Dowser buys or sells, the desk creates the next composite, moves the whole vault into it and records it in an on chain lineage, all in one transaction.
+
+- Every state the vault has ever been in is a real composite you can open on Montra, hold or redeem on its own.
+
+- Bedrock is itself a Montra composite, so the composite the vault holds is a basket of baskets, and it changes itself by rule. The one it holds today is [Dowser 4](https://composites.montramarkets.xyz/c/0x160505edfe52ca956190ab853b85a1bb8f96dda3): 60% cash, 40% Bedrock, opened by the bot on 24 Dec 2026.
+
+- Deposits go through Montra's zap, so HYPE becomes composite shares and then DOWSER in one step.
+
+- Withdrawals pay out in kind, the same way a composite redeems, or are sold back to HYPE through Montra's zap in the same sitting.
+
+- DOWSER is a share of the vault. New DOWSER is made only when HYPE comes in and it is burned on the way out, so nobody's share is watered down.
 
 ## The problem
 
@@ -60,22 +75,6 @@ launch ──▶ two minutes: 50 buyers and under 1.5x? ──▶ buy: new compo
 ```
 
 <img src="docs/media/check.png" alt="The check card: Dowser replays a coin's first two minutes and says whether it would have bought" width="100%" />
-
-## Built on Montra composites
-
-A Montra composite is a fixed basket. Dowser makes one that moves.
-
-The vault never keeps a loose list of coins. It holds exactly one composite at a time, made by Montra's own factory. When Dowser buys or sells, the desk creates the next composite, moves the whole vault into it and records it in an on chain lineage, all in one transaction.
-
-- Every state the vault has ever been in is a real composite you can open on Montra, hold or redeem on its own.
-
-- Bedrock is itself a Montra composite, so the composite the vault holds is a basket of baskets, and it changes itself by rule. The one it holds today is [Dowser 4](https://composites.montramarkets.xyz/c/0x160505edfe52ca956190ab853b85a1bb8f96dda3): 60% cash, 40% Bedrock, opened by the bot on 24 Dec 2026.
-
-- Deposits go through Montra's zap, so HYPE becomes composite shares and then DOWSER in one step.
-
-- Withdrawals pay out in kind, the same way a composite redeems, or are sold back to HYPE through Montra's zap in the same sitting.
-
-- DOWSER is a share of the vault. New DOWSER is made only when HYPE comes in and it is burned on the way out, so nobody's share is watered down.
 
 ## Tested before it touched money
 

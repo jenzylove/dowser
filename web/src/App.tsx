@@ -9,7 +9,7 @@ import Proof from './pages/Proof';
 import Demo from './pages/Demo';
 
 const titles: Record<string, string> = {
-  '/': 'Dowser, one token that trades Montra launches for you',
+  '/': 'Dowser, a Montra composite that rebuilds itself',
   '/vault': 'The vault, Dowser',
   '/moves': 'Trades, Dowser',
   '/proof': 'Proof, Dowser',

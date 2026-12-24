@@ -27,14 +27,14 @@ function Hero() {
     <section className="hero">
       <HeroScene launches={launches} state={st} rounds={r.status === 'ok' ? r.data : undefined} checks={c.status === 'ok' ? c.data : undefined} />
       <div className="hero-copy">
-        <h1>One token that trades Montra launches for you.</h1>
-        <p>Dowser checks every new launch at two minutes, buys the ones with a real crowd and sells them fast. Put in HYPE, leave any time.</p>
+        <h1>A Montra composite that rebuilds itself.</h1>
+        <p>Dowser holds one Montra composite and changes it by rule. When a launch draws a real crowd in its first two minutes, Dowser opens a new composite with that coin inside and moves every holder across in one transaction. Put in HYPE, leave any time.</p>
         <div className="hero-cta">
           <Link to="/vault" className="btn btn-light btn-lg">
             Get DOWSER
           </Link>
-          <Link to="/#how" className="link-light">
-            How it works
+          <Link to="/#composite" className="link-light">
+            See every composite it made
           </Link>
         </div>
       </div>
@@ -52,7 +52,7 @@ function Problem() {
     <section className="sec" ref={reveal}>
       <div className="wrap split">
         <div>
-          <p className="kicker">01 · The problem</p>
+          <p className="kicker">02 · Why launches</p>
           <h2>The good launches move in minutes. You find them in hours.</h2>
           <p className="body">
             {stats ? `${num(stats.launched24h)} coins launched on Montra in the last day.` : 'Hundreds of coins launch on Montra every day.'} The ones worth owning draw their crowd in the first two minutes, long before they reach
@@ -123,7 +123,7 @@ function How() {
   return (
     <section className="sec sec-tint" id="how">
       <div className="wrap">
-        <p className="kicker">02 · How it works</p>
+        <p className="kicker">03 · How it works</p>
         <h2>You hold one token. It does the watching.</h2>
         <ol className="spine" ref={box}>
           <li className={on >= 0 ? 'lit' : ''}>
@@ -277,13 +277,28 @@ function Lineage() {
   const total = st?.round || list?.length || 0;
   const first = list ? total - list.length + 1 : 1;
   return (
-    <section className="sec" ref={reveal}>
+    <section className="sec" id="composite" ref={reveal}>
       <div className="wrap">
-        <p className="kicker">03 · Built on Montra composites</p>
+        <p className="kicker">01 · The composite</p>
         <h2>A composite is a fixed basket. Dowser makes one that moves.</h2>
         <p className="body body-wide">
           Every trade Dowser makes opens a new composite from Montra's own factory and carries every holder across in the same transaction. Each one below is real. Open it on Montra and redeem it yourself.
         </p>
+        <ol className="roll-steps">
+          <li>
+            <b>Montra's factory makes the next composite</b>
+            <span>with what the vault will hold after the trade.</span>
+          </li>
+          <li>
+            <b>The vault swaps and moves in</b>
+            <span>its cash, its coins and every holder's share, together.</span>
+          </li>
+          <li>
+            <b>The lineage records it on chain</b>
+            <span>so every state the vault has been in can be opened and checked.</span>
+          </li>
+        </ol>
+        <p className="small dim">All three happen in one transaction. If any part fails, nothing moves.</p>
         {st?.reserve && (
           <p className="body body-wide">
             Between launches, part of the vault rests in {st.reserve.name}, Montra's own basket. So the composite Dowser holds is a basket of baskets, and it changes itself by rule.
@@ -654,10 +669,10 @@ function Now() {
   const st = s.status === 'ok' ? s.data : undefined;
   const k = st?.counts;
   const items: [string, string][] = [
+    ['Montra composites made', st ? num(st.round) : ''],
+    ['Holding the vault now', st ? `DWSR${st.round}` : ''],
     ['In the vault now', st ? hype(st.vault.navHype) : ''],
     ['Launches watched', k ? num(k.launches) : ''],
-    ['Montra composites made', st ? num(st.round) : ''],
-    ['Fee to put in or take out', 'None'],
   ];
   return (
     <section className="now" aria-label="Right now">
@@ -703,9 +718,9 @@ export default function Landing() {
     <div className="home">
       <Hero />
       <Now />
+      <Lineage />
       <Problem />
       <How />
-      <Lineage />
       <Try />
       <Proof />
       <Safety />
