@@ -20,18 +20,20 @@ One token, DOWSER, backed by its own Montra composite that rebalances itself by 
 
 ## 2. Composites
 
-**How it uses composites** (800 max, 781 used)
+**How it uses composites** (800 max, 799 used)
 
 ```
-Dowser is a vault. You put in HYPE and get DOWSER, your share of it.
+Dowser is a vault. Put in HYPE, get DOWSER, your share of it.
 
-All the vault's money sits in one composite that Dowser makes with Montra's factory. Today it is DWSR5: 60% cash and 10% each of Bedrock, Elon, Megacap and Compute, Montra's own composites.
+All its money sits in one composite that Dowser makes with Montra's factory. Today that is DWSR5: 60% cash and 10% each of Bedrock, Elon, Megacap and Compute, Montra's own composites.
 
-A bot watches every new Montra launch. If a launch gets 50 different buyers in its first two minutes and its price is still under 1.5x its first trade, the bot buys it.
+A bot watches every new Montra launch. If one gets 50 different buyers in its first 2 minutes and is still under 1.5x its first trade, the bot buys it.
 
-A buy does not edit the composite. Dowser makes a new composite with the coin inside and moves the whole vault into it in one transaction. Selling the coin does the same. So does setting the four baskets back to equal.
+A buy does not edit the composite. Dowser makes a new one with the coin inside and moves the whole vault into it in one transaction. Selling the coin does the same. So does setting the four baskets back to equal.
 
-5 composites so far, DWSR1 to DWSR5, all live on Montra on Elysium mainnet. The buy rule was tested on 64,684 past launches first.
+Why 50 buyers and 1.5x: on a week of 64,684 launches the rule had never seen, it made 88 trades, up 4.9% a trade on average after fees.
+
+Live on Elysium mainnet: DWSR1 to DWSR5 so far.
 ```
 
 **Links** (up to four)
