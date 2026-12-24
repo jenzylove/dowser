@@ -1,5 +1,5 @@
 // Live reads from Montra's public API. Every figure shown from here is fetched, never typed.
-import type { Trade } from './rule';
+import { byTime, type Trade } from './rule';
 
 const API = 'https://api.montramarkets.xyz/api';
 
@@ -115,6 +115,6 @@ export async function tradesUntil(token: string, until: number, onProgress?: (n:
   return out
     .filter((x) => (seen.has(x.id) ? false : (seen.add(x.id), true)))
     .filter((x) => x.t <= until)
-    .map((x) => ({ t: x.t, isBuy: x.isBuy, trader: x.trader, price: Number(x.price) }))
-    .sort((a, b) => a.t - b.t);
+    .map((x) => ({ t: x.t, isBuy: x.isBuy, trader: x.trader, price: Number(x.price), id: x.id }))
+    .sort(byTime);
 }

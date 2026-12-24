@@ -1,6 +1,6 @@
 // Montra's public API: new launches and a coin's trades. No key.
 import type { Address, Hex } from "viem";
-import type { Trade } from "./rule.ts";
+import { byTime, type Trade } from "./rule.ts";
 
 const API = "https://api.montramarkets.xyz";
 
@@ -33,6 +33,12 @@ export async function newLaunches(): Promise<Launch[]> {
   }));
 }
 
+/** When a coin launched, by its address. */
+export async function launchedAt(token: string): Promise<number | undefined> {
+  const d = await get<{ tokens: any[] }>(`/api/tokens?search=${token}&limit=5`);
+  return d.tokens?.find((t) => String(t.address).toLowerCase() === token.toLowerCase())?.launchedAt;
+}
+
 /** Every trade of a coin up to `until` (ms), oldest first. Pages back 100 at a time. */
 export async function tradesUntil(token: Address, until: number, maxPages = 20): Promise<{ trades: Trade[]; newest: number }> {
   const out: Trade[] = [];
@@ -43,11 +49,11 @@ export async function tradesUntil(token: Address, until: number, maxPages = 20):
     const page = d.trades ?? [];
     for (const x of page) {
       newest = Math.max(newest, x.t);
-      if (x.t <= until) out.push({ t: x.t, isBuy: !!x.isBuy, trader: x.trader ?? x.sender, price: Number(x.price) });
+      if (x.t <= until) out.push({ t: x.t, isBuy: !!x.isBuy, trader: x.trader ?? x.sender, price: Number(x.price), id: Number(x.id) });
     }
     if (page.length < 100) break;
     before = page[page.length - 1].id;
   }
-  out.sort((a, b) => a.t - b.t);
+  out.sort(byTime);
   return { trades: out, newest };
 }

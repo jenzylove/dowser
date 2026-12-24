@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { formatEther, getAddress, type Address, type Hex } from "viem";
 import { coinOf, isCash, poke, pub, sendStep, spots, vaultHoldings, waitTx, wallet, LIVE, roundCount, type Wallet } from "./chain.ts";
-import { newLaunches, tradesUntil, type Launch } from "./montra.ts";
+import { launchedAt, newLaunches, tradesUntil, type Launch } from "./montra.ts";
 import { hypeForTokens, isReserve, keyFor, launchKey, planBuy, planRest, planSell, poolId, priceOf, RESERVE, REST_BPS, WHYPE, type Coin, type Holding, type PoolKey } from "./plan.ts";
 import { checkEntry, checkExit, RULE, type ExitReason, type Position } from "./rule.ts";
 import { serve, type FeedCheck, type FeedRound, type FeedState } from "./feed.ts";
@@ -130,13 +130,33 @@ async function pokeAll() {
   }
 }
 
+// Checks saved before trades were read in chain order are judged again from the coin's real trades, once.
+async function recheck() {
+  for (const c of state.checks) {
+    if (c.v === 2) continue;
+    try {
+      const L = await launchedAt(c.token);
+      if (!L) continue;
+      const { trades } = await tradesUntil(c.token as Address, L + RULE.checkMs);
+      const r = checkEntry(L, trades);
+      const was = c.pass;
+      Object.assign(c, { buyers: r.buyers, px: r.firstPrice ? r.lastPrice / r.firstPrice : null, pass: r.pass, why: r.reason, v: 2 });
+      if (was !== r.pass) state.counts.passed += r.pass ? 1 : -1;
+      log("recheck", { coin: c.symbol, token: c.token, pass: r.pass, buyers: r.buyers, px: c.px, was });
+    } catch (e) {
+      log("error", { during: "recheck", message: short(e) });
+    }
+  }
+  save();
+}
+
 async function judge(x: Watch) {
   const T = x.l.launchedAt + RULE.checkMs;
   const { trades, newest } = await tradesUntil(x.l.address, T);
   const r = checkEntry(x.l.launchedAt, trades);
   log("check", { coin: x.l.symbol, token: lc(x.l.address), pass: r.pass, buyers: r.buyers, px: r.firstPrice ? r.lastPrice / r.firstPrice : null, why: r.reason, apiLagMs: Date.now() - newest });
   state.counts.checked++;
-  state.checks.unshift({ at: Date.now(), token: lc(x.l.address), symbol: x.l.symbol, buyers: r.buyers, px: r.firstPrice ? r.lastPrice / r.firstPrice : null, pass: r.pass, why: r.reason });
+  state.checks.unshift({ at: Date.now(), token: lc(x.l.address), symbol: x.l.symbol, buyers: r.buyers, px: r.firstPrice ? r.lastPrice / r.firstPrice : null, pass: r.pass, why: r.reason, v: 2 });
   state.checks.length = Math.min(state.checks.length, 500);
   if (r.pass) {
     state.counts.passed++;
@@ -405,3 +425,4 @@ every(1000, async function exitLoop() { await exits(); });
 every(5000, async function restLoop() { await rest(); });
 every(250, async function deskLoop() { await drain(); });
 every(5000, async function feedLoop() { await buildFeed(); });
+void recheck();

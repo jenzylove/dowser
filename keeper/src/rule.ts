@@ -17,6 +17,7 @@ export interface Trade {
   isBuy: boolean;
   trader: string;
   price: number; // HYPE per token
+  id?: number; // Montra's trade id: chain order, breaks ties inside one second
 }
 
 export interface EntryCheck {
@@ -27,10 +28,13 @@ export interface EntryCheck {
   reason: string;
 }
 
+// Trades in the same second are ordered by Montra's id (chain order), so the first trade is the launch price itself.
+export const byTime = (a: Trade, b: Trade) => a.t - b.t || (a.id ?? 0) - (b.id ?? 0);
+
 /** Applies the entry rule to the trades seen up to launch + checkMs. Trades may come in any order. */
 export function checkEntry(launchedAt: number, trades: Trade[], rule = RULE): EntryCheck {
   const T = launchedAt + rule.checkMs;
-  const seen = trades.filter((x) => x.t <= T && x.price > 0).sort((a, b) => a.t - b.t);
+  const seen = trades.filter((x) => x.t <= T && x.price > 0).sort(byTime);
   const none = { pass: false, buyers: 0, firstPrice: 0, lastPrice: 0 };
   if (seen.length === 0) return { ...none, reason: "no trades" };
   const buyers = new Set(seen.filter((x) => x.isBuy).map((x) => x.trader.toLowerCase())).size;

@@ -39,6 +39,16 @@ describe("entry rule", () => {
     t.push({ t: L + 100_000, isBuy: true, trader: "0xlate", price: 1.6e-8 });
     expect(checkEntry(L, t).pass).toBe(false);
   });
+  it("measures the price from the very first trade when the launch second holds several", () => {
+    // Real case, Dec 23 2026: four buys landed in the launch second and lifted the price 2.8 times.
+    // Montra's API returns trades newest first, so they arrive here in reverse.
+    const launch: Trade[] = [6.06e-8, 9.37e-8, 1.547e-7, 1.679e-7].map((price, i) => ({ t: L, isBuy: true, trader: `0xa${i}`, price, id: 100 + i }));
+    const crowd = buys(60, L + 5000, 2.44e-7).map((x, i) => ({ ...x, id: 200 + i }));
+    const r = checkEntry(L, [...launch, ...crowd].reverse());
+    expect(r.firstPrice).toBe(6.06e-8);
+    expect(r.lastPrice / r.firstPrice).toBeGreaterThan(4);
+    expect(r.pass).toBe(false);
+  });
   it("sells are not buyers", () => {
     const t = buys(50, L + 1000, 1e-8).map((x, i) => (i < 5 ? { ...x, isBuy: false } : x));
     expect(checkEntry(L, t).buyers).toBe(45);
