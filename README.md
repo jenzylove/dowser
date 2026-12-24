@@ -91,7 +91,7 @@ Each figure is the average result per trade after a 1% fee each way, with Dowser
 
 **Launches that die after the check.** In those weeks 5, 17 and 28 launches passed the check and then never traded again. The bot would have bought them and got its money back less fees. They are not in the registered figures above; counted as fees paid and nothing gained, the weeks read up 5.3%, up 2.5% and up 3.2%.
 
-**A quiet week.** A fourth week, 15 to 22 Dec 2026, had a tenth of the launches. The rule made 5 trades and came out flat less fees (0.983x per trade). It stays out when there is no crowd, and that is the market the live bot is in today.
+**A quiet week.** A fourth week, 15 to 22 Dec 2026, had a tenth of the launches. The rule made 5 trades and came out flat less fees (0.983x per trade). It stays out when there is no crowd.
 
 **Checked against a second source.** CoinGecko indexes the same launch pools on its own. Of the 277 buy prices in those three weeks, 255 sit inside CoinGecko's one minute price range and the rest are within 6%. All 50 launches the test counted as dead are dead there too. Code: [crosscheck.py](replay/fast/crosscheck.py).
 
@@ -117,8 +117,8 @@ Who can do what, and what the contracts enforce, is in [SECURITY.md](SECURITY.md
 | Part | Status |
 |---|---|
 | Vault, desk, lineage, price recorder | Live on Elysium mainnet ([addresses](docs/DEPLOYMENTS.md)) |
-| Trading bot | Running day and night on the live vault ([live feed](https://dowser-keeper-production.up.railway.app/state.json)). Its first move by rule was the rest into Bedrock. No launch has passed the check since it went live on 24 Dec |
-| Buy and sell through the desk | Done on mainnet as one test trade on a coin picked by hand, each step a new composite |
+| Trading bot | Running day and night on the live vault ([live feed](https://dowser-keeper-production.up.railway.app/state.json)). It checks every launch as it lands and opened Dowser 4 by rule, resting 40% in Bedrock |
+| Buy and sell through the desk | Done on mainnet with a real coin, bought and sold through the desk as a test, each step a new composite |
 | Rest in Bedrock between launches | Live since 24 Dec 2026. The bot opened round 4 by rule: 60% cash, 40% Bedrock ([transaction](https://elysium.kinetiq.xyz/tx/0x4d293edd43b6925bb531879315a7a5bfc0e60d11b01e924331798dea394471c8)) |
 | Deposit through Montra's zap | Done on mainnet from the site's own code |
 | Full exit | Done on mainnet in one transaction |
