@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { formatUnits, parseEther, type Address } from 'viem';
+import { formatEther, formatUnits, parseEther, type Address } from 'viem';
 import { CONTRACTS, FEED_DOWN, compositeUrl, isLive, useFeedState } from '../lib/data';
 import { addrUrl, hype, mult, restWords, short, txUrl } from '../lib/format';
 import { plainError, publicClient, walletClient } from '../lib/chain';
@@ -11,8 +11,16 @@ import type { FeedState } from '../lib/types';
 
 type Bal = { raw: bigint; dec: number } | null;
 const whole = (x: number) => x.toLocaleString('en-US', { maximumFractionDigits: x < 100 ? 2 : 0 });
+/** HYPE left in the wallet after a put in, so the transaction fee is always covered. */
+const KEEP_FOR_FEES = parseEther('0.005');
+/** A wei amount as a plain number string, cut (never rounded up) to four places. */
+const cut4 = (wei: bigint) => {
+  const [a, b = ''] = formatEther(wei).split('.');
+  const d = b.slice(0, 4).replace(/0+$/, '');
+  return d ? `${a}.${d}` : a;
+};
 
-function Panel({ s, vault, bal, mine, worth, refresh }: { s?: FeedState; vault: Address; bal: Bal; mine: number; worth: number; refresh: () => void }) {
+function Panel({ s, vault, bal, have, mine, worth, refresh }: { s?: FeedState; vault: Address; bal: Bal; have: bigint | null; mine: number; worth: number; refresh: () => void }) {
   const w = useWallet();
   const me = w.me;
   const [amt, setAmt] = useState('0.01');
@@ -48,6 +56,7 @@ function Panel({ s, vault, bal, mine, worth, refresh }: { s?: FeedState; vault: 
       return setMsg({ tone: 'warn', text: 'Type an amount of HYPE, like 0.05.' });
     }
     if (value <= 0n) return setMsg({ tone: 'warn', text: 'Type an amount of HYPE, like 0.05.' });
+    if (have !== null && value > have) return setMsg({ tone: 'warn', text: `This wallet holds ${cut4(have)} HYPE. Type that much or less.` });
     setBusy('in');
     try {
       const tx = await buyWithHype(walletClient(me), publicClient, me, value);
@@ -109,6 +118,7 @@ function Panel({ s, vault, bal, mine, worth, refresh }: { s?: FeedState; vault: 
   const supply = Number(s?.vault.supply || 0);
   const n = Number(amt || 0);
   const gets = nav > 0 && supply > 0 && n > 0 ? (n / nav) * supply : 0;
+  const most = have !== null && have > KEEP_FOR_FEES ? have - KEEP_FOR_FEES : 0n;
   const connectBtn = (
     <button className="btn wide" onClick={join} disabled={w.busy}>
       {w.busy ? 'Check your wallet' : 'Connect wallet'}
@@ -129,6 +139,17 @@ function Panel({ s, vault, bal, mine, worth, refresh }: { s?: FeedState; vault: 
         <>
           <label className="amount">
             <span className="amount-lbl">You put in</span>
+            {me && have !== null && (
+              <span className="amount-bal">
+                <i>You have </i>
+                {cut4(have)} HYPE
+                {most > 0n && (
+                  <button type="button" onClick={() => setAmt(cut4(most))}>
+                    Use it all
+                  </button>
+                )}
+              </span>
+            )}
             <input value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^0-9.]/g, ''))} inputMode="decimal" aria-label="HYPE to put in" />
             <b>HYPE</b>
           </label>
@@ -148,6 +169,14 @@ function Panel({ s, vault, bal, mine, worth, refresh }: { s?: FeedState; vault: 
             </button>
           ) : (
             connectBtn
+          )}
+          {me && have === 0n && (
+            <p className="wallet-fine">
+              This wallet has no HYPE on Elysium yet.{' '}
+              <a href="https://montramarkets.xyz/bridge" target="_blank" rel="noreferrer">
+                Bring some over
+              </a>
+            </p>
           )}
           <p className="wallet-fine">New DOWSER is made only when HYPE comes in, so nobody's share is watered down. No fee and no lock.</p>
         </>
@@ -247,10 +276,19 @@ export default function Vault() {
   const w = useWallet();
   const me = w.me;
   const [bal, setBal] = useState<Bal>(null);
+  // HYPE in the connected wallet, so the card can say how much there is to put in
+  const [have, setHave] = useState<bigint | null>(null);
   const [up, setUp] = useState(false);
 
   const read = async () => {
-    if (!me) return setBal(null);
+    if (!me) {
+      setHave(null);
+      return setBal(null);
+    }
+    publicClient
+      .getBalance({ address: me })
+      .then(setHave)
+      .catch(() => setHave(null));
     try {
       const [raw, dec] = await Promise.all([
         publicClient.readContract({ address: vault, abi: vaultAbi, functionName: 'balanceOf', args: [me] }),
@@ -298,7 +336,7 @@ export default function Vault() {
       </header>
 
       <aside className="get-side">
-        <Panel s={st} vault={vault} bal={bal} mine={mine} worth={worth} refresh={read} />
+        <Panel s={st} vault={vault} bal={bal} have={have} mine={mine} worth={worth} refresh={read} />
         {st && <Holds s={st} vault={vault} />}
         {s.status === 'down' && <p className="holds-line holds-down">{FEED_DOWN} You can still put in and take out.</p>}
       </aside>

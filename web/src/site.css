@@ -1411,6 +1411,32 @@ main:has(.home) {
   font-size: 13.5px;
   font-weight: 500 !important;
 }
+.amount-bal {
+  position: absolute;
+  top: 14px;
+  right: 20px;
+  display: flex;
+  gap: 10px;
+  font-size: 13.5px;
+  font-weight: 500 !important;
+}
+.amount-bal i {
+  font-style: normal;
+}
+@media (max-width: 520px) {
+  .amount-bal i {
+    display: none;
+  }
+}
+.amount-bal button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 640;
+  color: var(--blue);
+  cursor: pointer;
+}
 .amount input {
   width: 100%;
   font-size: 34px;
