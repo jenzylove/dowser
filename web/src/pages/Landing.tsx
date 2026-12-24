@@ -3,7 +3,7 @@ import HeroScene from '../components/HeroScene';
 import { useWho, whoLine } from '../components/WhoBought';
 import { whyWords } from '../components/Live';
 import { compositeUrl, useChecks, useFeedState, useNow, useProof, useRounds } from '../lib/data';
-import { ago, bar as barX, dur, hype, mult, num, pct, tokenUrl, txUrl } from '../lib/format';
+import { ago, bar as barX, dur, hype, listWords, mult, restWords, num, pct, tokenUrl, txUrl } from '../lib/format';
 import { reveal, useComposites, useLatest, useLineage, useMontraStats } from '../lib/live';
 import * as montra from '../lib/montra';
 import type { ApiComposite, ApiLeg, ApiToken } from '../lib/montra';
@@ -117,6 +117,7 @@ function How() {
   const s = useFeedState();
   const c = useChecks();
   const st = s.status === 'ok' ? s.data : undefined;
+  const rw = restWords(st);
   const r = st?.rule || RULE;
   const checks = c.status === 'ok' ? c.data.slice(0, 3) : [];
   const rr = useRounds();
@@ -165,8 +166,8 @@ function How() {
             <div className="spine-text">
               <h3>Every trade makes a new Montra composite.</h3>
               <p>
-                {st?.reserve
-                  ? `The vault holds one composite: cash, ${st.reserve.name} (Montra's own basket) and the coins it owns. Each trade opens a fresh one and moves everyone into it in a single transaction.`
+                {rw
+                  ? `The vault holds one composite: cash, ${rw.names} (Montra's own ${rw.many ? 'baskets' : 'basket'}) and the coins it owns. Each trade opens a fresh one and moves everyone into it in a single transaction.`
                   : 'The vault holds one composite: its cash plus the coins it owns. Each buy or sell opens a fresh one and moves everyone into it in a single transaction.'}
               </p>
             </div>
@@ -263,7 +264,9 @@ function stepName(c?: ApiComposite, before?: ApiComposite, first = false, test =
   const bought = now.filter((x) => !was.includes(x));
   const sold = was.filter((x) => !now.includes(x));
   // moving resting money into Montra's own basket is not a coin buy
-  if (bought.length === 1 && bought[0] in RESTS && !sold.length) return `Rested in ${RESTS[bought[0]]}`;
+  const rests = now.filter((x) => x in RESTS).map((x) => RESTS[x]);
+  if (bought.length && bought.every((x) => x in RESTS) && !sold.length) return `Rested in ${listWords(rests)}`;
+  if (!bought.length && !sold.length && rests.length > 1) return 'Set the baskets back to equal parts';
   if (sold.length === 1 && sold[0] in RESTS && !bought.length) return `Left ${RESTS[sold[0]]}`;
   if (bought.length && sold.length) return `Sold ${sold.join(', ')}, bought ${bought.join(', ')}`;
   if (bought.length) return `Bought ${bought.join(', ')}`;
@@ -276,6 +279,7 @@ const madeOn = (t: number) => new Date(t).toLocaleDateString('en', { month: 'sho
 function Lineage() {
   const s = useFeedState();
   const st = s.status === 'ok' ? s.data : undefined;
+  const rw = restWords(st);
   const list = useLineage(st?.contracts.lineage, st?.round || 0);
   const info = useComposites(list);
   const [box, on] = useSpine(list?.length || 0);
@@ -304,9 +308,9 @@ function Lineage() {
           </li>
         </ol>
         <p className="small dim">All three happen in one transaction. If any part fails, nothing moves.</p>
-        {st?.reserve && (
+        {rw && (
           <p className="body body-wide">
-            Between launches, part of the vault rests in {st.reserve.name}, Montra's own basket. So the composite Dowser holds is a basket of baskets, and it changes itself by rule.
+            Between launches, part of the vault rests in {rw.names}, Montra's own {rw.many ? 'baskets, in equal parts' : 'basket'}. So the composite Dowser holds is a basket of baskets, and it changes itself by rule.
           </p>
         )}
         {st?.rotation && <Rotation r={st.rotation} held={st.reserve?.token} />}
@@ -683,11 +687,12 @@ function Start() {
 function Faq() {
   const s = useFeedState();
   const st = s.status === 'ok' ? s.data : undefined;
+  const rw = restWords(st);
   const qa: [string, string][] = [
-    ['What is DOWSER?', st?.reserve ? `One token that is your share of a vault. The vault holds cash, ${st.reserve.name} (Montra's own basket) and, when a launch passes the check, up to five coins. Its value follows what it holds.` : 'One token that is your share of a vault. The vault holds cash and, when a launch passes the check, up to five coins. Its value follows what it holds.'],
+    ['What is DOWSER?', rw ? `One token that is your share of a vault. The vault holds cash, ${rw.names} (Montra's own ${rw.many ? 'baskets' : 'basket'}) and, when a launch passes the check, up to five coins. Its value follows what it holds.` : 'One token that is your share of a vault. The vault holds cash and, when a launch passes the check, up to five coins. Its value follows what it holds.'],
     ['How many DOWSER are there?', 'Only as many as people have bought. New DOWSER is made when someone puts HYPE in, at the vault\'s value that minute, and it is burned when they take out. Nobody can print more, so your share is never watered down.'],
     ['What does it buy?', `New Montra launches that reach ${RULE.buyers} different buyers in their first two minutes while the price is still within ${barX(RULE.maxPx)} of the first trade. Nothing else.`],
-    ['How often does it trade?', 'Every time a launch passes the check. In the busiest test week that was more than ten times a day. ' + (st?.reserve ? `Between launches, part of your money rests in ${st.reserve.name}, Montra's own basket, and the rest waits in cash.` : 'When nothing is worth buying, your money waits in cash.')],
+    ['How often does it trade?', 'Every time a launch passes the check. In the busiest test week that was more than ten times a day. ' + (rw ? `Between launches, part of your money rests in ${rw.names}, Montra's own ${rw.many ? 'baskets, in equal parts' : 'basket'}, and the rest waits in cash.` : 'When nothing is worth buying, your money waits in cash.')],
     ['Who decides?', 'One fixed rule, written in code. No person and no AI picks coins.'],
     ['Where does my money sit?', 'In the vault contract on Elysium, inside a Montra composite. Only you can take your share out.'],
     ['What does it cost?', 'Nothing to Dowser. Trades inside the vault pay Montra\'s normal fees.'],

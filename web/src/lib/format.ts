@@ -69,6 +69,15 @@ export const txUrl = (h: string) => `${EXPLORER}/tx/${h}`;
 export const addrUrl = (a: string) => `${EXPLORER}/address/${a}`;
 export const tokenUrl = (a: string) => `${MONTRA}/token/${a}`;
 
+/** "Bedrock", or "Bedrock, Elon, Megacap and Compute". */
+export const listWords = (xs: string[]) => (xs.length < 2 ? xs[0] || '' : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+/** The Montra baskets the vault rests in now, in words, and whether there is more than one. */
+export function restWords(st?: { reserve?: { name: string }; reserves?: { name: string }[] }): { names: string; many: boolean; count: number } | undefined {
+  const names = (st?.reserves?.length ? st.reserves : st?.reserve ? [st.reserve] : []).map((r) => r.name);
+  if (!names.length) return undefined;
+  return { names: listWords(names), many: names.length > 1, count: names.length };
+}
+
 // A multiple as a gain in words, never with a minus sign: 1.049 reads "up 4.9%".
 export function gain(m?: number, digits = 1): string {
   if (m === undefined || m === null || Number.isNaN(m)) return '';

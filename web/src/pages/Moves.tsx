@@ -8,7 +8,7 @@ import { RULE } from '../lib/rule';
 const day = (t: number) => new Date(t).toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const reasonWord: Record<string, string> = { target: 'hit the target', floor: 'hit the floor', trail: 'fell from its peak', time: 'six hours up' };
 const kindWord: Record<string, string> = { buy: 'Bought', sell: 'Sold', rest: 'Rested in', leave: 'Left', 'trial buy': 'Trial buy', 'trial sell': 'Trial sale' };
-const restName = (s: string) => ({ BEDROCK: 'Bedrock', ELON: 'Elon', MEGACAP: 'Megacap', COMPUTE: 'Compute' } as Record<string, string>)[s] || s;
+const restName = (s: string) => ({ BEDROCK: 'Bedrock', ELON: 'Elon', MEGACAP: 'Megacap', COMPUTE: 'Compute', SPREAD: 'Bedrock, Elon, Megacap and Compute' } as Record<string, string>)[s] || s;
 
 export default function Moves() {
   const s = useFeedState();

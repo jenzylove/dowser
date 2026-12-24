@@ -246,7 +246,8 @@ async function runJob(j: Job) {
       ...plan.sells.map((x) => ({ symbol: x.symbol, side: "sold" as const, hype: Number(formatEther(x.leastOut)) })),
       ...plan.buys.map((b) => ({ symbol: b.symbol, side: "bought" as const, hype: Number(formatEther(b.spend)) })),
     ];
-    state.rounds.unshift({ round, at: Date.now(), kind: "rest", token: "", symbol: "SPREAD", hype: Number(formatEther(plan.spend)), reason: why, parts, tx: hash });
+    const opened = lc((await vaultHoldings()).round);
+    state.rounds.unshift({ round, at: Date.now(), kind: "rest", token: opened, symbol: "SPREAD", hype: Number(formatEther(plan.spend)), reason: why, parts, tx: hash });
     save();
     return log("rest", { into: RESERVES.map((r) => r.symbol), parts, why, round, tx: hash });
   }

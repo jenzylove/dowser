@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { mountScene } from './scene.js';
 import type { ApiToken } from '../lib/montra';
 import * as montra from '../lib/montra';
-import { hype } from '../lib/format';
+import { hype, restWords } from '../lib/format';
 import type { FeedCheck, FeedRound, FeedState } from '../lib/types';
 
 type Tok = { symbol: string; img?: string; line?: string };
@@ -32,7 +32,8 @@ export default function HeroScene({ launches, state, rounds, checks, theme = 'de
     const d = data.current;
     const n = state.positions.length;
     const coinWord = n === 1 ? '1 coin' : `${n} coins`;
-    const rest = state.reserve?.name;
+    const rw = restWords(state);
+    const rest = rw ? (rw.many ? `${rw.count} Montra baskets` : rw.names) : undefined;
     d.ring = { top: 'DOWSER', mid: hype(state.vault.navHype), low: n ? (rest ? `${rest}, cash and ${coinWord}` : `cash and ${coinWord}`) : rest ? `in ${rest} and cash` : 'in the basket now' };
     d.held = state.positions.map((p) => ({ symbol: p.symbol, img: art.current.get(p.token.toLowerCase()) }));
     // Coin art for what is held, and for the last real buy, comes from Montra.
