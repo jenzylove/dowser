@@ -247,3 +247,9 @@ Command: `python -I replay/fast/crosscheck.py --env <file with the key>`. Full o
   0.002x. The headline numbers do not depend on them.
 - All 51 launches that Montra's data shows dying after the check are dead on CoinGecko too. The replay dropped
   no real trade.
+
+**Rerun, same day.** The first run counted the flipped pool as a miss, so the script was changed to try a
+candle both ways round and run again (`replay/fast/crosscheck-log.txt`). Result: 282 trades, 259 inside,
+23 outside (21 on the cheap side, the widest by 5.9%), none without a candle; the one trade
+that had no candle in the first run now has one and matches. Dead launches unchanged, 51 of 51. For the three
+weeks the site and the README show: 277 trades, 255 inside, 50 of 50 dead launches confirmed.

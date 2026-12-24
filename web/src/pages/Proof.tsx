@@ -66,6 +66,9 @@ export default function Proof() {
                 'The plan and the pass mark were written down and published before week three was opened.',
                 'Week three was then run once, with nothing changed. It passed.',
                 'Every trade was replayed on the coin\'s real trades, with a 1% fee each way.',
+                ...(d.second
+                  ? [`Every buy price was then checked against CoinGecko, which tracks the same pools on its own. ${d.second.inside} of ${d.second.trades} sit inside its one minute price range and the rest are within 6%.`]
+                  : []),
               ].map((m, i) => (
                 <li key={i}>
                   <span>{i + 1}</span>

@@ -1,0 +1,35 @@
+--- cache-all
+entry price: 79 trades, 75 inside the CoinGecko candle, 4 outside, 0 with no candle
+   outside 0x01fa88debe85aedf3b2315f907039e2ea24c441c by -2.8%
+   outside 0x38bbf1b41b9f86bf1a4b49b5f4ba9cb8708a6fd5 by -2.0%
+   outside 0x60922679a1ebda4062352203c5a3a8fa717b66f1 by -1.7%
+   outside 0xf34085fe89e663e7901c6fd0532ba6de46dd81d9 by -4.0%
+dead launches: 5 passed and never traded again, 5 confirmed dead, 0 traded on CoinGecko, 0 with no data
+--- cache-wk2
+entry price: 110 trades, 100 inside the CoinGecko candle, 10 outside, 0 with no candle
+   outside 0x31cfd21d6bbd79f0c68b717eaba322e002960b1f by -5.9%
+   outside 0x368b6d75e64285b86403a4970503e43712667e70 by +4.6%
+   outside 0x3d685fc61b767c43db60aa771f7ef362377e4491 by -1.5%
+   outside 0x522c06672ed99b814bed315858edc3eeb6bc3493 by -2.3%
+   outside 0x7b03275abd7dbbf4b43257576d738a5b97662711 by -2.0%
+   outside 0xc0ef4b71df0d1a8a8563b156270e8215cf73eb35 by -1.1%
+   outside 0xcd0cd5ca20d2376c6556040ed6865e1f21b43332 by -2.9%
+   outside 0xcf78e80d4ef0287fd8e77429ae645c2719914885 by +1.7%
+   outside 0xd0be5f5ef1e4d1c2c232a5d21060d437a973f71c by -2.5%
+   outside 0xd4aa8e28eba74b11135b0d7f478646221dffc4c6 by -4.2%
+dead launches: 17 passed and never traded again, 17 confirmed dead, 0 traded on CoinGecko, 0 with no data
+--- cache-wk3
+entry price: 88 trades, 80 inside the CoinGecko candle, 8 outside, 0 with no candle
+   outside 0x3c2261c2da0006f71d37ad0385c6d434ab274073 by -1.9%
+   outside 0x49f2cf54aa7e59918cd4daea0177d6a924b366eb by -4.2%
+   outside 0x7f8be6bb774b256144e47eda04d34bc85fc84dc8 by -1.6%
+   outside 0x8d4a6a4e5721b47a55dd7861fe11aec0b41b7171 by -1.1%
+   outside 0xa4aa5e85cae08720b53d9b51005eb81dcd0e30dc by -1.1%
+   outside 0xb8b4f31ed2ccb29b5895170bf468eba104a5f395 by -2.5%
+   outside 0xc21528db5eefeebf471d3f601c0b72521901470a by -1.1%
+   outside 0xcf33e1c17399827f1b949c28cd02122c40007267 by -1.3%
+dead launches: 28 passed and never traded again, 28 confirmed dead, 0 traded on CoinGecko, 0 with no data
+--- cache-wk4
+entry price: 5 trades, 4 inside the CoinGecko candle, 1 outside, 0 with no candle
+   outside 0x05333ca28a739a0693fcaa2af6b193ec759a28d3 by -1.3%
+dead launches: 1 passed and never traded again, 1 confirmed dead, 0 traded on CoinGecko, 0 with no data

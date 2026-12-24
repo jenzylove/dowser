@@ -49,7 +49,7 @@ Dowser is one vault token, DOWSER. You put in HYPE, and a bot does the part a pe
 
 4. **Sell fast.** At 5x, at half, 30% below the highest price since the buy, or after 6 hours. Each sale opens another composite.
 
-5. **Leave any time.** Take out whenever you like. Your share of the cash and of every coin goes straight to your wallet.
+5. **Leave any time.** Take everything out as HYPE in three confirmations, or take the cash and coins themselves. Nobody has to approve it.
 
 ```
 launch ──▶ two minutes: 50 buyers and under 1.5x? ──▶ buy: new composite, vault moves in
@@ -69,7 +69,7 @@ The vault never keeps a loose list of coins. It holds exactly one composite at a
 
 - Deposits go through Montra's zap, so HYPE becomes composite shares and then DOWSER in one step.
 
-- Withdrawals pay out in kind, the same way a composite redeems.
+- Withdrawals pay out in kind, the same way a composite redeems, or are sold back to HYPE through Montra's zap in the same sitting.
 
 - DOWSER is a share of the vault. New DOWSER is made only when HYPE comes in and it is burned on the way out, so nobody's share is watered down.
 
@@ -79,11 +79,15 @@ The rule was shaped on two weeks of real Montra launches, then locked and run on
 
 | Week | Role | Launches | Trades | Per trade, after fees |
 |---|---|---|---|---|
-| 10 to 17 Nov 2026 | used to shape the rule | 44,867 | 79 | up 5.8% |
-| 24 Nov to 1 Dec 2026 | used to shape the rule | 34,803 | 110 | up 3.2% |
-| **1 to 8 Dec 2026** | **never seen before, run once** | **64,684** | **88** | **up 4.9%** |
+| 10 to 17 Nov 2026 | used to shape the rule | 44,867 | 84 | up 5.3% |
+| 24 Nov to 1 Dec 2026 | used to shape the rule | 34,803 | 127 | up 2.5% |
+| **1 to 8 Dec 2026** | **never seen before, run once** | **64,684** | **116** | **up 3.2%** |
 
-Each figure is the average result per trade after a 1% fee each way, with Dowser buying and selling within seconds, the way it runs live. The plan and the pass mark were committed before week three was opened: [plan and result](docs/replay/PREREG-fast-tune.md).
+Each figure is the average result per trade after a 1% fee each way, with Dowser buying and selling within seconds, the way it runs live. A launch that passes the check and then never trades again counts as a trade that paid its fees and gained nothing. The plan and the pass mark were committed before week three was opened: [plan and result](docs/replay/PREREG-fast-tune.md).
+
+**Checked against a second source.** CoinGecko indexes the same launch pools on its own. Of the 277 buy prices in those three weeks, 255 sit inside CoinGecko's one minute price range and the rest are within 6%. All 50 launches the test counted as dead are dead there too. Code: [crosscheck.py](replay/fast/crosscheck.py).
+
+**The bar is the edge.** A lower bar was tested too. At 30 buyers the rule trades two to three times as often and loses money in two of the three weeks. At 50 it gains in all three. So the bar stays at 50.
 
 The full research trail, every plan and every run, is in [docs/replay](docs/replay), with notes in [NOTES.md](docs/replay/NOTES.md).
 
