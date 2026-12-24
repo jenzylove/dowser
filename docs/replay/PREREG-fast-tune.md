@@ -142,3 +142,34 @@ Week four: 6,833 launches from Dec 15 to Dec 22, about a tenth of week three. 10
 2. No. The fast keeper mean is 0.983x. The five trades went nowhere and paid their fees, about 2% each.
 
 With one slot in five per trade, that week costs the vault about 2% in total. The rule stays out when there is no crowd, which is what it is built to do, but in a quiet market it has nothing to win either. Five trades is too few to say more than that.
+
+## Addendum four, written Dec 24 2026 before anything below is run: a lower crowd bar
+
+The live keeper has run for six hours and bought nothing. Six launches reached the screen since Dec 22.
+Four were refused on price (2.15x, 2.38x, 26x) or crowd (18 buyers), two passed before the keeper went live.
+The owner asks whether a 30 buyer bar would give more trades.
+
+The crowd stage above only tried 50, 80 and 120 buyers. A bar under 50 has never been run.
+
+**What runs.** `python -I replay/fast/crowd.py`: the tuned rule with only the crowd bar changed, buyers in
+{30, 40, 50} and price cap in {1.5, 2, 3}, exits untouched, on weeks one, two, three and four, with the fast
+keeper fill (10 s buy, 3 s exit, price check on). The loader keeps coins with 30 or more trades instead of 50.
+
+**Known gap, stated before the run.** Weeks two, three and four were pulled skipping coins with fewer than 50
+swaps. A coin with 30 to 49 swaps in its whole life can pass a 30 or 40 buyer bar and is almost surely dead
+after, so its absence flatters the lower bars in those weeks. Week one holds every coin and is the clean read.
+Week four is re-pulled with a 30 swap floor before its row is read. The script also counts launches that pass
+a bar and never trade again; those are reported, and a second mean counts each of them as a 0.98x trade (fees
+paid, nothing gained).
+
+**This is tuning, not a test.** Weeks three and four were run once as tests and are being opened again here.
+After this there is no unseen week. The live keeper is the only forward test left.
+
+**Decision rule, fixed now.** A setting replaces the live one only if, on the fast keeper fill, all hold:
+
+1. its mean is above 1.0x in each of weeks one, two and three,
+2. its mean is not more than 0.02 under the live setting's in any of those weeks,
+3. its mean in week four is not under the live setting's,
+4. it makes at least one and a half times the live setting's trades in week four.
+
+If no setting meets all four, the live rule stays as it is. The table is published either way.
