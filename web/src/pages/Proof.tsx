@@ -13,7 +13,7 @@ export default function Proof() {
   const d = p.status === 'ok' ? p.data : undefined;
   const r = d?.rule;
   const sealed = d?.weeks.find((w) => w.role === 'sealed test');
-  const total = d ? d.weeks.reduce((n, w) => n + w.launches, 0) + (d.quiet?.launches || 0) : 0;
+  const total = d ? d.weeks.reduce((n, w) => n + w.launches, 0) : 0; // the three weeks shown, nothing else
   return (
     <>
       <section className="wrap page-head">

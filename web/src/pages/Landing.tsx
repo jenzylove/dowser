@@ -494,8 +494,7 @@ function Proof() {
   const d = p.status === 'ok' ? p.data : undefined;
   const sealed = d?.weeks.find((w) => w.role === 'sealed test');
   const fast = sealed?.rows.find((x) => /seconds/i.test(x.fill)) || sealed?.rows[1];
-  const quiet = d?.quiet;
-  const launches = d ? d.weeks.reduce((a, w) => a + w.launches, 0) + (quiet?.launches || 0) : 0;
+  const launches = d ? d.weeks.reduce((a, w) => a + w.launches, 0) : 0; // the three weeks shown, nothing else
   return (
     <section className="sec sec-blue" ref={reveal}>
       <div className="wrap">
@@ -608,7 +607,7 @@ function Faq() {
     ['What is DOWSER?', 'One token that is your share of a vault. The vault holds cash and, when a launch passes the check, up to five coins. Its value follows what it holds.'],
     ['How many DOWSER are there?', 'Only as many as people have bought. New DOWSER is made when someone puts HYPE in, at the vault\'s value that minute, and it is burned when they take out. Nobody can print more, so your share is never watered down.'],
     ['What does it buy?', `New Montra launches that reach ${RULE.buyers} different buyers in their first two minutes while the price is still within ${barX(RULE.maxPx)} of the first trade. Nothing else.`],
-    ['How often does it trade?', 'Every time a launch passes the check. On busy days that is more than ten times a day. When nothing is worth buying, your money waits in cash.'],
+    ['How often does it trade?', 'Every time a launch passes the check. In the busiest test week that was more than ten times a day. When nothing is worth buying, your money waits in cash.'],
     ['Who decides?', 'One fixed rule, written in code. No person and no AI picks coins.'],
     ['Where does my money sit?', 'In the vault contract on Elysium, inside a Montra composite. Only you can take your share out.'],
     ['What does it cost?', 'Nothing to Dowser. Trades inside the vault pay Montra\'s normal fees.'],

@@ -7,7 +7,7 @@
 **One token that trades Montra launches for you.**
 
 Dowser checks every new launch at two minutes, buys the ones with a real crowd and sells them fast.
-Every trade it makes is a new Montra composite.
+A Montra composite is a fixed basket. Dowser makes one that moves: every trade opens a new composite from Montra's own factory and carries every holder across in one transaction.
 
 [![Live site](https://img.shields.io/badge/live-dowser.vercel.app-1648ff)](https://dowser.vercel.app)
 [![Vault on Elysium](https://img.shields.io/badge/vault-live%20on%20Elysium-1648ff)](https://elysium.kinetiq.xyz/address/0xd0a2114F6A382d2150eC343470f6C4588029dA90)
@@ -33,7 +33,7 @@ Every trade it makes is a new Montra composite.
 
 ## The problem
 
-Montra launches tens of thousands of coins a week. The few that run do it in minutes, while you are still reading the chart.
+Montra launches hundreds of coins every day, and tens of thousands in a busy week. The few that run do it in minutes, while you are still reading the chart.
 
 Nobody can watch every launch. Dowser watches all of them, day and night.
 
