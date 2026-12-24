@@ -149,3 +149,21 @@ Date: 24 Dec 2026, about 11:20 UTC, written before the run. The vault moved into
 - its worst drop is smaller than Bedrock alone's.
 
 If any one fails, resting stays in equal parts and the result is published here as it fell. Eighteen days is a short window, so a pass means "not worse, with a reason on show", not a promise of return.
+
+## Result of addendum four (run 24 Dec 2026, about 11:25 UTC)
+
+Run once, on the pull named in the plan. Code: [lean.py](../../replay/rotation/lean.py). Log: [lean-log.json](../../replay/rotation/lean-log.json). This run steps at 00:00 UTC each day, so its equal parts and Bedrock figures differ a little from addendum three, which stepped at the hour of Montra's daily value.
+
+| Way to rest, at pool prices, 7 to 24 Dec | End value | Moves | Cost paid | Worst drop |
+|---|---|---|---|---|
+| All four in equal parts, kept equal | 0.931 | 1 | 0.6% | 7.5% |
+| Lean to the strongest, 3 days (primary) | 0.906 | 14 | 2.2% | 9.1% |
+| Lean, 3 days, a day late | 0.886 | 13 | 2.1% | 12.2% |
+| Lean, 2 days | 0.879 | 17 | 3.0% | 11.6% |
+| Lean, 5 days | 0.910 | 12 | 1.8% | 8.5% |
+| Opposite lean (most to the weakest), 3 days | 0.910 | 14 | 2.3% | 11.0% |
+| Bedrock alone | 0.868 | 0 | 0 | 18.4% |
+
+**The lean fails.** The primary ends below equal parts (0.906 against 0.931), no other lookback beats equal parts, and leaning the opposite way does as well as leaning to the strongest (0.910 against 0.906). So over these eighteen days strength did not carry from one day to the next: the ranking changed 12 to 17 times, and each change paid the pools 0.8% on what moved. Before costs the lean and equal parts are within a point of each other; the trading is the whole difference.
+
+**What this decides.** Resting stays in equal parts. Every way of holding the four beat Bedrock alone, and equal parts did it with the fewest moves and the smallest worst drop.

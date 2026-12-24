@@ -1,0 +1,52 @@
+{
+ "data": {
+  "hours": 468,
+  "daily steps": 19
+ },
+ "Bedrock alone": {
+  "end": 0.8677,
+  "worst drop": 0.1835
+ },
+ "equal parts, kept equal": {
+  "end": 0.9313,
+  "moves": 1,
+  "cost paid": 0.006,
+  "worst drop": 0.0754
+ },
+ "equal parts, a day late": {
+  "end": 0.8913,
+  "moves": 1,
+  "cost paid": 0.0057,
+  "worst drop": 0.1208
+ },
+ "lean, 3 days (primary)": {
+  "end": 0.9058,
+  "moves": 14,
+  "cost paid": 0.0222,
+  "worst drop": 0.0909
+ },
+ "lean, 3 days, a day late": {
+  "end": 0.8857,
+  "moves": 13,
+  "cost paid": 0.0208,
+  "worst drop": 0.122
+ },
+ "lean, 2 days": {
+  "end": 0.8793,
+  "moves": 17,
+  "cost paid": 0.0299,
+  "worst drop": 0.1164
+ },
+ "lean, 5 days": {
+  "end": 0.9102,
+  "moves": 12,
+  "cost paid": 0.0181,
+  "worst drop": 0.0854
+ },
+ "opposite lean, 3 days": {
+  "end": 0.9104,
+  "moves": 14,
+  "cost paid": 0.0232,
+  "worst drop": 0.1104
+ }
+}
