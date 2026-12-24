@@ -58,3 +58,17 @@ A rule that switches because a price rose gives no reason a holder can check. Th
 **Passed.** Over 7 to 24 Dec, 18 daily looks and 12 moves, the rule ended at 1.230 of its start at basket value (1.223 at pool prices), against 0.904 for holding Bedrock. On the second half alone (from 15 Dec) it ended at 1.084 against 1.050. It also ended above holding any one of the four: Compute 1.028, Elon 0.987, Megacap 0.937. Log with every move and its reason: [gap-log.json](../../replay/rotation/gap-log.json).
 
 **How far to trust it.** The history is rough. Montra publishes one basket value a day, not by the hour, so each day's premium here pairs a daily value with an hourly pool price and HYPE's dollar price from a nearby hour. For today this method reads Bedrock 1.6 points lower than Montra's own live premium. Some moves above may have been made on that noise, so take 1.23 as a ceiling, not a forecast. The live bot does not use this method: it reads each composite's premium straight from Montra at the moment it decides.
+
+## Addendum two: hold all four at once, weighted by the same signal, written before the run
+
+Date: 24 Dec 2026, before this run.
+
+**Question.** Instead of resting in one composite, should resting money hold all four of Montra's deep composites at once, a basket of baskets, leaning toward the ones whose pools are cheapest against their baskets?
+
+**The rule.** Once a day, rank the healthy composites by premium (pool price over basket value), cheapest first. Target weights by rank: 40%, 30%, 20%, 10% of resting money. Rebalance to those targets only when the composite ranked cheapest is at least 1 point cheaper than the one holding the biggest weight now; otherwise let the weights drift. Cost: 0.8% on the share of money that changes hands in a rebalance (half the sum of the weight changes, each side paying a 0.3% pool fee plus impact).
+
+**Compared with.** The one-composite rule above (addendum one), holding Bedrock, and holding all four in equal parts with no rebalancing. Same data, same window, same start in Bedrock for the one-composite rule; the four-way mix starts at its first day's targets and pays that first entry's cost.
+
+**Measures.** End value at basket value and at pool prices, number of rebalances, cost paid, and the worst drop from a high on the daily path at basket value.
+
+**What gets built.** The mix is built (switched off) only if it ends at or above the one-composite rule at basket value, or within 2 points of it with a smaller worst drop. Otherwise it is not built, and the result is published here either way.
