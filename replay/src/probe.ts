@@ -13,8 +13,8 @@ import {
   normSymbol,
   risingGateFails,
   risingScore,
-} from "../../engine/src/index.ts";
-import { loadCoins, loadFunding } from "../../engine/src/load.ts";
+} from "../engine/src/index.ts";
+import { loadCoins, loadFunding } from "../engine/src/load.ts";
 import { makeWorld } from "./sim.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));

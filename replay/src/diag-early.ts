@@ -4,9 +4,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CoinState, WalletIds, coinFeatures, normSymbol, withParams, HOUR } from "../../engine/src/index.ts";
-import { distinctBuyers, volume } from "../../engine/src/features.ts";
-import { loadCoins, loadFunding } from "../../engine/src/load.ts";
+import { CoinState, WalletIds, coinFeatures, normSymbol, withParams, HOUR } from "../engine/src/index.ts";
+import { distinctBuyers, volume } from "../engine/src/features.ts";
+import { loadCoins, loadFunding } from "../engine/src/load.ts";
 import { makeWorld } from "./sim.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");

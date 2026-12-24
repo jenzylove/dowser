@@ -6,8 +6,8 @@ import { execSync } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DEFAULTS, type Params, WalletIds, withParams } from "../../engine/src/index.ts";
-import { loadCoins, loadFunding } from "../../engine/src/load.ts";
+import { DEFAULTS, type Params, WalletIds, withParams } from "../engine/src/index.ts";
+import { loadCoins, loadFunding } from "../engine/src/load.ts";
 import { type Period, makeWorld, runDowser, runRandomLaunches, runTopMcap } from "./sim.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));

@@ -51,6 +51,19 @@ const state: { positions: Record<string, Held>; counts: Counts; rounds: FeedRoun
   ...(existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : {}),
 };
 const save = () => writeFileSync(STATE, JSON.stringify(state));
+// The saved checks are the record: counters never fall behind them after a restart.
+state.counts.checked = Math.max(state.counts.checked, state.checks.length);
+state.counts.passed = Math.max(state.counts.passed, state.checks.filter((c) => c.pass).length);
+// A redeploy stops the process: keep the counters it had.
+setInterval(save, 60_000);
+for (const sig of ["SIGTERM", "SIGINT"] as const)
+  process.on(sig, () => {
+    try {
+      save();
+    } finally {
+      process.exit(0);
+    }
+  });
 const watching = new Map<string, Watch>();
 const lc = (a: string) => a.toLowerCase();
 
@@ -117,7 +130,6 @@ async function judge(x: Watch) {
   state.counts.checked++;
   state.checks.unshift({ at: Date.now(), token: lc(x.l.address), symbol: x.l.symbol, buyers: r.buyers, px: r.firstPrice ? r.lastPrice / r.firstPrice : null, pass: r.pass, why: r.reason });
   state.checks.length = Math.min(state.checks.length, 500);
-  save();
   if (r.pass) {
     state.counts.passed++;
     x.stage = "queued";
@@ -125,6 +137,7 @@ async function judge(x: Watch) {
   } else {
     x.stage = "done";
   }
+  save();
 }
 
 // ---------------------------------------------------------------- the desk queue: sells first, one at a time

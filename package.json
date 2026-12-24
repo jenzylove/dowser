@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "engine"
+    "replay/engine"
   ],
   "scripts": {
     "test": "vitest run",

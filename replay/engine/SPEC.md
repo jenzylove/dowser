@@ -1,6 +1,8 @@
-# Dowser engine spec
+# Wallet scoring model (research)
 
-The engine decides what is in the basket. It is pure code with no network calls and no model. The same functions run in the replay (on history), in the keeper (on live data) and in the web app (to explain each coin).
+This folder holds the wallet scoring model used by the first replays in [docs/replay](../../docs/replay). The rule that runs live is the two minute check in [keeper/src/rule.ts](../../keeper/src/rule.ts).
+
+The model is pure code with no network calls. Everything below describes how the replays in `replay/src` use it.
 
 ## Golden rule: no lookahead
 
@@ -103,4 +105,4 @@ The engine runs every `CADENCE_H` hours. It emits a new recipe only if the turno
 
 ## Parameters
 
-Every name above is defined in `engine/src/params.ts` with a default. Defaults are written before the first replay run and recorded in `replay/runs.jsonl` as the preregistered run.
+Every name above is defined in `replay/engine/src/params.ts` with a default. Defaults are written before the first replay run and recorded in `replay/runs.jsonl` as the preregistered run.

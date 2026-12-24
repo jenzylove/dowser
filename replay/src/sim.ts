@@ -25,7 +25,7 @@ import {
   risingGateFails,
   runRound,
   turnover,
-} from "../../engine/src/index.ts";
+} from "../engine/src/index.ts";
 
 export interface Period {
   start: number;
