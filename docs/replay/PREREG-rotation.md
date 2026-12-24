@@ -52,3 +52,9 @@ A rule that switches because a price rose gives no reason a holder can check. Th
 **Data.** Montra's daily basket value in USD for each composite, turned into HYPE with the same hour's HYPE price from the pool candles, against the pool close in that hour. The rule starts in Bedrock. Window as above.
 
 **Pass mark.** It passes if it ends above holding Bedrock, measured at basket value (what a holder takes out in kind), over the whole window and the second half. The result at pool prices is reported too.
+
+## Result of addendum one (run 24 Dec 2026)
+
+**Passed.** Over 7 to 24 Dec, 18 daily looks and 12 moves, the rule ended at 1.230 of its start at basket value (1.223 at pool prices), against 0.904 for holding Bedrock. On the second half alone (from 15 Dec) it ended at 1.084 against 1.050. It also ended above holding any one of the four: Compute 1.028, Elon 0.987, Megacap 0.937. Log with every move and its reason: [gap-log.json](../../replay/rotation/gap-log.json).
+
+**How far to trust it.** The history is rough. Montra publishes one basket value a day, not by the hour, so each day's premium here pairs a daily value with an hourly pool price and HYPE's dollar price from a nearby hour. For today this method reads Bedrock 1.6 points lower than Montra's own live premium. Some moves above may have been made on that noise, so take 1.23 as a ceiling, not a forecast. The live bot does not use this method: it reads each composite's premium straight from Montra at the moment it decides.

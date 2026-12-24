@@ -1,0 +1,209 @@
+{
+ "days": 18,
+ "premiums by day (pool over basket, %)": {
+  "07 Dec": {
+   "Bedrock": 9.48,
+   "Elon": 7.44,
+   "Megacap": 2.73,
+   "Compute": 6.15
+  },
+  "08 Dec": {
+   "Bedrock": -2.42,
+   "Elon": -0.49,
+   "Megacap": 0.82,
+   "Compute": 1.27
+  },
+  "09 Dec": {
+   "Bedrock": -2.65,
+   "Elon": -1.09,
+   "Megacap": -2.01,
+   "Compute": -5.45
+  },
+  "10 Dec": {
+   "Bedrock": 8.98,
+   "Elon": 0.92,
+   "Megacap": 4.05,
+   "Compute": 3.55
+  },
+  "11 Dec": {
+   "Bedrock": -2.14,
+   "Elon": -4.84,
+   "Megacap": -3.02,
+   "Compute": -6.28
+  },
+  "12 Dec": {
+   "Bedrock": 0.32,
+   "Elon": 0.23,
+   "Megacap": 0.48,
+   "Compute": 0.2
+  },
+  "13 Dec": {
+   "Bedrock": 2.45,
+   "Elon": 0.94,
+   "Megacap": 0.92,
+   "Compute": 0.86
+  },
+  "14 Dec": {
+   "Bedrock": 2.21,
+   "Elon": -0.9,
+   "Megacap": 3.02,
+   "Compute": 0.58
+  },
+  "15 Dec": {
+   "Bedrock": -7.23,
+   "Elon": -2.0,
+   "Megacap": 2.19,
+   "Compute": -0.22
+  },
+  "16 Dec": {
+   "Bedrock": 1.57,
+   "Elon": 2.09,
+   "Megacap": -1.01,
+   "Compute": -1.27
+  },
+  "17 Dec": {
+   "Bedrock": 3.46,
+   "Elon": 0.5,
+   "Megacap": -1.64,
+   "Compute": -1.21
+  },
+  "18 Dec": {
+   "Bedrock": -8.59,
+   "Elon": -4.78,
+   "Megacap": -4.11,
+   "Compute": -4.98
+  },
+  "19 Dec": {
+   "Bedrock": -2.35,
+   "Elon": -0.8,
+   "Megacap": -0.09,
+   "Compute": -0.43
+  },
+  "20 Dec": {
+   "Bedrock": 2.49,
+   "Elon": -0.92,
+   "Megacap": -1.01,
+   "Compute": -0.2
+  },
+  "21 Dec": {
+   "Bedrock": 3.56,
+   "Elon": 2.16,
+   "Megacap": 0.89,
+   "Compute": 1.78
+  },
+  "22 Dec": {
+   "Bedrock": -7.43,
+   "Elon": -1.14,
+   "Megacap": -0.36,
+   "Compute": 0.41
+  },
+  "23 Dec": {
+   "Bedrock": -1.79,
+   "Elon": -1.44,
+   "Megacap": -1.7,
+   "Compute": -3.99
+  },
+  "24 Dec": {
+   "Bedrock": -1.08,
+   "Elon": -0.47,
+   "Megacap": -0.71,
+   "Compute": -0.53
+  }
+ },
+ "moves": [
+  {
+   "at": "07 Dec",
+   "from": "Bedrock",
+   "to": "Megacap",
+   "fromPremium": 9.48,
+   "toPremium": 2.73
+  },
+  {
+   "at": "08 Dec",
+   "from": "Megacap",
+   "to": "Bedrock",
+   "fromPremium": 0.82,
+   "toPremium": -2.42
+  },
+  {
+   "at": "09 Dec",
+   "from": "Bedrock",
+   "to": "Compute",
+   "fromPremium": -2.65,
+   "toPremium": -5.45
+  },
+  {
+   "at": "10 Dec",
+   "from": "Compute",
+   "to": "Elon",
+   "fromPremium": 3.55,
+   "toPremium": 0.92
+  },
+  {
+   "at": "11 Dec",
+   "from": "Elon",
+   "to": "Compute",
+   "fromPremium": -4.84,
+   "toPremium": -6.28
+  },
+  {
+   "at": "14 Dec",
+   "from": "Compute",
+   "to": "Elon",
+   "fromPremium": 0.58,
+   "toPremium": -0.9
+  },
+  {
+   "at": "15 Dec",
+   "from": "Elon",
+   "to": "Bedrock",
+   "fromPremium": -2.0,
+   "toPremium": -7.23
+  },
+  {
+   "at": "16 Dec",
+   "from": "Bedrock",
+   "to": "Compute",
+   "fromPremium": 1.57,
+   "toPremium": -1.27
+  },
+  {
+   "at": "18 Dec",
+   "from": "Compute",
+   "to": "Bedrock",
+   "fromPremium": -4.98,
+   "toPremium": -8.59
+  },
+  {
+   "at": "20 Dec",
+   "from": "Bedrock",
+   "to": "Megacap",
+   "fromPremium": 2.49,
+   "toPremium": -1.01
+  },
+  {
+   "at": "22 Dec",
+   "from": "Megacap",
+   "to": "Bedrock",
+   "fromPremium": -0.36,
+   "toPremium": -7.43
+  },
+  {
+   "at": "23 Dec",
+   "from": "Bedrock",
+   "to": "Compute",
+   "fromPremium": -1.79,
+   "toPremium": -3.99
+  }
+ ],
+ "rule at basket value": 1.2299,
+ "rule at pool price": 1.2234,
+ "hold Bedrock at basket value": 0.9042,
+ "hold Bedrock at pool price": 0.8944,
+ "hold Elon at basket value": 0.9872,
+ "hold Elon at pool price": 0.9826,
+ "hold Megacap at basket value": 0.937,
+ "hold Megacap at pool price": 0.9303,
+ "hold Compute at basket value": 1.0276,
+ "hold Compute at pool price": 1.0222
+}
