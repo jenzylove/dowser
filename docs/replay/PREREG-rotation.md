@@ -76,3 +76,24 @@ Date: 24 Dec 2026, before this run.
 ## Result of addendum two (run 24 Dec 2026)
 
 **Not built.** Over 7 to 24 Dec, holding all four weighted 40/30/20/10 by premium ended at 1.048 at basket value (1.041 at pool prices), with 11 rebalances, 3.4% of value paid in costs and a worst drop of 8.2%. The one-composite rule ended at 1.230 with 12 moves, 10.7% paid in costs and a worst drop of 7.6%. Holding all four in equal parts ended at 0.964 (worst drop 8.9%), and Bedrock alone at 0.904 (worst drop 17.8%). The mix pays less in fees, but it keeps most of its money in composites that are not the cheapest, so it collects less of the gap, and its worst drop was not smaller. The daily history is rough, as said above, which flatters the one-composite rule more than the mix. Log: [mix-log.json](../../replay/rotation/mix-log.json).
+
+## Addendum three: is the one composite result real, and does holding all four hold up without the daily value? Written before the run
+
+Date: 24 Dec 2026, about 12:00 UTC, before this run.
+
+**Why.** The one composite rule ended at 1.230. Its signal pairs a basket value Montra publishes once a day with an hourly pool price. The gaps it measured swing between about 9 points above and 8 points below from one day to the next, while Montra's own live gap for the same four composites sat between 0.39 and 0.62 points above on 24 Dec. If most of the measured gap is the mismatch in time between the two numbers, the result is not something the live bot can earn, because the live bot reads Montra's own gap.
+
+**Check one: a day late.** The same rule and the same data, but each day's choice uses the gaps measured the day before. It trades at that day's pool price and pays the same 0.8% a move. A real gap that takes time to close should survive a day's delay.
+
+**Check two: how big the gaps are.** Count the measured gaps, over all days and all four composites, that are more than 1.5 points from zero.
+
+**Check three: no daily value at all.** Every way to rest measured at pool prices only, start to end, from the hourly candles: the one composite rule, Bedrock alone, and all four in equal parts.
+
+**Check four: all four in equal parts, kept equal.** Resting money holds the four in equal parts. Once a day, if any one is more than 5 points away from its quarter, all four are set back to a quarter, paying 0.8% on the money that changes hands. Measured at pool prices, with its worst drop on the daily path. Entry from Bedrock pays 0.8% on the three quarters that change hands.
+
+**What the result decides.**
+
+- If the day late rule ends below all four in equal parts at pool prices, or more than half of the measured gaps are over 1.5 points, the 1.230 is treated as made by the data and is taken off the site, the README and the entry text. The one composite rotation stays switched off.
+- All four in equal parts is built as the way to rest only if it ends above Bedrock alone at pool prices and its worst drop is smaller. Otherwise resting stays in Bedrock.
+
+Results are published here whichever way they fall.
