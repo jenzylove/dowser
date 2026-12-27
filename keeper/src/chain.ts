@@ -10,12 +10,14 @@ import {
   encodeAbiParameters,
   http,
   keccak256,
+  toBytes,
   type Abi,
   type Address,
   type Hex,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { WHYPE, type Coin, type Holding, type PoolKey, type Step } from "./plan.ts";
+import { recipientsOfTransfers } from "./look.ts";
 
 const KEEPER = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -121,6 +123,33 @@ export async function sendStep(w: Wallet, s: Step): Promise<{ hash: Hex; newShar
   const gas = await pub.estimateContractGas({ address: LIVE.desk, abi: ABI.desk, functionName: "step", args, value: s.seedValue, account: w.account! });
   const hash = await w.writeContract({ ...sim.request, gas: (gas * 13n) / 10n });
   return { hash, newShares };
+}
+
+const TRANSFER = keccak256(toBytes("Transfer(address,address,uint256)"));
+
+/**
+ * For each transaction, the wallets it sent `token` to (see recipientsOfTransfers). A transaction the chain does
+ * not answer for is left out, so its trades keep the router as buyer.
+ */
+export async function coinRecipients(token: string, txs: string[], exclude: string[]): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  const t = token.toLowerCase();
+  for (let i = 0; i < txs.length; i += 8) {
+    await Promise.all(
+      txs.slice(i, i + 8).map(async (h) => {
+        try {
+          const r = await pub.getTransactionReceipt({ hash: h as Hex });
+          const transfers = r.logs
+            .filter((l) => l.address.toLowerCase() === t && l.topics[0] === TRANSFER && l.topics.length === 3)
+            .map((l) => ({ from: "0x" + l.topics[1]!.slice(26), to: "0x" + l.topics[2]!.slice(26) }));
+          out.set(h.toLowerCase(), recipientsOfTransfers(transfers, exclude));
+        } catch {
+          /* left out: keeps the router */
+        }
+      }),
+    );
+  }
+  return out;
 }
 
 export async function waitTx(hash: Hex) {

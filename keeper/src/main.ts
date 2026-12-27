@@ -8,11 +8,12 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { formatEther, getAddress, type Address, type Hex } from "viem";
-import { coinOf, isCash, poke, pub, sendStep, spots, vaultHoldings, waitTx, wallet, LIVE, roundCount, type Wallet } from "./chain.ts";
+import { coinOf, coinRecipients, isCash, poke, pub, sendStep, spots, vaultHoldings, waitTx, wallet, LIVE, roundCount, type Wallet } from "./chain.ts";
+import { buyersOf, firstLook, LOOK, pendingTxs, withRealBuyers } from "./look.ts";
 import { composites, launchedAt, newLaunches, tradesUntil, type Launch } from "./montra.ts";
-import { hypeForTokens, isReserve, keyFor, launchKey, planBuy, planRest, planSell, planSpread, spreadDue, poolId, priceOf, RESERVE, RESERVES, reserveOf, REST_BPS, WHYPE, type Coin, type Holding, type PoolKey, type Reserve } from "./plan.ts";
+import { hypeForTokens, isReserve, keyFor, LAUNCH_HOOK, launchKey, planBuy, planRest, planSell, planSpread, spreadDue, poolId, priceOf, RESERVE, RESERVES, reserveOf, REST_BPS, WHYPE, type Coin, type Holding, type PoolKey, type Reserve } from "./plan.ts";
 import { candidates, decide, ROTATE, type Candidate } from "./rotate.ts";
-import { checkEntry, checkExit, RULE, type ExitReason, type Position } from "./rule.ts";
+import { checkEntry, checkExit, RULE, type ExitReason, type Position, type Trade } from "./rule.ts";
 import { serve, type FeedCheck, type FeedRound, type FeedRotation, type FeedState } from "./feed.ts";
 
 const OUT = process.env.DATA_DIR || join(dirname(fileURLToPath(import.meta.url)), "..", "out");
@@ -21,8 +22,6 @@ const EVENTS = join(OUT, "events.jsonl");
 const STATE = join(OUT, "state.json");
 
 const DRY = process.env.DRY === "1";
-const SCREEN_AT = 40_000; // ms after launch: first look at the crowd
-const SCREEN_BUYERS = 12; // buyers by then to start recording the pool
 const POKE_EVERY = 10_000;
 const API_LAG = 2_000; // wait past the check for the API to catch up
 const GIVE_UP = 150_000; // a buy not done by then is skipped
@@ -50,6 +49,7 @@ interface Watch {
   id: Hex;
   stage: "new" | "recording" | "queued" | "done";
   buyers?: number;
+  lookAt?: number; // ms after launch of the next look
 }
 
 type Counts = FeedState["counts"];
@@ -121,16 +121,32 @@ async function discover() {
   }
 }
 
+/** Trades with each buy the feed still credits to a router credited to its real buyers, read from the chain. */
+async function realTrades(token: Address, trades: Trade[]): Promise<{ trades: Trade[]; read: number }> {
+  const txs = pendingTxs(trades);
+  if (txs.length === 0) return { trades, read: 0 };
+  const got = await coinRecipients(token, txs, [LIVE.poolManager, LAUNCH_HOOK]);
+  return { trades: withRealBuyers(trades, got), read: got.size };
+}
+
 async function screen(x: Watch) {
-  const { trades } = await tradesUntil(x.l.address, Date.now());
-  const buyers = new Set(trades.filter((t) => t.isBuy).map((t) => lc(t.trader))).size;
+  const age = Date.now() - x.l.launchedAt;
+  const fed = await tradesUntil(x.l.address, Date.now());
+  const { trades, read } = await realTrades(x.l.address, fed.trades);
+  const buyers = buyersOf(trades);
   x.buyers = buyers;
-  if (buyers >= SCREEN_BUYERS) {
+  const next = firstLook(buyers, age);
+  const at = { coin: x.l.symbol, token: lc(x.l.address), buyers, feedBuyers: buyersOf(fed.trades), readFromChain: read, ageMs: age };
+  if (next === "record") {
     x.stage = "recording";
     state.counts.recorded++;
-    log("recording", { coin: x.l.symbol, token: lc(x.l.address), buyers });
+    log("recording", at);
+  } else if (next === "wait") {
+    x.lookAt = LOOK.last;
+    log("look", { ...at, again: LOOK.last });
   } else {
     x.stage = "done";
+    log("drop", { ...at, why: `${buyers} buyers by ${Math.round(age / 1000)} s, under ${LOOK.buyers}` });
   }
 }
 
@@ -173,9 +189,11 @@ async function recheck() {
 
 async function judge(x: Watch) {
   const T = x.l.launchedAt + RULE.checkMs;
-  const { trades, newest } = await tradesUntil(x.l.address, T);
+  const fed = await tradesUntil(x.l.address, T);
+  const { trades, read } = await realTrades(x.l.address, fed.trades);
+  const newest = fed.newest;
   const r = checkEntry(x.l.launchedAt, trades);
-  log("check", { coin: x.l.symbol, token: lc(x.l.address), pass: r.pass, buyers: r.buyers, px: r.firstPrice ? r.lastPrice / r.firstPrice : null, why: r.reason, apiLagMs: Date.now() - newest });
+  log("check", { coin: x.l.symbol, token: lc(x.l.address), pass: r.pass, buyers: r.buyers, feedBuyers: buyersOf(fed.trades.filter((t) => t.t <= T)), readFromChain: read, px: r.firstPrice ? r.lastPrice / r.firstPrice : null, why: r.reason, apiLagMs: Date.now() - newest });
   state.counts.checked++;
   state.checks.unshift({ at: Date.now(), token: lc(x.l.address), symbol: x.l.symbol, buyers: r.buyers, px: r.firstPrice ? r.lastPrice / r.firstPrice : null, pass: r.pass, why: r.reason, v: 3 });
   state.checks.length = Math.min(state.checks.length, 500);
@@ -481,7 +499,7 @@ async function tick() {
   const now = Date.now();
   for (const x of watching.values()) {
     const age = now - x.l.launchedAt;
-    if (x.stage === "new" && age >= SCREEN_AT) await screen(x);
+    if (x.stage === "new" && age >= (x.lookAt ?? LOOK.at)) await screen(x);
     else if (x.stage === "recording" && age >= RULE.checkMs + API_LAG) await judge(x);
     if (x.stage === "done" && age > 10 * 60_000) watching.delete(lc(x.l.address));
   }
@@ -542,7 +560,7 @@ async function buildFeed() {
       .sort((a, b) => b.l.launchedAt - a.l.launchedAt)
       .slice(0, 8)
       .map((x) => ({ token: lc(x.l.address), symbol: x.l.symbol, launchedAt: x.l.launchedAt, stage: x.stage, buyers: x.buyers })),
-    firstLook: { atMs: SCREEN_AT, buyers: SCREEN_BUYERS },
+    firstLook: { atMs: LOOK.at, buyers: LOOK.buyers },
     rule: RULE,
     counts: state.counts,
   };

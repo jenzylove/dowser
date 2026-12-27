@@ -18,6 +18,8 @@ export interface Trade {
   trader: string;
   price: number; // HYPE per token
   id?: number; // Montra's trade id: chain order, breaks ties inside one second
+  sender?: string; // the address that called the pool: a router for most trades
+  tx?: string; // the transaction hash
 }
 
 export interface EntryCheck {

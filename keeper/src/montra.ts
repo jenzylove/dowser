@@ -49,7 +49,7 @@ export async function tradesUntil(token: Address, until: number, maxPages = 20):
     const page = d.trades ?? [];
     for (const x of page) {
       newest = Math.max(newest, x.t);
-      if (x.t <= until) out.push({ t: x.t, isBuy: !!x.isBuy, trader: x.trader ?? x.sender, price: Number(x.price), id: Number(x.id) });
+      if (x.t <= until) out.push({ t: x.t, isBuy: !!x.isBuy, trader: x.trader ?? x.sender, price: Number(x.price), id: Number(x.id), sender: x.sender, tx: x.txHash });
     }
     if (page.length < 100) break;
     before = page[page.length - 1].id;
