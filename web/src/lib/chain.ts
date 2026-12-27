@@ -1,14 +1,18 @@
-import { createPublicClient, createWalletClient, custom, defineChain, http, type Address, type EIP1193Provider } from 'viem';
+import { createPublicClient, createWalletClient, custom, defineChain, fallback, http, type Address, type EIP1193Provider } from 'viem';
 
 export const elysium = defineChain({
   id: 99901,
   name: 'Elysium',
   nativeCurrency: { name: 'HYPE', symbol: 'HYPE', decimals: 18 },
-  rpcUrls: { default: { http: ['https://rpc.montramarkets.xyz'] } },
+  rpcUrls: { default: { http: ['https://rpc.montramarkets.xyz', 'https://rpc.elysium.kinetiq.xyz'] } },
   blockExplorers: { default: { name: 'Elysium explorer', url: 'https://elysium.kinetiq.xyz' } },
 });
 
-export const publicClient = createPublicClient({ chain: elysium, transport: http() });
+// Montra's RPC first; Kinetiq's Elysium RPC when Montra's does not answer.
+export const publicClient = createPublicClient({
+  chain: elysium,
+  transport: fallback([http('https://rpc.montramarkets.xyz', { timeout: 8_000 }), http('https://rpc.elysium.kinetiq.xyz', { timeout: 10_000 })]),
+});
 
 declare global {
   interface Window { ethereum?: EIP1193Provider }

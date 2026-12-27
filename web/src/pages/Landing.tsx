@@ -247,6 +247,11 @@ function holds(c: ApiComposite | undefined) {
   const coins = c.legs.filter((l) => l.kind !== 'wrapped');
   if (!coins.length) return 'All cash';
   const cash = c.legs.filter((l) => l.kind === 'wrapped').reduce((n, l) => n + l.weightBps, 0);
+  // read from the chain while Montra's API is down: the coins, without weights
+  if (!c.legs.some((l) => l.weightBps > 0)) {
+    const names = coins.map((l) => (isBedrock(l) ? RESTS[l.symbol] : l.symbol));
+    return listWords(c.legs.some((l) => l.kind === 'wrapped') ? ['Cash', ...names] : names);
+  }
   return `${Math.round(cash / 100)}% cash, ${coins.map((l) => (isBedrock(l) ? `${Math.round(l.weightBps / 100)}% ${RESTS[l.symbol]}` : l.symbol)).join(', ')}`;
 }
 /** What the trade behind a composite was, read from what it holds against the one before. */
@@ -328,14 +333,14 @@ function Lineage() {
                     {cur && <em>holding the vault now</em>}
                   </h3>
                   <p>
-                    {c ? `${holds(c)}. Made ${madeOn(c.createdAt)}${cur ? '.' : ', then retired when the vault moved on.'}` : 'Reading this one from Montra.'}
+                    {c ? `${holds(c)}.${c.createdAt ? ` Made ${madeOn(c.createdAt)}` : ''}${cur ? (c.createdAt ? '.' : '') : `${c.createdAt ? ',' : ''} ${c.createdAt ? 'then retired' : 'Retired'} when the vault moved on.`}` : 'Reading this one from the chain.'}
                   </p>
                   <a href={compositeUrl(a)} target="_blank" rel="noreferrer">
                     {c ? `Open ${c.symbol} on Montra` : 'Open on Montra'}
                   </a>
                 </div>
                 <div className="spine-art" aria-hidden="true">
-                  {c ? <Donut legs={c.legs} /> : <i className="ring" />}
+                  {c && c.legs.some((l) => l.weightBps > 0) ? <Donut legs={c.legs} /> : <i className="ring" />}
                 </div>
               </li>
             );
