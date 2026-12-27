@@ -28,6 +28,8 @@ export interface FeedRecording {
 export interface FeedState {
   generatedAt: number;
   mode: "live" | "watch"; // watch: the keeper judges every launch but sends nothing
+  /** When Montra's launch list last answered the bot, 0 if not since the bot started. Without it the bot cannot see launches. */
+  montraOkAt?: number;
   startedAt: number;
   chainId: 99901;
   contracts: { vault: string; desk: string; lineage: string; recorder: string };

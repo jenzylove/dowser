@@ -1,6 +1,6 @@
 import { Eyebrow } from '../components/Shell';
 import PositionRow from '../components/PositionRow';
-import { FeedNote, modeLine, modeWord, whyWords } from '../components/Live';
+import { blind, FeedNote, modeLine, modeWord, whyWords } from '../components/Live';
 import { compositeUrl, useChecks, useFeedState, useNow, useRounds } from '../lib/data';
 import { ago, bar, clock, gain, hype, mult, num, tokenUrl, txUrl } from '../lib/format';
 import { RULE } from '../lib/rule';
@@ -28,7 +28,7 @@ export default function Moves() {
         <p className="lede">Each buy and each sale is a new Montra composite, linked to its transaction. Below them is every launch that reached the two minute check, passed or not.</p>
         {st && (
           <p className="status">
-            <span className={`dot${st.mode === 'live' ? '' : ' dot-idle'}`} />
+            <span className={`dot${st.mode === 'live' && !blind(st) ? '' : ' dot-idle'}`} />
             <b>{modeWord(st)}.</b> {modeLine(st)}
           </p>
         )}

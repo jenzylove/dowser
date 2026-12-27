@@ -3,9 +3,15 @@ import { FEED_DOWN, FEED_LATE, type Load } from '../lib/data';
 import { ago, bar, mult } from '../lib/format';
 import type { FeedCheck, FeedState } from '../lib/types';
 
-export const modeWord = (s: FeedState) => (s.mode === 'live' ? 'Live' : 'Watching');
+/** True when the bot has not heard from Montra's launch list for three minutes, so it cannot see launches. */
+export const blind = (s: FeedState) => (typeof s.montraOkAt === 'number' ? s.generatedAt - (s.montraOkAt || s.startedAt) > 180_000 : false);
+export const modeWord = (s: FeedState) => (blind(s) ? 'Waiting for Montra' : s.mode === 'live' ? 'Live' : 'Watching');
 export const modeLine = (s: FeedState) =>
-  s.mode === 'live' ? 'Dowser is trading the vault right now.' : 'Dowser is checking every launch.';
+  blind(s)
+    ? "Montra's launch data is not answering, so Dowser cannot see new launches. It picks up again by itself when Montra is back."
+    : s.mode === 'live'
+      ? 'Dowser is trading the vault right now.'
+      : 'Dowser is checking every launch.';
 
 /** Why a check passed or failed, in words. */
 /** When the bot was switched from watching to trading the vault. */

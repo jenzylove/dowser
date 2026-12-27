@@ -103,9 +103,12 @@ const restId = () => poolId(target().key);
 
 // ---------------------------------------------------------------- discovery and screening
 
+let montraOkAt = 0; // when Montra's launch list last answered
 async function discover() {
   const now = Date.now();
-  for (const l of await newLaunches()) {
+  const launches = await newLaunches();
+  montraOkAt = Date.now();
+  for (const l of launches) {
     const a = lc(l.address);
     if (watching.has(a) || state.positions[a] || now - l.launchedAt > RULE.checkMs) continue;
     const key = launchKey(getAddress(l.address));
@@ -542,6 +545,7 @@ async function buildFeed() {
   feed = {
     generatedAt: now,
     mode: DRY ? "watch" : "live",
+    montraOkAt, // 0 until Montra first answers
     startedAt,
     chainId: 99901,
     contracts: { vault: LIVE.vault, desk: LIVE.desk, lineage: LIVE.lineage, recorder: LIVE.recorder },
