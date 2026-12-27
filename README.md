@@ -19,6 +19,14 @@ A Montra composite is a fixed basket. Dowser makes one that moves. It is one tok
 
 </div>
 
+## Live on Elysium mainnet
+
+1. **Seven Montra composites so far, one transaction each.** Every buy, sale and rest step opened a new composite from Montra's factory and moved the whole vault into it. All seven are on chain and open on Montra: [DWSR7](https://composites.montramarkets.xyz/c/0xc13f6807c4f400f08a7185e263c5faffe4cd7849) holds the vault now.
+
+2. **A launch bought and sold by rule, with nobody pressing a button.** On 24 Dec 2026 ELYPEPE drew 102 buyers in two minutes at 1.28x. The bot bought it four seconds after the check ([transaction](https://elysium.kinetiq.xyz/tx/0xc79f1b75d50f93b8e4156f96d69d67681803f6a574af51059ba06006c52a3cb6)) and sold it six hours later by its time rule ([transaction](https://elysium.kinetiq.xyz/tx/0x436281f367235761a07fe36ace97cf3744f7d8972facf19fc93db06caaa76904)).
+
+3. **A basket of baskets that anyone can leave.** Between launches the vault rests in Bedrock, Elon, Megacap and Compute, Montra's own composites. Any holder can take their share out in kind at any moment, with no keeper and no permission.
+
 ## Start here
 
 | | Where | Wallet needed |
