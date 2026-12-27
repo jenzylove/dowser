@@ -20,20 +20,20 @@ One token, DOWSER, backed by its own Montra composite that rebalances itself by 
 
 ## 2. Composites
 
-**How it uses composites** (800 max, 799 used)
+**How it uses composites** (800 max, 795 used)
 
 ```
 Dowser is a vault. Put in HYPE, get DOWSER, your share of it.
 
-All its money sits in one composite that Dowser makes with Montra's factory. Today that is DWSR5: 60% cash and 10% each of Bedrock, Elon, Megacap and Compute, Montra's own composites.
+All its money sits in one composite Dowser makes with Montra's factory. Between launches it rests 60% cash and 10% each in Bedrock, Elon, Megacap and Compute, Montra's own composites.
 
-A bot watches every new Montra launch. If one gets 50 different buyers in its first 2 minutes and is still under 1.5x its first trade, the bot buys it.
+A bot watches every launch. If one gets 50 different buyers in its first 2 minutes and is still under 1.5x its first trade, the bot buys it.
 
-A buy does not edit the composite. Dowser makes a new one with the coin inside and moves the whole vault into it in one transaction. Selling the coin does the same. So does setting the four baskets back to equal.
+A buy never edits the composite. Dowser makes a new one with the coin inside and moves the whole vault into it in one transaction. A sale does the same.
 
-Why 50 buyers and 1.5x: on a week of 64,684 launches the rule had never seen, it made 88 trades, up 4.9% a trade on average after fees.
+On 24 Dec it bought its first launch by rule: ELYPEPE, 102 buyers, four seconds after the check. Sold by rule six hours later. Live now: DWSR7, its seventh composite.
 
-Live on Elysium mainnet: DWSR1 to DWSR5 so far.
+Tested on 64,684 launches it had never seen: 88 trades, up 4.9% a trade after fees.
 ```
 
 **Links** (up to four, all four used)
@@ -41,7 +41,7 @@ Live on Elysium mainnet: DWSR1 to DWSR5 so far.
 ```
 https://dowser.vercel.app
 https://github.com/jenzylove/dowser
-https://composites.montramarkets.xyz/c/0x512323f073e68f27888d1edb05337be8a63b2e07
+https://composites.montramarkets.xyz/c/0xc13f6807c4f400f08a7185e263c5faffe4cd7849
 https://x.com/dowserhq/status/2136092499235975540
 ```
 
