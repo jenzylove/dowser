@@ -45,7 +45,42 @@ export default function Demo() {
   const [listErr, setListErr] = useState(false);
   const [pick, setPick] = useState<montra.ApiToken | null>(null);
   const [run, setRun] = useState<Run>({ status: 'idle' });
+  const [linkErr, setLinkErr] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
+
+  // A link like /demo?coin=0x... opens with that coin already judged.
+  useEffect(() => {
+    let ac: AbortController | null = null;
+    const load = () => {
+      ac?.abort();
+      const coin = new URLSearchParams(window.location.search).get('coin')?.trim();
+      setLinkErr(false);
+      if (!coin) return;
+      if (!/^0x[0-9a-fA-F]{40}$/.test(coin)) {
+        setLinkErr(true);
+        return;
+      }
+      ac = new AbortController();
+      const signal = ac.signal;
+      montra
+        .token(coin, signal)
+        .then((t) => {
+          if (t && t.address) setPick(t);
+          else setLinkErr(true);
+        })
+        .catch((e) => {
+          if ((e as Error).name !== 'AbortError') setLinkErr(true);
+        });
+    };
+    load();
+    window.addEventListener('popstate', load);
+    window.addEventListener('dowser:route', load);
+    return () => {
+      ac?.abort();
+      window.removeEventListener('popstate', load);
+      window.removeEventListener('dowser:route', load);
+    };
+  }, []);
 
   useEffect(() => {
     const ac = new AbortController();
@@ -117,11 +152,12 @@ export default function Demo() {
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, symbol or address" autoComplete="off" spellCheck={false} />
           </label>
           <p className="dim small">{q.trim() ? 'Matches, live from Montra' : 'Busiest right now, live from Montra'}</p>
+          {linkErr && <p className="note">The coin in that link could not be loaded. Pick one from the list instead.</p>}
           {listErr && <p className="note">Montra's list could not be read just now. Try again in a minute.</p>}
           <ul className="pick-list">
             {list?.map((t) => (
               <li key={t.address}>
-                <button className={pick?.address === t.address ? 'is-on' : ''} onClick={() => setPick(t)}>
+                <button className={pick?.address === t.address ? 'is-on' : ''} onClick={() => { setLinkErr(false); setPick(t); }}>
                   <CoinFace symbol={t.symbol} imageUrl={t.imageUrl} size={28} />
                   <span className="pick-sym">{t.symbol}</span>
                   <span className="pick-name">{t.name}</span>

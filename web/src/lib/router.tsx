@@ -10,10 +10,13 @@ export function Router({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('popstate', on);
   }, []);
   const go = (p: string) => {
-    const [pathname, hash] = p.split('#');
-    if (pathname !== window.location.pathname) {
+    const [beforeHash, hash] = p.split('#');
+    const pathname = beforeHash.split('?')[0] || window.location.pathname;
+    const here = window.location.pathname + window.location.search;
+    if (beforeHash && beforeHash !== here) {
       window.history.pushState({}, '', p);
       setPath(pathname);
+      window.dispatchEvent(new Event('dowser:route'));
       if (!hash) window.scrollTo({ top: 0 });
     }
     if (hash) setTimeout(() => document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' }), 50);
