@@ -631,7 +631,7 @@ function Safety() {
           </div>
           <div>
             <h3>Only you can withdraw</h3>
-            <p>The bot can trade the vault and nothing else. It cannot withdraw, pause, upgrade or charge a fee. Only the holder of DOWSER can take money out.</p>
+            <p>The bot has no way to withdraw, pause, upgrade or charge a fee. Only the holder of DOWSER can take money out, at any time.</p>
           </div>
           <div>
             <h3>No fee, no lock</h3>
