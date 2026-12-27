@@ -86,6 +86,12 @@ export default function Moves() {
       </section>
 
       <section className="wrap block">
+        <h2 className="h3">Why every trade is a new composite</h2>
+        <p className="body body-wide">A Montra composite never changes what it holds. So when Dowser buys or sells, it makes a new composite with the new mix and moves the whole vault into it in the same transaction.</p>
+        <p className="body body-wide">Each earlier composite stays on Montra as a record of what the vault held at that step, with one starter share left inside.</p>
+        <p className="body body-wide">From DWSR8 on, each one is also named by its number, Dowser 8, Dowser 9 and so on, so the composite holding the vault is easy to find on Montra.</p>
+      </section>
+      <section className="wrap block">
         <h2 className="h3">Two minute checks</h2>
         {checks.length > 0 && (
           <p className="dim block-sub">
