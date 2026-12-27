@@ -98,18 +98,18 @@ Each figure is the average result per trade after a 1% fee each way, with Dowser
 
 The full research trail, every plan and every run, is in [docs/replay](docs/replay), with notes in [NOTES.md](docs/replay/NOTES.md).
 
-## Your money stays yours
+## Only you can take money out
 
 | Rule | Where |
 |---|---|
 | Only the holder can take a share out. No owner, no fee, no pause, no upgrade on the vault | `DowserVault` |
 | Withdraw any time, in kind, with nobody's permission | `DowserVault.withdrawInKind` |
-| Every buy must land within 10% of the pool's 60 second average, so the vault cannot be tricked into overpaying | `PriceGuard._checkHop` |
-| Every sale into HYPE must meet a minimum, or the vault refuses it | `DowserVault._isCashOut` |
-| What is left over after a move must be small, so a move cannot skim the vault | `PriceGuard._afterMint` |
+| Every buy must land within 10% of the pool's 60 second average, recorded on chain | `PriceGuard._checkHop` |
+| Every sale into HYPE must meet the bot's minimum, or the vault refuses it | `DowserVault._isCashOut` |
+| What is left over after a move must be small | `PriceGuard._afterMint` |
 | Only the desk may move the vault, and only its owner may use the desk | `DowserVault.roll`, `DowserDesk` |
 
-Who can do what, and what the contracts enforce, is in [SECURITY.md](SECURITY.md) and the [threat model](contracts/docs/THREAT_MODEL.md).
+Who can do what, what the contracts enforce, and what the bot's key could do if it were stolen, is in [SECURITY.md](SECURITY.md) and the [threat model](contracts/docs/THREAT_MODEL.md).
 
 ## What is live
 

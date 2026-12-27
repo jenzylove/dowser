@@ -22,7 +22,7 @@ The vault has no owner, no fee, no pause and no upgrade path.
 
 ## What you are trusting
 
-Sales trust the keeper's minimum price. A coin that is dumping has to be sold in seconds, faster than an on chain average can follow, so the vault does not hold sales to the average. A keeper key that was stolen or careless could sell a held coin too cheaply. It could not withdraw, mint DOWSER or stop anyone leaving, but it could trade value away through a pool it controls: the contracts accept any pool with no hook, or with a hook Montra lists, and a sale into HYPE is held only to the keeper's own minimum. The next vault will accept only a coin's own launch pool.
+Sales trust the keeper's minimum price. A coin that is dumping has to be sold in seconds, faster than an on chain average can follow, so the vault does not hold sales to the average. A keeper key that was stolen or careless could sell a held coin too cheaply. It could not withdraw, mint DOWSER or stop anyone leaving, but it could trade value away through a pool it controls: the contracts accept any pool with no hook, or with a hook Montra lists, and a sale into HYPE is held only to the keeper's own minimum. In one or two steps that could cost holders nearly all of the vault's value. The next vault will accept only a coin's own launch pool.
 
 Buys trust the keeper's choice of coin. The 50 buyer and 1.5x check runs in the bot, not in the contracts. What the contracts hold a buy to is the price: within 10% of an average the recorder took over the last minute, and the recorder is poked by the bot itself. So a keeper key that was stolen or dishonest could spend the vault's cash on a coin of its own choosing, including one it launched. It still could not withdraw, mint DOWSER or stop anyone leaving.
 
