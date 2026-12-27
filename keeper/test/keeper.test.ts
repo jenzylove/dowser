@@ -100,7 +100,7 @@ describe("plan", () => {
     expect(s.seed.paths[0]).toHaveLength(1);
     expect(s.seed.paths[1]).toHaveLength(0);
     expect(s.seed.symbol).toBe("DWSR2");
-    expect(s.seed.name).toBe("Dowser");
+    expect(s.seed.name).toBe("Dowser 2");
   });
 
   it("buy: loose HYPE in the vault is spent first, and only the rest of the slot is unwrapped", () => {
