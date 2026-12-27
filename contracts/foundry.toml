@@ -13,7 +13,7 @@ remappings = [
 ]
 
 [rpc_endpoints]
-elysium = "https://rpc.montramarkets.xyz"
+elysium = "https://rpc.elysium.kinetiq.xyz"
 
 [fuzz]
 runs = 64
