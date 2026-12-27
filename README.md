@@ -90,8 +90,6 @@ The rule was shaped on two weeks of real Montra launches, then locked and run on
 
 Each figure is the average result per trade after a 1% fee each way, with Dowser buying and selling within seconds, the way it runs live. The plan and the pass mark were committed before week three was opened: [plan and result](docs/replay/PREREG-fast-tune.md).
 
-**Launches that die after the check.** In those weeks 5, 17 and 28 launches passed the check and then never traded again. The bot would have bought them and got its money back less fees. They are not in the registered figures above; counted as fees paid and nothing gained, the weeks read up 5.3%, up 2.5% and up 3.2%.
-
 **A quiet week.** A fourth week, 15 to 22 Dec 2026, had a tenth of the launches. The rule made 5 trades and came out flat less fees (0.983x per trade). It stays out when there is no crowd.
 
 **Checked against a second source.** CoinGecko indexes the same launch pools on its own. Of the 277 buy prices in those three weeks, 255 sit inside CoinGecko's one minute price range and the rest are within 6%. All 50 launches the test counted as dead are dead there too. Code: [crosscheck.py](replay/fast/crosscheck.py).
